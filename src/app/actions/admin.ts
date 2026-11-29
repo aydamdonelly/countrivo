@@ -2,11 +2,12 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { gameDatabase, signValue } from '@/server/anonymous-identity';
 import { requireAdminSession } from '@/server/admin-session';
 import { getTodayDateKey } from '@/lib/daily-seed';
-import { revalidateEdition } from '@/server/edition';
+import { EDITION_TAG, revalidateEdition } from '@/server/edition';
+import { BOARDS_TAG } from '@/server/boards';
 import { invalidateAnonymousLeaderboards } from '@/server/anonymous-runs';
 export async function openAdmin(form:FormData):Promise<void>{
   const given=form.get('secret'),expected=process.env.COUNTRIVO_ADMIN_SECRET;
@@ -86,6 +87,20 @@ export async function prepareTomorrowBoards():Promise<void>{
   const {error}=await gameDatabase().from('countrivo_config').upsert({key:`edition:${day}`,value:randomBytes(12).toString('hex')},{onConflict:'key'});
   if(error)throw new Error('Could not prepare tomorrow’s boards');
   revalidateEdition();revalidatePath('/admin');
+}
+/**
+ * Rerolls all seven daily boards for the current Berlin day. Today's runs stay saved under the
+ * previous edition; the live leaderboards and lockouts start again on the new edition.
+ */
+export async function rerollTodayBoards(form:FormData):Promise<void>{
+  await requireAdminSession();
+  if(form.get('confirm')!=='today')redirect('/admin?reroll=unconfirmed');
+  const day=getTodayDateKey();
+  const {error}=await gameDatabase().from('countrivo_config').upsert({key:`edition:${day}`,value:randomBytes(12).toString('hex')},{onConflict:'key'});
+  if(error)throw new Error('Could not reset today’s boards');
+  updateTag(EDITION_TAG);updateTag(BOARDS_TAG);invalidateAnonymousLeaderboards();
+  revalidatePath('/','layout');
+  redirect('/admin?reroll=done');
 }
 /** Historical callers now receive a safe error instead of wiping live scores. */
 export async function rerollDailyAction():Promise<{success:boolean;error:string}>{await requireAdminSession();return{success:false,error:'Use the admin page to prepare tomorrow’s boards.'};}
