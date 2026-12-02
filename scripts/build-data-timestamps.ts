@@ -31,6 +31,8 @@ import { PRACTICE_PAGES } from '../src/lib/seo/practice-pages';
 import { TOPIC_PAGES } from '../src/lib/seo/topic-pages';
 import { TABLE_GAMES } from '../src/content/table';
 import { worldStandings } from '../src/lib/data/world';
+import { QUIZ_TOPICS } from '../src/content/quiz-topics';
+import { quizFacts } from '../src/lib/data/quiz';
 
 const REBASELINE = process.argv.includes("--rebaseline");
 
@@ -235,6 +237,23 @@ for (const slug of TOPIC_PAGES) {
     } : {}),
   });
 }
+// /quiz/{slug}: the topic copy, the shared view and every answer, count and family the page prints.
+for (const topic of QUIZ_TOPICS) {
+  const facts = quizFacts(topic);
+  hashes[`quiz:${topic.slug}`] = hash({
+    topic,
+    view: readFileSync(join(REPO_ROOT, 'src/features/seo/quiz-topic.tsx'), 'utf8'),
+    styles: readFileSync(join(REPO_ROOT, 'src/features/seo/quiz.css'), 'utf8'),
+    pool: facts.pool.map(country => [country.iso3, country.displayName, country.slug, country.subregion]),
+    families: facts.families.map(family => [family.id, family.line, family.members.map(country => country.iso3)]),
+    capitals: facts.capitals.map(row => [row.country.iso3, row.capitals, row.asked, row.note]),
+  });
+}
+hashes['quiz:hub'] = hash({
+  page: readFileSync(join(REPO_ROOT, 'src/app/(seo)/quiz/page.tsx'), 'utf8'),
+  view: readFileSync(join(REPO_ROOT, 'src/features/seo/quiz-hub.tsx'), 'utf8'),
+  topics: QUIZ_TOPICS.map(topic => [topic.slug, topic.name, topic.publishAfter]),
+});
 hashes['practice:hub'] = hash({
   page: readFileSync(join(REPO_ROOT, 'src/app/(seo)/practice/page.tsx'), 'utf8'),
   games: TABLE_GAMES,
@@ -282,7 +301,7 @@ function sourceCommitDate(relPath: string): string {
 /** Which source file each key namespace derives from. */
 function seedDateFor(key: string): string {
   // These pages are introduced or materially revised with this namespace.
-  if (key.startsWith('practice:') || key.startsWith('topic:')) return now;
+  if (key.startsWith('practice:') || key.startsWith('topic:') || key.startsWith('quiz:')) return now;
   if (key.startsWith("game:")) return sourceCommitDate("src/data/game-registry.json");
   if (key.startsWith("category:")) return sourceCommitDate("src/data/categories.json");
   // country: and list: are both driven by the stats/ranks pipeline; take the

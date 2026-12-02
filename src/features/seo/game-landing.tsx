@@ -13,6 +13,7 @@ import { SiteFoot } from "@/ui/site-foot";
 import { AppStoreLink } from "@/ui/app-store-link";
 import { YesterdayAnswers } from '@/features/home/yesterday-answers';
 import { getTodayDateKey } from '@/lib/daily-seed';
+import { publishedQuizTopics } from '@/content/quiz-topics';
 import { GameJsonLd } from './game-jsonld';
 import { GeoWordleGuide } from './geo-wordle-guide';
 import { faqPage, jsonLdProps, node } from './breadcrumbs';
@@ -80,7 +81,9 @@ export async function GameLanding({slug}: {slug:string}) {
     {q:'Can I practice?',a:'Yes. Practice gives you fresh boards and never changes the daily leaderboard.'},
     ...(copy?.faq ?? []).filter((item)=>!/(account|sign.in|leaderboard|reset|streak|practice)/i.test(item.q+' '+item.a)).slice(0, slug === 'flag-quiz' ? 5 : 3),
   ];
-  const topics = topicLinks[slug] ?? [];
+  // The /quiz topics that open this game on a filtered set, as live today.
+  const quizzes = publishedQuizTopics(getTodayDateKey()).filter((topic)=>(topic.kind === 'flags' ? 'flag-quiz' : 'capital-quiz') === slug).map((topic)=>({ href: `/quiz/${topic.slug}`, label: topic.name }));
+  const topics = [...(topicLinks[slug] ?? []), ...quizzes];
   const flagQuizBeforeSprint = slug === 'flag-quiz' && getTodayDateKey() < FLAG_SPRINT_FIRST_DAY;
   return <>
     <GameJsonLd name={jsonLd.name} title={jsonLd.title} description={jsonLd.description} url={jsonLd.url} genre={jsonLd.genre} playMode={jsonLd.playMode} dateModified={jsonLd.dateModified} />

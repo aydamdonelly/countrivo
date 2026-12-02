@@ -1,6 +1,8 @@
 export type UrlStamps = Record<string, string>;
 import { PRACTICE_PAGES } from './practice-pages';
 import { TOPIC_PAGES } from './topic-pages';
+import { publishedQuizTopics } from '../../content/quiz-topics';
+import { getTodayDateKey } from '../daily-seed';
 
 export interface PageTimestamps {
   generatedAt: string;
@@ -47,6 +49,9 @@ export function buildIndexNowStamps(
   for (const slug of inventory.listSlugs) resolved[`${base}/lists/${slug}`] = stamp(`list:${slug}`);
   for (const slug of PRACTICE_PAGES) resolved[`${base}/practice/${slug}`] = stamp(`practice:${slug}`);
   for (const slug of TOPIC_PAGES) resolved[`${base}/${slug}`] = stamp(`topic:${slug}`);
+  // The quiz shard: the hub plus the topics already past their publishAfter day, as the sitemap lists them.
+  resolved[`${base}/quiz`] = stamp('quiz:hub');
+  for (const topic of publishedQuizTopics(getTodayDateKey())) resolved[`${base}/quiz/${topic.slug}`] = stamp(`quiz:${topic.slug}`);
   return resolved;
 }
 

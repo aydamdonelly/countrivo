@@ -22,6 +22,8 @@ import { dateModifiedFor } from "@/lib/seo/last-modified";
 import { breadcrumbList, faqPage, graph, jsonLdProps, webPage } from "./breadcrumbs";
 import { ListItemJsonLd } from "./list-jsonld";
 import "./seo.css";
+import { publishedQuizTopics } from "@/content/quiz-topics";
+import { getTodayDateKey } from "@/lib/daily-seed";
 
 interface PlayRow { slug: GameSlug; title: string; meta: string }
 
@@ -247,6 +249,11 @@ export function ListArticle({ list }: { list: ListContent }) {
     : null;
   const intro = continent ? ["The list below sorts them by population. Territories and other places do not count in the practice quiz. Population and area values use the source years shown with their datasets."] : list.intro.map((p) => p.replace("{n}", String(built.rows.length)));
   const playRows = continent ? CONTINENT_PLAY_ROWS : STAT_PLAY_ROWS;
+  // The continent's flag and capital quizzes: Europe's flags live at /practice/europe-flags.
+  const continentQuizzes = continent ? [
+    ...(continent === 'Europe' ? [{ href: '/practice/europe-flags', label: 'Test yourself on the flags of Europe' }] : []),
+    ...publishedQuizTopics(getTodayDateKey()).filter(topic => topic.scope === continent.toLowerCase()).map(topic => ({ href: `/quiz/${topic.slug}`, label: topic.name })),
+  ] : [];
   const seeAlso = list.seeAlso
     .map((slug) => LISTS.find((l) => l.slug === slug))
     .filter((l): l is ListContent => Boolean(l));
@@ -293,7 +300,7 @@ export function ListArticle({ list }: { list: ListContent }) {
           </div> : null}
 
           {list.source.kind === "continent" ? <NameThemAll continent={list.source.continent} /> : null}
-          {list.source.kind === 'continent' && list.source.continent === 'Europe' ? <p className="t-body mb-4"><Link href="/practice/europe-flags">Test yourself on the flags of Europe</Link></p> : null}
+          {continentQuizzes.length ? <p className="t-body mb-4">{continentQuizzes.map((quiz, i) => <span key={quiz.href}>{i ? ' · ' : ''}<Link href={quiz.href}>{quiz.label}</Link></span>)}</p> : null}
 
           <div data-o="3" className="intro">
             <div className="prose t-prose">

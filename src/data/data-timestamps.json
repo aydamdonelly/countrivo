@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-25T13:51:00.911Z",
+  "generatedAt": "2026-12-02T02:11:27.009Z",
   "entries": {
     "category:arable-land-pct": {
       "hash": "bc83258b793cac4f",
@@ -1074,8 +1074,8 @@
       "lastModified": "2026-11-25T13:48:30.929Z"
     },
     "game:country-draft": {
-      "hash": "97ef30dc307f9eaf",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "a6d12a8ebe449e9a",
+      "lastModified": "2026-12-02T02:10:11.077Z"
     },
     "game:flag-quiz": {
       "hash": "2af4597dcd561140",
@@ -1086,8 +1086,8 @@
       "lastModified": "2026-11-25T13:51:00.911Z"
     },
     "game:higher-or-lower": {
-      "hash": "5709ee14453c8e0b",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "fe4aea31b3158ae4",
+      "lastModified": "2026-12-02T02:10:11.077Z"
     },
     "game:pinpoint": {
       "hash": "3c3762939e9b5a79",
@@ -1098,16 +1098,16 @@
       "lastModified": "2026-10-13T09:56:04.740Z"
     },
     "game:stat-guesser": {
-      "hash": "3825f33d3c8e51d0",
-      "lastModified": "2026-10-13T09:56:04.740Z"
+      "hash": "8c8077d44afbcb83",
+      "lastModified": "2026-12-02T02:10:11.077Z"
     },
     "list:countries-in-africa": {
       "hash": "3777f9906cedf08b",
       "lastModified": "2026-11-25T13:51:00.911Z"
     },
     "list:countries-in-americas": {
-      "hash": "59512706155bf5ca",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "0b51b211e2a185a6",
+      "lastModified": "2026-12-02T02:10:11.077Z"
     },
     "list:countries-in-asia": {
       "hash": "d7e856bff3710199",
@@ -1174,24 +1174,68 @@
       "lastModified": "2026-11-25T13:51:00.911Z"
     },
     "practice:europe-flags": {
-      "hash": "e0b65907bea02d52",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "73fc6a95660584d4",
+      "lastModified": "2026-12-02T02:10:11.077Z"
     },
     "practice:hub": {
-      "hash": "601490c6f3e0bcd3",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "d89f5c63a7bd0b82",
+      "lastModified": "2026-12-02T02:10:11.077Z"
     },
     "practice:urban-geography": {
       "hash": "72717b0574eea8fa",
       "lastModified": "2026-11-25T13:51:00.911Z"
     },
+    "quiz:capital-cities": {
+      "hash": "dfe033e5ab858172",
+      "lastModified": "2026-12-02T02:11:27.009Z"
+    },
+    "quiz:capitals-of-africa": {
+      "hash": "b254630144e38382",
+      "lastModified": "2026-12-02T02:11:27.009Z"
+    },
+    "quiz:capitals-of-asia": {
+      "hash": "ebb8db20193b4d45",
+      "lastModified": "2026-12-02T02:11:27.009Z"
+    },
+    "quiz:capitals-of-europe": {
+      "hash": "3ad46d2cf7923f20",
+      "lastModified": "2026-12-02T02:11:27.009Z"
+    },
+    "quiz:capitals-of-oceania": {
+      "hash": "d46f31052ec3700f",
+      "lastModified": "2026-12-02T02:11:27.009Z"
+    },
+    "quiz:capitals-of-the-americas": {
+      "hash": "a8af4fe7330ab763",
+      "lastModified": "2026-12-02T02:11:27.009Z"
+    },
+    "quiz:flags-of-africa": {
+      "hash": "bbed218d39efad89",
+      "lastModified": "2026-12-02T02:11:27.009Z"
+    },
+    "quiz:flags-of-asia": {
+      "hash": "a425f2141eb996f7",
+      "lastModified": "2026-12-02T02:11:27.009Z"
+    },
+    "quiz:flags-of-the-americas": {
+      "hash": "c7507326e1c6b31e",
+      "lastModified": "2026-12-02T02:11:27.009Z"
+    },
+    "quiz:flags-of-the-world": {
+      "hash": "96137ef75c697aff",
+      "lastModified": "2026-12-02T02:11:27.009Z"
+    },
+    "quiz:hub": {
+      "hash": "21b67c2010141613",
+      "lastModified": "2026-12-02T02:10:11.077Z"
+    },
     "topic:games-like-worldle": {
-      "hash": "18b7f8c2aaa50241",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "00d826fcd5e87911",
+      "lastModified": "2026-12-02T02:10:11.077Z"
     },
     "topic:world-map-quiz": {
-      "hash": "23205c20c8f3c15c",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "40d933c274f65d54",
+      "lastModified": "2026-12-02T02:10:11.077Z"
     }
   }
 }

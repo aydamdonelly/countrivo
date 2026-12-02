@@ -96,6 +96,7 @@ export function WorldMapQuiz() {
         <GameRow slug="pinpoint" title="Pinpoint daily" meta="The same five countries for everyone today" href="/games/pinpoint" />
         <GameRow slug="geo-wordle" title="GeoWordle" meta="Find a hidden country with distance and direction" href="/games/geo-wordle" />
         <GameRow slug="flag-quiz" title="Flag Quiz" meta="Twenty seconds to name as many flags as you can" href="/games/flag-quiz" />
+        <GameRow href="/quiz" title="Geography quizzes" meta="Flags and capitals by continent" lead={<GlobeIcon size={24} />} />
       </section>
       <GamePlayLink slug="pinpoint" href={PRACTICE_HREF} className="btn btn-secondary t-cta map-quiz-again" pendingLabel="Opening…">Start the map quiz</GamePlayLink>
     </div>

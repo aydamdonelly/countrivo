@@ -4,6 +4,7 @@ import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, 
 import { cookies } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
 import type { Mode } from "@/ui/types";
+import { isFlagPracticeRegion } from "@/lib/game-logic/flag-quiz/regions";
 
 const DEVICE_COOKIE = "cv_device";
 
@@ -114,7 +115,7 @@ export function readRunTicket(token: string): RunTicket | null {
     return { id: o.id, slug: o.slug, mode: o.mode, dateKey: o.dateKey, edition: o.edition, seed: o.seed, startedAt: o.startedAt, archived: "archived" in o && o.archived === true,
       practiceCountry: "practiceCountry" in o && typeof o.practiceCountry === "string" && /^[A-Z]{3}$/.test(o.practiceCountry) ? o.practiceCountry : undefined,
       practiceStat: "practiceStat" in o && typeof o.practiceStat === "string" && /^[a-z0-9-]{1,48}$/.test(o.practiceStat) ? o.practiceStat : undefined,
-      practiceRegion: 'practiceRegion' in o && o.practiceRegion === 'europe' ? o.practiceRegion : undefined,
+      practiceRegion: 'practiceRegion' in o && isFlagPracticeRegion(o.practiceRegion) ? o.practiceRegion : undefined,
       contentVersion,
       cursor: validCursor };
   } catch {
