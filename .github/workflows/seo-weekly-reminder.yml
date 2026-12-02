@@ -1,0 +1,26 @@
+# Every Monday 09:13 Berlin (08:13 UTC in winter): opens an issue with the weekly SEO prompt.
+# GitHub's own notification email delivers it to the repo owner, who pastes the prompt into Claude Code.
+name: SEO weekly reminder
+
+on:
+  schedule:
+    - cron: "13 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Open the weekly prompt issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue create \
+            --title "Countrivo SEO-Woche $(date -u +%Y-%m-%d): Prompt in Claude Code einfügen" \
+            --body-file docs/seo-weekly-prompt.md \
+            --assignee aydamdonelly
