@@ -20,16 +20,21 @@ export async function generateMetadata({
   const { slug } = await params;
   const list = getList(slug);
   if (!list) return {};
-  // Continent titles answer "how many countries are in X" with the same sovereign count
-  // the page's headline number shows, so the two can never disagree.
+  // Continent titles and descriptions answer "how many countries are in X" with the same
+  // sovereign count the page's short answer shows, so the two can never disagree.
   const source = list.source;
   const sovereignCount = source.kind === "continent"
     ? getCountriesByContinent(source.continent).filter((c) => sovereignIso3.includes(c.iso3)).length
     : null;
+  const fill = (text: string) => (sovereignCount === null ? text : text.replace("{n}", String(sovereignCount)));
+  const title = fill(list.metaTitle);
+  const description = fill(list.description);
   return {
-    title: sovereignCount === null ? list.metaTitle : list.metaTitle.replace("{n}", String(sovereignCount)),
-    description: list.description,
+    title,
+    description,
     alternates: { canonical: `${SITE_URL}/lists/${slug}` },
+    // openGraph replaces the root object wholesale, so type and siteName come along.
+    openGraph: { type: "website", siteName: "Countrivo", title, description, url: `${SITE_URL}/lists/${slug}` },
   };
 }
 

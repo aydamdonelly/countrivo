@@ -55,6 +55,21 @@ function sovereignAnswer(iso3s: readonly string[], place: string): string {
   return `There are ${iso3s.length} sovereign countries in ${place}${split}.`;
 }
 
+/** What "sovereign" means here, in the words /sources#countries uses: `193 UN member states plus the Holy See and Palestine`. */
+function sovereignDefinition(): string {
+  const observers = Object.keys(UN_OBSERVERS).filter((iso3) => sovereignIso3.includes(iso3));
+  const members = sovereignIso3.length - observers.length;
+  return `Countrivo counts ${sovereignIso3.length} sovereign countries worldwide: the ${members} UN member states plus the Holy See and Palestine.`;
+}
+
+/** How a continent's territories are treated: `The 4 territories and other places in Africa are not counted and are listed separately.` */
+function territoriesClause(others: number, place: string): string {
+  if (!others) return "";
+  return others === 1
+    ? ` The one territory or other place in ${place} is not counted and is listed separately.`
+    : ` The ${others} territories and other places in ${place} are not counted and are listed separately.`;
+}
+
 const STAT_ROWS = 50;
 
 function splitStat(raw: number, unit: string): { value: string; unit?: string } {
@@ -194,7 +209,7 @@ function buildContinentList(list: ListContent, continent: string): Built {
     i === 0
       ? {
           q: item.q,
-          a: `${sovereignAnswer(countries.map((entry) => entry.country.iso3), place)}${others ? ` The ${others} territories and other places in ${place} are not sovereign countries and are listed separately.` : ""}`,
+          a: `${sovereignAnswer(countries.map((entry) => entry.country.iso3), place)} ${sovereignDefinition()}${territoriesClause(others, place)}`,
         }
       : item,
   );
@@ -225,7 +240,12 @@ export function ListArticle({ list }: { list: ListContent }) {
   const sourceCategory = list.source.kind === "stat" ? getCategoryBySlug(list.source.category) : null;
   const territoryRows: RankRow[] = list.source.kind === "continent" ? getCountriesByContinent(list.source.continent).filter(c=>!sovereignIso3.includes(c.iso3)).map((c,i)=>({rank:i+1,iso2:c.iso2,name:c.displayName,href:`/countries/${c.slug}`,capital:c.capital,value:"",unit:"Other place"})) : [];
   const continent = list.source.kind === "continent" ? list.source.continent : null;
-  const intro = continent ? [`${sovereignAnswer(getCountriesByContinent(continent).filter(c=>sovereignIso3.includes(c.iso3)).map(c=>c.iso3), continent === "Americas" ? "the Americas" : continent)} The list sorts them by population. Territories and other places appear separately and do not count in the practice quiz. Population and area values use the source years shown with their datasets.`] : list.intro.map((p) => p.replace("{n}", String(built.rows.length)));
+  const place = continent === "Americas" ? "the Americas" : continent;
+  // The citable short answer for a continent: count, what "sovereign" means, how territories are treated.
+  const answer = continent && place
+    ? `${sovereignAnswer(getCountriesByContinent(continent).filter(c=>sovereignIso3.includes(c.iso3)).map(c=>c.iso3), place)} ${sovereignDefinition()}${territoriesClause(territoryRows.length, place)}`
+    : null;
+  const intro = continent ? ["The list below sorts them by population. Territories and other places do not count in the practice quiz. Population and area values use the source years shown with their datasets."] : list.intro.map((p) => p.replace("{n}", String(built.rows.length)));
   const playRows = continent ? CONTINENT_PLAY_ROWS : STAT_PLAY_ROWS;
   const seeAlso = list.seeAlso
     .map((slug) => LISTS.find((l) => l.slug === slug))
@@ -265,6 +285,12 @@ export function ListArticle({ list }: { list: ListContent }) {
             </b>
             <span className="t-body">{built.number.caption}</span>
           </div>}
+
+          {answer ? <div data-o="2" className="intro list-answer">
+            <div className="prose t-prose">
+              <p>{answer} <Link href="/sources#countries">Which countries count</Link></p>
+            </div>
+          </div> : null}
 
           {list.source.kind === "continent" ? <NameThemAll continent={list.source.continent} /> : null}
           {list.source.kind === 'continent' && list.source.continent === 'Europe' ? <p className="t-body mb-4"><Link href="/practice/europe-flags">Test yourself on the flags of Europe</Link></p> : null}

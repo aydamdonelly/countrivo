@@ -28,7 +28,7 @@ if (!LISTS.some(list => list.slug === slug)) {
       {q:'How many countries are in Oceania?', a:`Countrivo’s sovereign-country dataset assigns ${count} countries to Oceania, including Australia. Territories and other places are listed separately.`},
       {q:'Which countries count in this quiz?', a:'Only the sovereign countries shown in this list. The country set consists of the UN members plus the Holy See and Palestine; regional groupings follow the country dataset.'},
     ],
-    source: {kind:'continent', continent:'Oceania', sovereign:count},
+    source: {kind:'continent', continent:'Oceania'},
     seeAlso: ['countries-in-asia', 'countries-in-africa', 'countries-in-americas', 'countries-in-europe', 'largest-countries'],
   };
   const file = join(process.cwd(), 'src/content/lists.ts');

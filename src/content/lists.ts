@@ -24,7 +24,7 @@ export type ListFact =
 
 export type ListSource =
   | { kind: "stat"; category: string }
-  | { kind: "continent"; continent: string; sovereign: number }
+  | { kind: "continent"; continent: string }
   | { kind: "editorial" };
 
 export interface ListContent {
@@ -167,8 +167,8 @@ const LIST_CONTENT: readonly ListContent[] = [
   },
   {
     "slug": "countries-in-oceania",
-    "metaTitle": "Countries in Oceania | Complete List with Stats",
-    "description": "The sovereign countries of Oceania with flags, capitals, population and area. Practice naming them on a map; territories appear separately.",
+    "metaTitle": "How many countries are in Oceania? All {n} listed",
+    "description": "Oceania has {n} sovereign countries. Each one with flag, capital, population and area, plus an untimed map quiz. Territories are listed separately.",
     "shortName": "Countries in Oceania",
     "h1": "All Countries in Oceania",
     "hubTitle": "Countries in Oceania",
@@ -204,7 +204,7 @@ const LIST_CONTENT: readonly ListContent[] = [
     "faq": [
       {
         "q": "How many countries are in Oceania?",
-        "a": "Countrivo’s sovereign-country dataset assigns 14 countries to Oceania, including Australia. Territories and other places are listed separately."
+        "a": "Filled in at build from the sovereign-country data."
       },
       {
         "q": "Which countries count in this quiz?",
@@ -213,8 +213,7 @@ const LIST_CONTENT: readonly ListContent[] = [
     ],
     "source": {
       "kind": "continent",
-      "continent": "Oceania",
-      "sovereign": 14
+      "continent": "Oceania"
     },
     "seeAlso": [
       "countries-in-asia",
@@ -226,9 +225,9 @@ const LIST_CONTENT: readonly ListContent[] = [
   },
   {
     slug: "countries-in-europe",
-    metaTitle: "Countries in Europe: All {n}, with Capitals and Population",
+    metaTitle: "How many countries are in Europe? All {n} listed",
     description:
-      "Complete list of every country in Europe with flag, capital, population, and area. From tiny Vatican City to vast Russia's European territory.",
+      "Europe has {n} sovereign countries. Each one with flag, capital, population and area, from Vatican City to Russia. Territories are listed separately.",
     shortName: "Countries in Europe",
     h1: "All Countries in Europe",
     hubTitle: "Countries in Europe",
@@ -250,14 +249,14 @@ const LIST_CONTENT: readonly ListContent[] = [
     faq: [
       {
         q: "How many countries are there in Europe?",
-        a: "There are 44 countries in Europe, ranging from Russia (the largest by area) to Vatican City (the smallest independent state in the world).",
+        a: "Filled in at build from the sovereign-country data.",
       },
       {
         q: "What is the most populated country in Europe?",
         a: "Russia is the most populated country in Europe with approximately 145 million people, followed by Germany with about 84 million.",
       },
     ],
-    source: { kind: "continent", continent: "Europe", sovereign: 44 },
+    source: { kind: "continent", continent: "Europe" },
     seeAlso: [
       "countries-in-asia",
       "countries-in-africa",
@@ -268,9 +267,9 @@ const LIST_CONTENT: readonly ListContent[] = [
   },
   {
     slug: "countries-in-asia",
-    metaTitle: "Countries in Asia: All {n}, with Capitals and Population",
+    metaTitle: "How many countries are in Asia? All {n} listed",
     description:
-      "Complete list of every country in Asia with flag, capital, population, and area. From China and India to Singapore and Maldives.",
+      "Asia has {n} sovereign countries. Each one with flag, capital, population and area, from China and India to the Maldives. Territories are listed separately.",
     shortName: "Countries in Asia",
     h1: "All Countries in Asia",
     hubTitle: "Countries in Asia",
@@ -292,14 +291,14 @@ const LIST_CONTENT: readonly ListContent[] = [
     faq: [
       {
         q: "How many countries are in Asia?",
-        a: "There are 48 countries in Asia, making it the continent with the most countries. Asia is also the world's largest and most populous continent.",
+        a: "Filled in at build from the sovereign-country data.",
       },
       {
         q: "Which is the largest country in Asia?",
         a: "Russia is the largest country in Asia by area, though China and India are the most populous Asian nations.",
       },
     ],
-    source: { kind: "continent", continent: "Asia", sovereign: 48 },
+    source: { kind: "continent", continent: "Asia" },
     seeAlso: [
       "countries-in-europe",
       "countries-in-africa",
@@ -310,9 +309,9 @@ const LIST_CONTENT: readonly ListContent[] = [
   },
   {
     slug: "countries-in-africa",
-    metaTitle: "African Countries: All {n}, with Capitals and Population",
+    metaTitle: "How many countries are in Africa? All {n} listed",
     description:
-      "Complete list of every country in Africa with flag, capital, population, and area. 54 nations from Nigeria to Seychelles.",
+      "Africa has {n} sovereign countries. Each one with flag, capital, population and area, from Nigeria to Seychelles. Territories are listed separately.",
     shortName: "Countries in Africa",
     h1: "All Countries in Africa",
     hubTitle: "Countries in Africa",
@@ -334,14 +333,14 @@ const LIST_CONTENT: readonly ListContent[] = [
     faq: [
       {
         q: "How many countries are in Africa?",
-        a: "Africa has 54 recognized sovereign countries, making it the continent with the most countries in the world.",
+        a: "Filled in at build from the sovereign-country data.",
       },
       {
         q: "What is the largest country in Africa?",
         a: "Algeria is the largest country in Africa by area, covering approximately 2.38 million km². It surpassed Sudan after South Sudan's independence in 2011.",
       },
     ],
-    source: { kind: "continent", continent: "Africa", sovereign: 54 },
+    source: { kind: "continent", continent: "Africa" },
     seeAlso: [
       "countries-in-europe",
       "countries-in-asia",
@@ -352,9 +351,9 @@ const LIST_CONTENT: readonly ListContent[] = [
   },
   {
     slug: "countries-in-americas",
-    metaTitle: "Countries in the Americas: All {n}, with Capitals",
+    metaTitle: "How many countries in the Americas? All {n} listed",
     description:
-      "Complete list of every country in North and South America with flag, capital, population, and area. From the US and Brazil to small Caribbean nations.",
+      "The Americas have {n} sovereign countries. Each one with flag, capital, population and area, from Canada to Chile. Territories are listed separately.",
     shortName: "Countries in the Americas",
     h1: "All Countries in the Americas",
     hubTitle: "Countries in the Americas",
@@ -378,14 +377,14 @@ const LIST_CONTENT: readonly ListContent[] = [
     faq: [
       {
         q: "How many countries are in the Americas?",
-        a: "There are 35 sovereign countries in the Americas, spanning North America, Central America, the Caribbean, and South America.",
+        a: "Filled in at build from the sovereign-country data.",
       },
       {
         q: "Which is the largest country in the Americas?",
         a: "Canada is the largest country in the Americas by land area, covering approximately 10 million km². Brazil is the largest in South America.",
       },
     ],
-    source: { kind: "continent", continent: "Americas", sovereign: 35 },
+    source: { kind: "continent", continent: "Americas" },
     seeAlso: [
       "countries-in-europe",
       "countries-in-asia",

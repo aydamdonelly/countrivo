@@ -10,6 +10,9 @@ const COLUMNS: readonly { title: string; links: readonly { href: string; label: 
   { title: 'Countrivo', links: [{ href: '/feedback', label: 'Feedback' }, { href: '/about', label: 'About' }, { href: '/support', label: 'Support' }, { href: '/credits', label: 'Credits' }] },
 ];
 
+/** Countrivo's Product Hunt launch (post 1331291): a plain token-styled link, no third-party badge image. */
+const PRODUCT_HUNT = 'https://www.producthunt.com/products/countrivo';
+
 export function SiteFoot({ className, feedback = true }: { className?: string; feedback?: boolean }) {
   return <footer className={cn('table-foot', 'site-foot', className)}>
     {feedback ? <SiteFeedback context="site" compact /> : null}
@@ -19,6 +22,6 @@ export function SiteFoot({ className, feedback = true }: { className?: string; f
         <ul>{column.links.map(link => <li key={link.href}><Link href={link.href}>{link.label}</Link></li>)}</ul>
       </div>)}
     </nav>
-    <div className="site-foot-legal"><span>2026 Countrivo</span><Link href="/terms">Terms</Link><Link href="/privacy">Privacy</Link><Link href="/imprint">Imprint</Link></div>
+    <div className="site-foot-legal"><span>2026 Countrivo</span><Link href="/terms">Terms</Link><Link href="/privacy">Privacy</Link><Link href="/imprint">Imprint</Link><a className="site-foot-ph" href={PRODUCT_HUNT} target="_blank" rel="noopener">Launched on Product Hunt</a></div>
   </footer>;
 }

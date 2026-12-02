@@ -1,6 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getAllCountries } from "@/lib/data/countries";
-import { getAllGames } from "@/lib/data/registry";
+import { getDailyGames, getDrillGames } from "@/lib/data/registry";
 import { PAPER } from "@/lib/seo/og-image";
 
 /**
@@ -11,15 +10,15 @@ import { PAPER } from "@/lib/seo/og-image";
  * Counts come from the data, never from a number typed into the copy.
  */
 export default function manifest(): MetadataRoute.Manifest {
-  const games = getAllGames().length;
-  const countries = getAllCountries().length;
+  const dailies = getDailyGames().length;
+  const drills = getDrillGames().length;
 
   return {
     name: "Countrivo: Geography Games",
     short_name: "Countrivo",
     description:
-      `Play ${games} geography games. One shot a day, flag quizzes, country rankings ` +
-      `and strategy puzzles. ${countries} countries.`,
+      `${dailies} daily geography games plus ${drills} practice games. Flag quizzes, ` +
+      `country rankings and strategy puzzles, free and without an account.`,
     id: "/",
     start_url: "/games",
     scope: "/",

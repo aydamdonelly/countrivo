@@ -4,7 +4,8 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 import { erode } from "./fonts";
-import { getAllGames } from "@/lib/data/games";
+import { getDailyGames, getDrillGames } from "@/lib/data/games";
+import { numberWord } from "@/ui/result-format";
 import { NativeBootstrap } from "@/features/auth/native-bootstrap";
 import { ToastProvider } from "@/ui/toast";
 import { UsageObserver } from "@/ui/usage-observer";
@@ -16,7 +17,12 @@ import { APP_STORE_ID, ORGANIZATION } from "@/lib/seo/site";
  * (header, tab bar) and the viewer come from the route-group layouts.
  */
 
-const GAME_COUNT = getAllGames().length;
+/** `Seven daily geography games plus two practice games`, counted from the registry so the copy cannot drift. */
+const DAILY_COUNT = getDailyGames().length;
+const DRILL_COUNT = getDrillGames().length;
+const DAILY_WORD = numberWord(DAILY_COUNT) ?? String(DAILY_COUNT);
+const DRILL_WORD = numberWord(DRILL_COUNT) ?? String(DRILL_COUNT);
+const OFFER = `${DAILY_WORD[0].toUpperCase()}${DAILY_WORD.slice(1)} daily geography games plus ${DRILL_WORD} practice games`;
 const SITE = "https://countrivo.com";
 /** --color-paper, written as rgb() so no hex literal lives outside tokens.css. */
 const PAPER = "rgb(251, 250, 246)";
@@ -29,12 +35,12 @@ export const metadata: Metadata = {
     default: "Countrivo | Free Geography Games, Seven Short Games a Day",
     template: "%s | Countrivo",
   },
-  description: `Play ${GAME_COUNT} free geography games online: GeoWordle, Country Draft, flag quizzes and country stats puzzles. Daily boards and unlimited practice. No signup.`,
+  description: `${OFFER}, all free: GeoWordle, Country Draft, flag quizzes and country stats puzzles. New boards every day and unlimited practice. No signup.`,
   openGraph: {
     type: "website",
     siteName: "Countrivo",
     title: "Countrivo | Free Geography Games, Seven Short Games a Day",
-    description: `${GAME_COUNT} free geography games. A new board every day, flag quizzes, country stats and strategy puzzles. 243 countries. No signup.`,
+    description: `${OFFER}. A new board every day, flag quizzes, country stats and strategy puzzles. Free, no signup.`,
   },
   twitter: {
     card: "summary_large_image",
