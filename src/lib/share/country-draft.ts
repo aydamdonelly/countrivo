@@ -5,7 +5,7 @@
  *   154 of 195 · Most of the map.
  *   fits 25 · 25 · 25 · 25 · 6
  *   rank 12th
- *   https://countrivo.com/games/country-draft
+ *   https://countrivo.com/games/country-draft?via=share
  *
  * No emoji: five fit values in the house's own middle-dot grammar say more than a row of
  * coloured squares, read as ours rather than as a Wordle clone, and survive every client

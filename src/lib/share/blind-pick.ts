@@ -5,11 +5,11 @@
  *   Countrivo Blind Pick 12 Oct
  *   +6 over perfect
  *   🟩🟩🟨🟩⬜🟩
- *   https://countrivo.com/games/blind-pick
+ *   https://countrivo.com/games/blind-pick?via=share
  *
  * Practice:
  *   Countrivo Blind Pick practice: +14
- *   https://countrivo.com/games/blind-pick
+ *   https://countrivo.com/games/blind-pick?via=share
  *
  * Squares, one per country in arrival order: 🟩 the placement matches the perfect board,
  * 🟨 within 10 ranks of its perfect rank, ⬜ otherwise. No country or stat is named, so the

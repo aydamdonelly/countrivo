@@ -199,7 +199,7 @@ for (const entry of CAPITAL_POOL) checkQuestion(questionFor(entry, mulberry32(en
   ok(Array.isArray(p.resultJson.hits) && (p.resultJson.hits as boolean[]).filter(Boolean).length === p.scoreRaw, "the hits add up to the score");
   ok(m.scoreLabel(s) === `${s.g.score} of 10`, "the score label");
   const share = m.share?.(s, { mode: "practice", dateKey: ctx.dateKey, title: "Capital Quiz", rank: null }) ?? "";
-  ok(share.endsWith("\nhttps://countrivo.com/games/capital-quiz") && share.includes(", Asia") && !share.includes(s.g.questions[0].country), "the share is spoiler-free and ends with the link");
+  ok(share.endsWith("\nhttps://countrivo.com/games/capital-quiz?via=share") && share.includes(", Asia") && !share.includes(s.g.questions[0].country), "the share is spoiler-free and ends with the link");
   ok(JSON.stringify(m.create(123, "practice", "2026-11-25")) === JSON.stringify(fresh), "create is pure");
 }
 

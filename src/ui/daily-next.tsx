@@ -1,12 +1,14 @@
 import { GamePlayLink } from './game-play-link';
 import { gamePresentation } from '@/content/table';
 import { withCompletedDay } from '@/lib/daily-activity';
+import { isStreakMilestone } from '@/lib/share';
 import type { DailyProgress } from '@/features/play/daily-progress';
 import { Clay, gameClayFrame } from './clay';
 import { Countdown } from './countdown';
 import { Button } from './button';
 import { Flame } from './flame';
 import { ShareButton } from './share-button';
+import { StreakBadge } from './streak-badge';
 import { RemindMe } from './reminder-optin';
 import { AppReviewLink } from './app-review-link';
 import { AppReviewPrompt } from './app-review-prompt';
@@ -39,12 +41,15 @@ function Clock({ resetAt, serverNow, clientStartedAt }: Pick<DailyNextProps, 're
  * countdown row. After the last daily: the day-complete card, which owns the only share.
  */
 export function DailyNext(props: DailyNextProps) {
-  const { next, done, total, dayShare, dateKey, resetAt, serverNow, clientStartedAt } = props;
+  const { next, done, total, dayShare, dateKey, resetAt, serverNow, clientStartedAt, activity } = props;
+  // The badge belongs to the result that reached the milestone: today's first finished daily.
+  const reached = activity && !activity.days.includes(dateKey) ? withCompletedDay(activity, dateKey).current : 0;
   const game = next ? gamePresentation(next.slug) : undefined;
   const frame = game ? gameClayFrame(game.clay, game.done) : undefined;
   if (!next && dayShare) return <div className="daily-result-next is-complete"><DayComplete {...props} dayShare={dayShare} /><AppReviewLink /><AppReviewPrompt dateKey={dateKey} done={done} /></div>;
   return <div className="daily-result-next">
     <p className="daily-count"><span className="daily-dots" aria-hidden="true">{Array.from({ length: total }, (_, index) => <i key={index} className={index < done ? 'done' : undefined} />)}</span>{done} of {total} done today</p>
+    <StreakBadge days={reached} source="result" />
     {next && game ? <GamePlayLink slug={next.slug} className="next-card next-game-link" href={`/games/${next.slug}/play?mode=daily`} prefetch warmOnRender ariaLabel={`Play next: ${next.title}`} pendingLabel="Opening">
       <span className="next-plate" data-game={next.slug}>{frame ? <Clay object={game.clay} state={frame.state} tone={frame.tone} sizes="44px" loading="eager" /> : null}</span>
       <span className="next-copy"><small>Up next</small><b>{next.title}</b><span>{nextLine(next.slug)}</span></span>
@@ -65,7 +70,7 @@ export function DayComplete({ total, dayShare, dateKey, dailies, scores, activit
     <p className="day-done-date">{boardDate(dateKey)}</p>
     <h2 id="day-done-title" className="day-done-title">Day complete</h2>
     {count ? <p className="day-done-sub">All {count} done today</p> : null}
-    {streak >= 2 ? <p className="day-done-streak"><Flame size={16} />{streak}-day streak</p> : null}
+    {isStreakMilestone(streak) ? <StreakBadge days={streak} source={home ? 'home' : 'result'} /> : streak >= 2 ? <p className="day-done-streak"><Flame size={16} />{streak}-day streak</p> : null}
     <ul className="day-strip" style={{ gridTemplateColumns: `repeat(${dailies.length}, minmax(0, 1fr))` }} aria-label="Today’s scores">
       {dailies.map((daily) => {
         const game = gamePresentation(daily.slug);

@@ -66,9 +66,9 @@ assert.equal(challengeMatchesBoard(challenge,{slug:'flag-quiz',dateKey:today,edi
 assert.equal(compareChallenge(challenge,{scoreSortValue:146}),'won');
 assert.equal(compareChallenge(challenge,{scoreSortValue:145}),'tied');
 assert.equal(compareChallenge(challenge,{scoreSortValue:144}),'lost');
-assert.equal(challengeShareText('A result\n\nhttps://countrivo.com/games/country-draft',`https://countrivo.com/challenge/${token}`),`A result\n\nCan you beat my score?\nhttps://countrivo.com/challenge/${token}`);
+assert.equal(challengeShareText('A result\n\nhttps://countrivo.com/games/country-draft',`https://countrivo.com/challenge/${token}`),`A result\n\nCan you beat my score?\nhttps://countrivo.com/challenge/${token}?via=challenge`);
 assert.equal(challengeShareText('A result','https://evil.invalid/'),'A result');
-assert.equal(challengeShareText('Flag Quiz\n9/13\ncountrivo.com/games/flag-quiz',`https://countrivo.com/challenge/${token}`),`Flag Quiz\n9/13\n\nCan you beat my score?\nhttps://countrivo.com/challenge/${token}`);
+assert.equal(challengeShareText('Flag Quiz\n9/13\ncountrivo.com/games/flag-quiz',`https://countrivo.com/challenge/${token}`),`Flag Quiz\n9/13\n\nCan you beat my score?\nhttps://countrivo.com/challenge/${token}?via=challenge`);
 assert.equal(challengeShareText('Practice result'),'Practice result');
 const readsBeforeFuture=editionReads+archiveReads;
 assert.equal(await openChallenge(sign({...payload,dateKey:'2099-01-01'})),null);
@@ -91,6 +91,8 @@ const row={id:1,started_at:new Date().toISOString(),completed_at:new Date().toIS
 const readsBeforeSigning=editionReads+archiveReads;
 const first=await challengeUrlForRun(row),second=await challengeUrlForRun(row);
 assert.equal(first,second,'sharing an existing own result is deterministic');
+assert.ok(first.endsWith('?via=challenge'),'challenge links carry the share attribution');
+assert.equal(challengeShareText('A result\nhttps://countrivo.com/games/country-draft?via=share',first),`A result\n\nCan you beat my score?\n${first}`,'an attributed challenge link is kept once');
 assert.equal(editionReads+archiveReads,readsBeforeSigning,'signing a saved result adds no database roundtrip');
 const signedToken=first.split('/challenge/')[1];
 const publicPayload=JSON.parse(Buffer.from(signedToken.split('.')[0],'base64url').toString('utf8'));

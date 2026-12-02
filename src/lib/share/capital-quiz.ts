@@ -5,7 +5,7 @@
  *   Countrivo Capital Quiz practice, Europe
  *   8 of 10
  *   🟩🟩🟥🟩🟩🟩🟥🟩🟩🟩
- *   https://countrivo.com/games/capital-quiz
+ *   https://countrivo.com/games/capital-quiz?via=share
  *
  * The link sits alone on the last line like every other share, so it auto-links.
  */

@@ -3,6 +3,8 @@
  * is the brand bracket — never substitute `•`.
  */
 
+import { withShareSource, type ShareSource } from "@/lib/share-source";
+
 const SITE_URL = "https://countrivo.com";
 
 /** Format a YYYY-MM-DD date key as `DD · MM · YY` (brand-bracket separator). */
@@ -69,10 +71,16 @@ export function buildShareGrid(opts: {
  * ~995k of Worldle's ~1.0M monthly organic visits — and a homepage link builds
  * exactly one brand token while a per-game link builds one per game. The link
  * must stay a full https:// URL on its own final line so it auto-links in
- * iMessage / WhatsApp / X and survives re-sharing.
+ * iMessage / WhatsApp / X and survives re-sharing. It carries the short share
+ * attribution (`?via=share`, see src/lib/share-source.ts); canonicals never do.
  */
-export function gameShareUrl(gameSlug?: string): string {
-  return gameSlug ? `${SITE_URL}/games/${gameSlug}` : SITE_URL;
+export function gameShareUrl(gameSlug?: string, source: ShareSource = "share"): string {
+  return withShareSource(gameSlug ? `${SITE_URL}/games/${gameSlug}` : SITE_URL, source);
+}
+
+/** The bare `countrivo.com/games/<slug>` form some share texts use, with the same attribution. */
+export function bareGameShareUrl(gameSlug: string): string {
+  return withShareSource(`countrivo.com/games/${gameSlug}`, "share");
 }
 
 /** "1st", "2nd", "12th", "23rd" — English ordinals. */

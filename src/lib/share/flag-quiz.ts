@@ -5,9 +5,10 @@
  *   Countrivo Flag Quiz 12 Oct
  *   11 of 13
  *   🟩🟩🟩🟩🟩🟩🟩🟥🟩🟩
- *   countrivo.com/games/flag-quiz
+ *   countrivo.com/games/flag-quiz?via=share
  */
 
+import { bareGameShareUrl } from "./share-utils";
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export interface FlagQuizShareInput {
@@ -35,7 +36,7 @@ export function buildFlagQuizShareText(input: FlagQuizShareInput): string {
     head,
     `${input.points} of ${input.max}`,
     input.hits.map((ok) => (ok ? "🟩" : "🟥")).join(""),
-    "countrivo.com/games/flag-quiz",
+    bareGameShareUrl("flag-quiz"),
   ].join("\n");
 }
 
@@ -57,7 +58,7 @@ export interface FlagSprintShareInput {
  *   Countrivo Flag Quiz 25 Nov: 11 flags in 20 s
  *   🟩🟩🟥🟩🟩🟩🟩🟩🟩🟥
  *   🟩🟩🟩
- *   countrivo.com/games/flag-quiz
+ *   countrivo.com/games/flag-quiz?via=share
  */
 export function buildFlagSprintShareText(input: FlagSprintShareInput): string {
   const date = shortDate(input.dateKey);
@@ -66,5 +67,5 @@ export function buildFlagSprintShareText(input: FlagSprintShareInput): string {
   const squares = input.hits.map((ok) => (ok ? "🟩" : "🟥"));
   const lines: string[] = [];
   for (let i = 0; i < squares.length; i += 10) lines.push(squares.slice(i, i + 10).join(""));
-  return [`${head}: ${count}`, ...lines, "countrivo.com/games/flag-quiz"].join("\n");
+  return [`${head}: ${count}`, ...lines, bareGameShareUrl("flag-quiz")].join("\n");
 }
