@@ -3,7 +3,7 @@
   .table-header { height:52px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
   .table-header nav { display:flex; gap:24px; align-items:center; }
   .table-header nav a { display:inline-flex; align-items:center; gap:8px; min-height:44px; font-size:16px; }
-  .table-header .header-world, .table-header .header-practice { display:none; }
+  .table-header .header-world, .table-header .header-practice, .table-header .header-feedback { display:none; }
   .clay-object { position:relative; display:inline-block; width:48px; height:48px; flex:none; }
   .clay-object img { width:100%; height:100%; object-fit:contain; }
   .clay-motion-frame { position:absolute; inset:0; visibility:hidden; }
@@ -92,7 +92,6 @@
   .home-disclosures { margin-top:24px; }
   .home-disclosures > details:last-child { border-bottom:1px solid var(--color-line); }
   .home-feedback { margin-top:24px; }
-  .home-feedback .site-feedback-line { border-top:0; }
   .practice-home .games-heading { margin-bottom:24px; }
   .info-disclosure > p { margin-bottom:16px; }
   .table-link { display:inline-flex; align-items:center; gap:8px; min-height:44px; font-size:16px; font-weight:600; }
@@ -140,7 +139,7 @@
   }
   @media (min-width:768px) {
     .table-frame { padding-inline:32px; }
-    .table-header .header-world, .table-header .header-practice { display:inline-flex; justify-content:center; min-width:44px; }
+    .table-header .header-world, .table-header .header-practice, .table-header .header-feedback { display:inline-flex; justify-content:center; min-width:44px; }
     .visual-home { margin-top:32px; }
     .games-heading { margin-bottom:28px; }
     .games-heading h1 { font-size:40px; line-height:46px; }

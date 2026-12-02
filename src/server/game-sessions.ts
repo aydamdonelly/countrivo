@@ -13,6 +13,7 @@ import { invalidateAnonymousLeaderboards, mapAnonymousRun, type AnonymousRunRow 
 import { getEdition } from "./edition";
 import { archivedState, frozenBoardSnapshot, frozenBoardState } from "./board-snapshots";
 import {resolveDailyBoard} from './daily-board-state';
+import { publishRememberedName } from './remembered-name';
 import { activityFromDates, readActivity, withCompletedDay } from '@/lib/daily-activity';
 
 export interface SessionSeed {
@@ -148,6 +149,7 @@ export async function commitGameSession<S, A extends Action, V>(module: GameModu
     // its home card changes when the twenty seconds are over.
     if(r.mode==='daily'&&(r.status==='complete'||r.revision===1&&r.game_slug!=='flag-quiz'))revalidatePath('/');
     if(r.status!=='complete'||r.mode!=='daily')return response(r,state);
+    r=await publishRememberedName(r);
     revalidatePath('/games');
     invalidateAnonymousLeaderboards();
     revalidatePath(`/games/${r.game_slug}/leaderboard`);

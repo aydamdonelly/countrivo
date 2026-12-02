@@ -105,6 +105,6 @@ export function TableHome({games, done, progress, opening, dateKey, resetAt, ser
       {atlas ? <details className="disclose"><summary>Your world today</summary>{atlas}</details> : null}
       {yesterday ? <details className="disclose past-answers"><summary>Yesterday’s answers</summary>{yesterday}</details> : null}
     </div> : null}
-    {practice ? null : <div className="home-feedback"><SiteFeedback compact /></div>}
+    {practice ? null : <div className="home-feedback"><SiteFeedback /></div>}
   </div>;
 }
