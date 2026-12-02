@@ -9,3 +9,5 @@ export { buildCountryDraftShareText, type CountryDraftShareInput } from "./count
 export { buildGeoWordleShareText, type GeoWordleShareInput } from "./geo-wordle";
 export { buildStatGuesserShareText, type StatGuesserShareInput } from "./stat-guesser";
 export { buildDayShareText, type DayShareRow } from "./day";
+export { buildStreakShareText, isStreakMilestone } from "./streak";
+export { buildWeekShareText } from "./week";

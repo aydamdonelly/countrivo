@@ -4,7 +4,7 @@
  * Format:
  *   Countrivo · GeoWordle · #213 · 4/6
  *   ⬛🟦🟨🟩
- *   https://countrivo.com/games/geo-wordle
+ *   https://countrivo.com/games/geo-wordle?via=share
  *
  * One square per guess, coloured by proximity band — never the country, never
  * the direction, so the grid is spoiler-safe for anyone who has not played yet.

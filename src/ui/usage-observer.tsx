@@ -4,6 +4,8 @@ import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { deferUsage, resumeUsage, trackNavigation, trackUsage } from '@/lib/usage-events';
 import { usageRoute, type UsageAction, type UsageSource } from '@/lib/usage';
+import { readShareSource, withoutShareSource } from '@/lib/share-source';
+import { isRecordedGameSlug } from '@/ui/types';
 
 function sourceFor(element: Element): UsageSource {
   if (element.closest('.rp-wrap,.dr-result-card,.dr-result-actions,.result-followup,.site-feedback-result')) return 'result';
@@ -20,7 +22,18 @@ export function UsageObserver() {
   useEffect(() => {
     if (pathname?.startsWith('/admin') || lastPage.current === pathname) return;
     lastPage.current = pathname;
-    trackUsage('page_view', usageRoute(location.href, location.origin));
+    const route = usageRoute(location.href, location.origin);
+    trackUsage('page_view', route);
+    // Arrival from a shared link (`?via=share|day|challenge|streak|week`): count it once with the
+    // landing game, then drop the parameter so a reload, bookmark or re-share stays clean.
+    const via = readShareSource(location.search);
+    if (via) {
+      const pageGame = document.querySelector<HTMLElement>('[data-share-game]')?.dataset.shareGame;
+      const game = route.game ?? (pageGame && isRecordedGameSlug(pageGame) ? pageGame : undefined);
+      trackUsage('share_arrival', { ...route, ...(game ? { game } : {}), action: via });
+      const clean = withoutShareSource(location.href);
+      if (clean) window.history.replaceState(null, '', clean);
+    }
   }, [pathname]);
 
   useEffect(() => {

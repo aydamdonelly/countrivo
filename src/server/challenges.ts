@@ -4,6 +4,7 @@ import { cache } from "react";
 import { getGameBySlug } from "@/lib/data/games";
 import { getTodayDateKey } from "@/lib/daily-seed";
 import { challengeMatchesBoard, type ChallengeTarget } from "@/lib/challenges";
+import { withShareSource } from "@/lib/share-source";
 import { readDeviceId, signValue, verifyValue } from "./anonymous-identity";
 import { getEdition } from "./edition";
 import { getArchivedBoard } from "./board-snapshots";
@@ -25,7 +26,7 @@ export async function challengeUrlForRun(run: AnonymousRunRow): Promise<string |
   if (!getGameBySlug(run.game_slug)?.availableModes.includes("daily") || run.score_raw === null || run.score_max === null || run.score_sort_value === null || !run.score_display) return undefined;
   const payload: ChallengePayload = { version: 1, slug: run.game_slug, dateKey: run.date_key, edition: run.edition,
     scoreRaw: Number(run.score_raw), scoreMax: Number(run.score_max), scoreSortValue: Number(run.score_sort_value), scoreDisplay: run.score_display };
-  return `https://countrivo.com/challenge/${signValue(Buffer.from(JSON.stringify(payload)).toString("base64url"))}`;
+  return withShareSource(`https://countrivo.com/challenge/${signValue(Buffer.from(JSON.stringify(payload)).toString("base64url"))}`, "challenge");
 }
 
 export function readChallengeToken(token: string): ChallengeTarget | null {

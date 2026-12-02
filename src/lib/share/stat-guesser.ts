@@ -4,7 +4,7 @@
  *   Countrivo Stat Guesser 12 Oct
  *   412 of 600
  *   🟩🟨🟩⬜🟩
- *   https://countrivo.com/games/stat-guesser
+ *   https://countrivo.com/games/stat-guesser?via=share
  *
  * One square per round by the round's points before doubling: green 80 or more, yellow 50
  * to 79, white below 50. The link stays a full https URL on the last line so it auto-links.

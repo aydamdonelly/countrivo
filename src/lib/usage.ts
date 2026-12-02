@@ -1,6 +1,6 @@
 import { isRecordedGameSlug, type GameSlug } from '@/ui/types';
 
-export const USAGE_EVENTS = ['page_view', 'navigation', 'game_switch', 'leaderboard_open', 'entry_manage', 'entry_action', 'disclosure', 'game_control', 'share_intent', 'share_result', 'feedback_open', 'feedback_submit', 'feedback_result', 'feedback_close'] as const;
+export const USAGE_EVENTS = ['page_view', 'navigation', 'game_switch', 'leaderboard_open', 'entry_manage', 'entry_action', 'disclosure', 'game_control', 'share_intent', 'share_result', 'feedback_open', 'feedback_submit', 'feedback_result', 'feedback_close', 'share_arrival'] as const;
 export type UsageEventName = typeof USAGE_EVENTS[number];
 export const USAGE_SOURCES = ['header', 'game', 'result', 'home', 'footer', 'leaderboard', 'other'] as const;
 export type UsageSource = typeof USAGE_SOURCES[number];
@@ -8,7 +8,7 @@ export const USAGE_TARGETS = ['home', 'play', 'game', 'leaderboard', 'practice',
 export type UsageTarget = typeof USAGE_TARGETS[number];
 export const USAGE_OUTCOMES = ['native', 'clipboard', 'cancelled', 'manual', 'saved', 'invalid', 'rate_limited', 'unavailable', 'closed', 'opened'] as const;
 export type UsageOutcome = typeof USAGE_OUTCOMES[number];
-export const USAGE_ACTIONS = ['day', 'result', 'challenge', 'game', 'site', 'save_name', 'change_name', 'restore_guest', 'cancel', 'country_flag', 'score_details', 'run_details', 'history', 'week', 'yesterday', 'world', 'hint', 'bonus', 'replay', 'next', 'retry', 'statistics'] as const;
+export const USAGE_ACTIONS = ['day', 'result', 'challenge', 'game', 'site', 'save_name', 'change_name', 'restore_guest', 'cancel', 'country_flag', 'score_details', 'run_details', 'history', 'week', 'yesterday', 'world', 'hint', 'bonus', 'replay', 'next', 'retry', 'statistics', 'share', 'streak'] as const;
 export type UsageAction = typeof USAGE_ACTIONS[number];
 
 export interface UsageProperties {
@@ -23,6 +23,15 @@ export interface UsageProperties {
 export interface UsageEvent extends UsageProperties {
   id: string;
   event: UsageEventName;
+}
+
+/**
+ * Values added by supabase/migrations/20261201090000_countrivo_share_attribution.sql. The server
+ * action records them in a batch of their own, so a database that has not applied that migration
+ * yet drops only these events instead of rejecting (and endlessly retrying) the whole queue.
+ */
+export function needsShareAttributionSchema(event: UsageEvent): boolean {
+  return event.event === 'share_arrival' || event.action === 'share' || event.action === 'streak';
 }
 
 function member<T extends string>(value: unknown, values: readonly T[]): value is T {

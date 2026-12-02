@@ -2,7 +2,7 @@
  * Speed Flags share line (concept 5.8). Practice only, so no date and no grid:
  *
  *   Countrivo Speed Flags practice: 21 in 30 seconds
- *   https://countrivo.com/games/speed-flags
+ *   https://countrivo.com/games/speed-flags?via=share
  *
  * The link sits alone on the last line like every other share, so it auto-links.
  */

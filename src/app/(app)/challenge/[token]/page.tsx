@@ -33,7 +33,7 @@ export default async function ChallengePage({ params }: Props) {
   const rows = board.available && !board.past ? await deviceDailyRows(challenge.dateKey, challenge.edition) : [];
   const own = rows.find(row => row.game_slug === challenge.slug);
   const ownRun = own ? await mapAnonymousRun(own) : null;
-  return <><main className="challenge-page">
+  return <><main className="challenge-page" data-share-game={game.slug}>
     <div className="challenge-card">
       {/* eslint-disable-next-line @next/next/no-img-element -- small local game clay object */}
       <img src={`/clay/${game.slug}.png`} width={100} height={100} alt="" />

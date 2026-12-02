@@ -21,6 +21,8 @@ export interface ShareButtonProps {
   block?: boolean;
   /** Where the press happened, for usage events. Defaults to home for the day share. */
   source?: "home" | "result";
+  /** What is shared, for usage events. Inferred from the label and challenge link when omitted. */
+  kind?: "result" | "day" | "challenge" | "streak" | "week";
 }
 
 /**
@@ -28,13 +30,13 @@ export interface ShareButtonProps {
  * browser has it (silent on abort), else clipboard plus the "Copied" toast.
  * A selectable text sheet remains available when both APIs are unavailable.
  */
-export function ShareButton({ text, challengeUrl, label = "Share result", onShare, className, variant = "secondary", block, source }: ShareButtonProps) {
+export function ShareButton({ text, challengeUrl, label = "Share result", onShare, className, variant = "secondary", block, source, kind }: ShareButtonProps) {
   const toast = useToast();
   const [fallback, setFallback] = useState(false);
   const [sharing, setSharing] = useState(false);
   const title = useId();
   const shareText = challengeShareText(text, challengeUrl);
-  const shareKind = challengeUrl ? 'challenge' : label === 'Share your day' || label === 'Share my day' || label === 'Share so far' ? 'day' : 'result';
+  const shareKind = kind ?? (challengeUrl ? 'challenge' : label === 'Share your day' || label === 'Share my day' || label === 'Share so far' ? 'day' : 'result');
   const recordResult = (outcome: 'native' | 'clipboard' | 'cancelled' | 'manual') => {
     trackShareResult(outcome);
     trackUsage('share_result', { action: shareKind, outcome, source: source ?? (shareKind === 'day' ? 'home' : 'result') });
@@ -69,9 +71,9 @@ export function ShareButton({ text, challengeUrl, label = "Share result", onShar
     <><Button variant={variant} icon="share" block={block} onClick={share} className={className} disabled={sharing} aria-busy={sharing || undefined}>
       {sharing ? 'Sharing' : label}
     </Button><Sheet open={fallback} onClose={() => setFallback(false)} labelledBy={title}>
-      <h2 id={title} className="t-h3">Share your result</h2>
+      <h2 id={title} className="t-h3">{shareKind === 'streak' ? 'Share your streak' : shareKind === 'week' ? 'Share your week' : 'Share your result'}</h2>
       <p className="t-body text-mute">Select the text and copy it into a message.</p>
-      <textarea className="share-fallback" aria-label="Result to share" value={shareText} readOnly rows={7} onFocus={(event) => event.target.select()} />
+      <textarea className="share-fallback" aria-label="Text to share" value={shareText} readOnly rows={7} onFocus={(event) => event.target.select()} />
       <Button variant="primary" onClick={() => setFallback(false)}>Done</Button>
     </Sheet></>
   );

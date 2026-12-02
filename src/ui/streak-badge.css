@@ -1,0 +1,15 @@
+/* Streak milestone (growth roadmap C): one calm row in "your" tint, the flame in ember, and a
+   tertiary share. Shown on the home, the day-complete card and the result that reached it. */
+@layer components {
+  .streak-badge { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 12px; padding: 8px 4px 8px 12px; border-radius: var(--radius-card); background: var(--color-you); color: var(--color-ink); text-align: left; }
+  .streak-badge-mark { display: inline-flex; flex: none; align-items: center; gap: 4px; color: var(--color-ember); }
+  .streak-badge-mark b { font-family: var(--font-display); font-weight: 600; font-size: 20px; line-height: 24px; }
+  .streak-badge-copy { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+  .streak-badge-copy b { font-size: 15px; line-height: 20px; font-weight: 600; }
+  .streak-badge-copy small { color: var(--color-mute); font-size: 13px; line-height: 18px; }
+  .streak-badge .streak-badge-share { flex: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .streak-badge { animation: streak-badge-in var(--dur-base) var(--ease-out) both; }
+  }
+  @keyframes streak-badge-in { from { opacity: 0; } to { opacity: 1; } }
+}

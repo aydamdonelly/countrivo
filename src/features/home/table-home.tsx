@@ -9,6 +9,7 @@ import { ShuffleIcon } from '@/ui/icons/shuffle';
 import { CalendarIcon } from '@/ui/icons/calendar';
 import { Countdown } from '@/ui/countdown';
 import { ShareButton } from '@/ui/share-button';
+import { StreakBadge } from '@/ui/streak-badge';
 import { Flame } from '@/ui/flame';
 import { DayComplete } from '@/ui/daily-next';
 import { boardDate, numberWord } from '@/ui/result-format';
@@ -82,6 +83,7 @@ export function TableHome({games, done, progress, opening, dateKey, resetAt, ser
           </p>
           {dayShare ? <ShareButton variant="tertiary" label="Share so far" text={dayShare} source="home" /> : null}
         </div>
+        {activity?.days.includes(dateKey) ? <StreakBadge days={streak} source="home" /> : null}
       </> : <>
         <p className="home-lead">{count ? `${capitalised(count)} short geography games.` : 'Short geography games.'} New every day, free, no account.</p>
         <div className="home-meta"><p className="home-date">{boardDate(dateKey)}</p><Countdown resetAt={resetAt} serverNow={serverNow} label="New boards in" /></div>

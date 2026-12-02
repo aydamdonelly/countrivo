@@ -5,11 +5,12 @@
  *   Countrivo Higher or Lower 12 Oct
  *   11 of 13 on population
  *   🟩🟩🟩🟩🟥🟩🟩🟩🟥🟩
- *   countrivo.com/games/higher-or-lower
+ *   countrivo.com/games/higher-or-lower?via=share
  *
  * Practice carries the streak and no squares (it has no fixed length).
  */
 
+import { bareGameShareUrl } from "./share-utils";
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export interface HigherOrLowerShareInput {
@@ -33,7 +34,7 @@ export function shareDay(dateKey: string): string {
 }
 
 export function buildHigherOrLowerShareText(input: HigherOrLowerShareInput): string {
-  const url = "countrivo.com/games/higher-or-lower";
+  const url = bareGameShareUrl("higher-or-lower");
   if (input.practice) {
     return ["Countrivo Higher or Lower practice", `${input.streak} in a row on ${input.noun}`, url].join("\n");
   }
