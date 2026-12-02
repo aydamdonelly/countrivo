@@ -15,12 +15,13 @@ import rootSitemap, { BASE_URL } from "../src/app/sitemap";
 import gameSitemap from "../src/app/(seo)/games/sitemap";
 import countrySitemap from "../src/app/(seo)/countries/sitemap";
 import listSitemap from "../src/app/(seo)/lists/sitemap";
+import quizSitemap from "../src/app/(seo)/quiz/sitemap";
 import { acceptedIndexNowSnapshot, buildIndexNowStamps, changedIndexNowUrls } from "../src/lib/seo/indexnow";
 
 const inventory = { countries, categories: getAllCategories(), games, listSlugs: LIST_SLUGS };
 const current = buildIndexNowStamps(timestamps, inventory, BASE_URL);
 const sitemapStamps = Object.fromEntries(
-  [...rootSitemap(), ...gameSitemap(), ...countrySitemap(), ...listSitemap()].map((page) => {
+  [...rootSitemap(), ...gameSitemap(), ...countrySitemap(), ...listSitemap(), ...quizSitemap()].map((page) => {
     assert.ok(page.lastModified, `${page.url} has a sitemap date`);
     return [page.url, new Date(page.lastModified).toISOString()];
   }),

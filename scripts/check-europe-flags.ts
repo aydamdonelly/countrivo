@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { countries, sovereignIso3 } from '../src/lib/data/public';
-import { createEuropeFlagQuiz, createFlagQuiz, answerQuestion, MAX_POINTS, pointsAt } from '../src/lib/game-logic/flag-quiz/engine';
+import { createEuropeFlagQuiz, createFlagQuiz, createRegionFlagQuiz, answerQuestion, MAX_POINTS, pointsAt } from '../src/lib/game-logic/flag-quiz/engine';
+import { FLAG_PRACTICE_REGIONS, FLAG_REGION_CONTINENT } from '../src/lib/game-logic/flag-quiz/regions';
 import { mulberry32 } from '../src/lib/seeded-random';
 
 const european = new Set(countries.filter(country => country.continent === 'Europe' && sovereignIso3.includes(country.iso3)).map(country => country.iso3));
@@ -29,3 +30,23 @@ for (let sample = 0; sample < 365; sample += 1) {
 }
 assert.throws(() => createEuropeFlagQuiz(mulberry32(42), [...european]), /Not enough/);
 console.log(`Europe flags: ${boards} deterministic boards checked; 3,650 questions stay in the sovereign European pool and exclude daily answers. Perfect scores remain ${MAX_POINTS}.`);
+
+// The other regional boards (/quiz/flags-of-africa, -asia, -the-americas) run the same rules on their own continent.
+for (const region of FLAG_PRACTICE_REGIONS) {
+  const pool = new Set(countries.filter(country => country.continent === FLAG_REGION_CONTINENT[region] && sovereignIso3.includes(country.iso3)).map(country => country.iso3));
+  assert.deepEqual(createRegionFlagQuiz('europe', mulberry32(99), ['FRA']), createEuropeFlagQuiz(mulberry32(99), ['FRA']), 'Europe boards are unchanged by the regional parameter');
+  for (let sample = 0; sample < 365; sample += 1) {
+    const dateKey = new Date(Date.UTC(2026, 0, 1 + sample)).toISOString().slice(0, 10);
+    const excluded = createFlagQuiz(mulberry32(sample + 42), { mode: 'daily', dateKey }).questions.map(question => question.country.iso3);
+    let board = createRegionFlagQuiz(region, mulberry32(sample * 7151), excluded);
+    assert.equal(new Set(board.questions.map(question => question.country.iso3)).size, 10, `${region}: answers never repeat`);
+    for (const question of board.questions) {
+      assert(pool.has(question.country.iso3), `${region}: answer stays on the continent`);
+      assert.equal(new Set(question.options.map(country => country.iso3)).size, 4, `${region}: four distinct options`);
+      assert(question.options.every(country => pool.has(country.iso3) && !excluded.includes(country.iso3)), `${region}: options stay on the continent and skip daily answers`);
+      board = answerQuestion(board, question.correctIndex);
+    }
+    assert.equal(board.score, MAX_POINTS);
+  }
+}
+console.log(`Regional flags: ${FLAG_PRACTICE_REGIONS.join(', ')} each dealt 365 valid boards.`);

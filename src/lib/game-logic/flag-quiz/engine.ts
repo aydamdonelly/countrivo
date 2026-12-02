@@ -1,6 +1,6 @@
 /*
  * The ten-flag Flag Quiz engine (concept 5.4), kept for boards frozen under it and for the
- * Europe flags practice. The daily game is now the twenty-second sprint in sprint.ts, which
+ * regional flag practice (Europe, Africa, Asia, the Americas). The daily game is now the twenty-second sprint in sprint.ts, which
  * reuses this file's pools and distractor ranking. Pure: no React, no clock, the RNG is injected.
  *
  * Ten flags of sovereign states, four names each, easy to hard:
@@ -23,6 +23,7 @@ import sovereignData from "@/data/sovereign.json";
 import type { Country } from "@/types/country";
 import { FAMILY_SOURCE, KNOWN, LOOKALIKES, type LookalikeSet } from "./pools";
 import { dayIndex, passOf, rotationFor, type RotationSpec } from "./rotation";
+import { FLAG_REGION_CONTINENT, type FlagPracticeRegion } from "./regions";
 
 export type QuestionKind = "known" | "region" | "lookalike";
 
@@ -286,16 +287,25 @@ export function createFlagQuiz(rng: () => number, setup: FlagQuizSetup): FlagQui
   };
 }
 
-/** A separate regional practice pool. Daily generation and its rotation stay unchanged. */
+/** The Europe flags practice board: the regional board below, dealt from Europe. */
 export function createEuropeFlagQuiz(rng: () => number, excluded: readonly string[] = []): FlagQuizState {
+  return createRegionFlagQuiz('europe', rng, excluded);
+}
+
+/**
+ * A separate regional practice pool: every answer and every option is a sovereign state of
+ * one continent. Daily generation and its rotation stay unchanged.
+ */
+export function createRegionFlagQuiz(region: FlagPracticeRegion, rng: () => number, excluded: readonly string[] = []): FlagQuizState {
   const blocked = new Set(excluded);
-  const european = SOVEREIGN.filter(iso3 => country(iso3).continent === 'Europe');
-  const available = european.filter(iso3 => !blocked.has(iso3));
-  if (available.length < FLAG_COUNT) throw new Error('Not enough European flags for practice');
+  const continent = FLAG_REGION_CONTINENT[region];
+  const regional = SOVEREIGN.filter(iso3 => country(iso3).continent === continent);
+  const available = regional.filter(iso3 => !blocked.has(iso3));
+  if (available.length < FLAG_COUNT) throw new Error(`Not enough ${continent} flags for practice`);
   const allowed = new Set(available);
   const used = new Set<string>();
   const final: { answer: string; family: LookalikeSet | null }[] = [];
-  const families = shuffled(LOOKALIKES.filter(set => set.core.every(iso3 => european.includes(iso3))), rng);
+  const families = shuffled(LOOKALIKES.filter(set => set.core.every(iso3 => regional.includes(iso3))), rng);
   for (const family of families) {
     const answer = shuffled(family.core.filter(iso3 => allowed.has(iso3) && !used.has(iso3)), rng)[0];
     if (!answer) continue;

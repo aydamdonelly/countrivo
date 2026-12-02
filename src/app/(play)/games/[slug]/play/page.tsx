@@ -30,6 +30,9 @@ import { LeaderboardEntryForm } from "@/features/play/leaderboard-entry";
 import { dailyMetas, dailyRefs, nextDailyMeta } from "@/features/play/server";
 import { readActivity } from '@/lib/daily-activity';
 import { readPlayChallenge } from '@/server/challenges';
+import { FLAG_REGION_TITLE, isFlagPracticeRegion } from '@/lib/game-logic/flag-quiz/regions';
+import { isCapitalRegion } from '@/lib/game-logic/capital-quiz/engine';
+import { codec as capitalCodec } from '@/games/capital-quiz/codec';
 
 export const dynamic = "force-dynamic";
 interface Props { params: Promise<{ slug: string }>; searchParams: Promise<{ mode?: string; date?: string; country?: string; stat?: string; region?: string; resume?: string; challenge?: string }> }
@@ -63,7 +66,11 @@ export default async function PlayPage({ params, searchParams }: Props) {
   } else seed = mode === "daily" ? dailyBoardSeed(slug, dateKey, edition) : await practiceSeedFor(slug, dateKey, edition);
   const practiceCountry = query.country && /^[A-Z]{3}$/.test(query.country) ? query.country : resumed?.practiceCountry;
   const practiceStat = query.stat && /^[a-z0-9-]{1,48}$/.test(query.stat) ? query.stat : resumed?.practiceStat;
-  const practiceRegion = mode === 'practice' && !archived && (query.region === 'europe' || resumed?.practiceRegion === 'europe') ? 'europe' : undefined;
+  // Regional ten-flag practice (/quiz/flags-of-africa and friends); Flag Quiz only.
+  const practiceRegion = slug === 'flag-quiz' && mode === 'practice' && !archived ? [query.region, resumed?.practiceRegion].find(isFlagPracticeRegion) : undefined;
+  // Capital Quiz opens on a continent when a /quiz page asks for one: the board starts from
+  // the same seed with the continent filter already applied, and the filter stays changeable.
+  const capitalRegion = slug === 'capital-quiz' && mode === 'practice' && !archived && isCapitalRegion(query.region) && query.region !== 'world' ? query.region : undefined;
   const dailies = dailyRefs();
   const startedAt = new Date(clock.now).toISOString();
   const sessionSeed = { slug, seed, mode, dateKey, edition, startedAt, archived, practiceCountry, practiceStat, practiceRegion, resumeToken };
@@ -71,7 +78,7 @@ export default async function PlayPage({ params, searchParams }: Props) {
   const knownRun = mode === "daily" ? todayRowsPromise.then(rows => rows.find(row => row.game_slug === slug) ?? null) : undefined;
   // Resolve the immutable board while this browser's saved state and challenge are read.
   const commonPromise = Promise.all([todayRowsPromise, readPlayChallenge(query.challenge, { slug, dateKey, edition, mode, archived })]).then(([todayRows, challenge]) => ({
-    slug, title: game.title, displayTitle: practiceRegion ? 'Europe flags' : undefined, dateKey, edition, mode, seed, startedAt,
+    slug, title: game.title, displayTitle: practiceRegion ? FLAG_REGION_TITLE[practiceRegion] : undefined, dateKey, edition, mode, seed, startedAt,
     activity: readActivity(jar.get('cv_activity')?.value, clock.dateKey), challenge,
     viewer: { signedIn: false, name: null, crest: null, streak: GUEST_VIEWER.streak }, resetAt: clock.resetAt, serverNow: clock.now,
     streakBefore: 0, dailies, shotToday: todayRows.filter(row => row.status === 'complete').map(row => row.game_slug),
@@ -100,7 +107,7 @@ export default async function PlayPage({ params, searchParams }: Props) {
       : slug === "flag-quiz" ? prepareFlagSession(sessionSeed, knownRun)
       : statSessionModule(mode,dateKey,edition,practiceCountry,practiceStat).then(module => prepareGameSession(module, quickProject(statView,mode,dateKey), sessionSeed, knownRun));
     const [session, common] = await Promise.all([sessionPromise, commonPromise]);
-    return <PlayFrame slug={slug} title={slug==='flag-quiz'&&practiceRegion==='europe'?'Europe flags':game.title} mode={mode}>{archived?<p className="t-meta text-mute">{dateKey} board · practice</p>:null}<div className="cv-js-game"><Host {...common} seed={0} log="" quickView={session.view} sessionToken={session.sessionToken}
+    return <PlayFrame slug={slug} title={practiceRegion?FLAG_REGION_TITLE[practiceRegion]:game.title} mode={mode}>{archived?<p className="t-meta text-mute">{dateKey} board · practice</p>:null}<div className="cv-js-game"><Host {...common} seed={0} log="" quickView={session.view} sessionToken={session.sessionToken}
       sessionRevision={session.revision} savedRun={session.run} publishedName={session.publishedName} /></div>{requestedStatBlocked?<p className="t-meta text-mute">That statistic is on today’s daily board. Practice uses another statistic until tomorrow.</p>:null}<NoScriptGame slug={slug} token={session.sessionToken} revision={session.revision} quick={session.view} run={session.run}/></PlayFrame>;
   }
   if (slug === "blind-pick") {
@@ -128,5 +135,6 @@ export default async function PlayPage({ params, searchParams }: Props) {
   const ticket = createRunTicket({ slug, mode, dateKey, edition, seed, startedAt: runStartedAt });
   const decodedTicket = readRunTicket(ticket);
   if (decodedTicket) await preserveGenericBoard(decodedTicket);
-  return <PlayFrame slug={slug} title={game.title} mode={mode}><Host {...common} startedAt={runStartedAt} log={progress?.log ?? ""} runTicket={ticket} /></PlayFrame>;
+  const presetLog = capitalRegion ? capitalCodec.enc([{ t: "region", r: capitalRegion }]) : "";
+  return <PlayFrame slug={slug} title={game.title} mode={mode}><Host {...common} startedAt={runStartedAt} log={progress?.log ?? presetLog} runTicket={ticket} /></PlayFrame>;
 }

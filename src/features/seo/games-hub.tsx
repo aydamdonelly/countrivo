@@ -30,6 +30,7 @@ export async function GamesHub() {
       <div className="game-index">{practice.map((game)=><GameCard key={game.slug} game={game} active={false} practice />)}</div></section>
     <section className="hub-section ls" aria-labelledby="hub-more"><h2 id="hub-more" className="t-h2">More ways to play</h2>
       <GameRow href="/world-map-quiz" title="World Map Quiz" meta="Find countries on a blank map, unlimited rounds" lead={<PinIcon size={24} />} />
+      <GameRow href="/quiz" title="Geography quizzes" meta="Flags and capitals by continent, with answer keys" lead={<GlobeIcon size={24} />} />
       <GameRow href="/games-like-worldle" title="Games like Worldle" meta="Worldle, Globle, Travle and Seterra next to ours" lead={<GlobeIcon size={24} />} /></section>
     <p className="hub-lead hub-teachers"><Link href="/about#teachers">Teaching geography? Countrivo works in class with no accounts</Link></p>
     <SiteFoot />

@@ -23,6 +23,7 @@ export default function robots(): MetadataRoute.Robots {
       "https://countrivo.com/countries/sitemap.xml",
       "https://countrivo.com/lists/sitemap.xml",
       "https://countrivo.com/games/sitemap.xml",
+      "https://countrivo.com/quiz/sitemap.xml",
     ],
   };
 }

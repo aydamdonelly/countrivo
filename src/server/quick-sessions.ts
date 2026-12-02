@@ -10,7 +10,8 @@ import { gameModule as stats, type GuesserAction } from "@/games/stat-guesser/mo
 import { isGuessStat, retargetStatForPractice, retargetStatPractice, rulerFor, type StatGuesserState } from "@/lib/game-logic/stat-guesser/engine";
 import { createPracticeOnStat } from "@/lib/game-logic/higher-or-lower/engine";
 import { isHoLStat } from "@/lib/game-logic/higher-or-lower/stats";
-import { createEuropeFlagQuiz } from '@/lib/game-logic/flag-quiz/engine';
+import { createRegionFlagQuiz } from '@/lib/game-logic/flag-quiz/engine';
+import { isFlagPracticeRegion } from '@/lib/game-logic/flag-quiz/regions';
 import { commitGameSession, prepareGameSession, type SessionSeed, type SessionResponse } from "./game-sessions";
 import type { AnonymousRunRow } from "./anonymous-runs";
 import type { RunTicket } from "./anonymous-identity";
@@ -51,9 +52,9 @@ export const flagRemote = { ...flagBase, create(seed:number,mode:Mode,dateKey:st
 export const statRemote = remoteModule(stats,(a):GuesserAction|null=>a.t==='lock'||a.t==='next'?a:null);
 
 export async function flagSessionModule(mode:Mode,dateKey:string,edition:string,region?:string) {
-  if(mode==='daily'||region!=='europe')return flagRemote;
+  if(mode==='daily'||!isFlagPracticeRegion(region))return flagRemote;
   const excluded=[...await dailyFlagAnswers(dateKey,edition)];
-  return {...flagRemote,create(seed:number):QuizState{return {g:createEuropeFlagQuiz(mulberry32(seed),excluded),pending:null};}};
+  return {...flagRemote,create(seed:number):QuizState{return {g:createRegionFlagQuiz(region,mulberry32(seed),excluded),pending:null};}};
 }
 
 /** Which rules a Flag Quiz board runs under: the sprint, or the ten-flag quiz a board was frozen with. */
@@ -62,10 +63,10 @@ export type FlagFormat = "sprint" | "quiz";
 /**
  * Daily and archived boards keep the rules of their frozen snapshot, so a day that opened
  * under the ten-flag quiz finishes under it; every new day is a sprint. Practice is a sprint,
- * except the Europe flags practice, which stays a ten-flag quiz.
+ * except the regional flag practice (Europe, Africa, Asia, the Americas), which stays a ten-flag quiz.
  */
 export async function flagFormat(mode:Mode,dateKey:string,edition:string,region?:string,archived?:boolean):Promise<FlagFormat> {
-  if(mode==='practice'&&!archived)return region==='europe'?'quiz':'sprint';
+  if(mode==='practice'&&!archived)return isFlagPracticeRegion(region)?'quiz':'sprint';
   const frozen=await frozenBoardState<unknown>('flag-quiz',dateKey,edition);
   return frozen&&!isSprintState(frozen)?'quiz':'sprint';
 }
