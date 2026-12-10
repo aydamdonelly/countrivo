@@ -1,4 +1,4 @@
-import { draftBiography, draftCareerRecord, draftCareerRecords, draftPool, draftPoolV3, draftPortraits } from "@/lib/data/loader";
+import { draftBiography, draftCareerRecord, draftCareerRecords, draftPool, draftPoolV3, draftPoolV4, draftPortraits } from "@/lib/data/loader";
 import { careerRatings, fameRating } from "./career-ratings";
 import { applyCareerEvidence } from "./career-evidence";
 import type { DraftFigure } from "./types";
@@ -79,16 +79,31 @@ function buildPool(source: typeof draftPool): readonly PoolCountry[] {
  */
 export const POOL_CUTOVER_DATE = "2026-11-27";
 
+/**
+ * The first Berlin day dealt from pool 5, which leaves Israel out with the rest of the games.
+ * Every date from the pool 4 cutover until then keeps pool 4 exactly.
+ */
+export const POOL_5_CUTOVER_DATE = "2026-12-11";
+
 /** The current pool. Boards without a date (tests, tools) use it. */
 export const POOL: readonly PoolCountry[] = buildPool(draftPool);
-const RETIRED_POOL: readonly PoolCountry[] = buildPool(draftPoolV3);
+const POOL_V3: readonly PoolCountry[] = buildPool(draftPoolV3);
+const POOL_V4: readonly PoolCountry[] = buildPool(draftPoolV4);
 
-function retired(dateKey: string | undefined): boolean {
-  return dateKey !== undefined && dateKey < POOL_CUTOVER_DATE;
+/** The frozen pool a dated board was promised from, or the current one. */
+function sourceFor(dateKey: string | undefined): typeof draftPool {
+  if (dateKey === undefined || dateKey >= POOL_5_CUTOVER_DATE) return draftPool;
+  return dateKey < POOL_CUTOVER_DATE ? draftPoolV3 : draftPoolV4;
 }
 
 export function poolFor(dateKey?: string): readonly PoolCountry[] {
-  return retired(dateKey) ? RETIRED_POOL : POOL;
+  const source = sourceFor(dateKey);
+  return source === draftPoolV3 ? POOL_V3 : source === draftPoolV4 ? POOL_V4 : POOL;
+}
+
+/** Pool 3 boards keep their original bar of 165; from pool 4 on a ceiling under 170 is redrawn. */
+export function minimumCeilingFor(dateKey?: string): number {
+  return sourceFor(dateKey) === draftPoolV3 ? 165 : 170;
 }
 
 // New country-choice boards cannot be replayed as the old five-country model.
@@ -96,5 +111,5 @@ export const POOL_VERSION = draftPool.v + 3;
 
 /** The version stamped into a saved result, matching the pool its board was dealt from. */
 export function poolVersionFor(dateKey?: string): number {
-  return (retired(dateKey) ? draftPoolV3.v : draftPool.v) + 3;
+  return sourceFor(dateKey).v + 3;
 }

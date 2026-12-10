@@ -14,6 +14,7 @@ import { BOARD_SIZE, LEGACY_BOARD_SIZE } from "@/lib/game-logic/blind-pick/gener
 import {
   BLIND_PICK_MAX_OVER,
   BLIND_PICK_PAR,
+  SOVEREIGN_STATES,
   computeResult,
   overLabel,
   placementMark,
@@ -121,7 +122,7 @@ export const gameModule: GameModule<BlindPickState, BlindPickAction> = {
       mode: ctx.mode,
       dateKey: ctx.dateKey,
       scoreRaw: r.over,
-      scoreMax: Math.min(BLIND_PICK_MAX_OVER, cfg.countries.length * 195),
+      scoreMax: Math.min(BLIND_PICK_MAX_OVER, cfg.countries.length * SOVEREIGN_STATES),
       // Golf: lower is better, so the board sorts on minus the score (the server recomputes it).
       scoreSortValue: -r.over,
       scoreDisplay: overLabel(r.over),

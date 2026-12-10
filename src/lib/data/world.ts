@@ -1,4 +1,4 @@
-import { sovereignIso3 } from './loader';
+import { removedStates, sovereignIso3 } from './loader';
 import { getAllCategories } from './categories';
 import { getAllCountries } from './countries';
 import { getStatValue } from './ranks';
@@ -22,15 +22,15 @@ export function isSovereign(iso3: string): boolean {
   return sovereignIso3.includes(iso3);
 }
 
-/** Places outside the 195-state set whose status is disputed; copy never calls them territories. */
-const DISPUTED = new Set(['UNK', 'TWN', 'ESH']);
+/** Places outside the 195-state set that copy never calls territories: disputed ones and removed UN members. */
+const NOT_TERRITORIES = new Set(['UNK', 'ESH', ...removedStates]);
 
 /**
  * How a non-sovereign page describes itself, after the name: `is a territory, not a
- * sovereign state`. Kosovo, Taiwan and Western Sahara get a neutral wording instead.
+ * sovereign state`. Kosovo, Western Sahara and the removed UN members get a neutral wording instead.
  */
 export function notSovereignPhrase(iso3: string): string {
-  return DISPUTED.has(iso3) ? `is not one of the ${sovereignIso3.length} sovereign states ranked here` : 'is a territory, not a sovereign state';
+  return NOT_TERRITORIES.has(iso3) ? `is not one of the ${sovereignIso3.length} countries ranked here` : 'is a territory, not a sovereign state';
 }
 
 export function worldStandings(iso3:string): WorldStanding[] {

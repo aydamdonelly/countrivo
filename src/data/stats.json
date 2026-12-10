@@ -57,7 +57,8 @@
   "TWN": {
     "area-km2": 36197,
     "population": 23317031,
-    "population-density": 644.17
+    "population-density": 644.17,
+    "latitude": 23.747
   },
   "KGZ": {
     "area-km2": 199951,

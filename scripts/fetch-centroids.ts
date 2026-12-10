@@ -3,11 +3,15 @@
  * in countries.json. Source: gavinr/world-countries-centroids (CC0, ISO2-keyed).
  * Used by the geo-wordle game (great-circle distance + bearing on each guess).
  *
+ * A sovereign state the CSV leaves out (Taiwan) falls back to the area-weighted centroid
+ * of its largest Natural Earth 1:50m polygon, the same atlas the map games draw.
+ *
  * Run: npx tsx scripts/fetch-centroids.ts
  * Data rule: never hand-edit JSON in src/data — regenerate with this script.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { naturalEarthCentroids } from "./natural-earth-centroids.mjs";
 
 interface Country { iso2: string; iso3: string; displayName: string }
 
@@ -40,6 +44,18 @@ async function main() {
   for (const c of countries) {
     const ll = byIso2.get((c.iso2 || "").toUpperCase());
     if (ll) out[c.iso3] = ll;
+  }
+
+  // Natural Earth fallback, sovereign states only, so no territory gains a map point.
+  const sovereignList: string[] = JSON.parse(readFileSync(resolve(ROOT, "src/data/sovereign.json"), "utf8"));
+  const sovereign = new Set(sovereignList);
+  const gaps = countries.filter((c) => sovereign.has(c.iso3) && !(c.iso3 in out));
+  if (gaps.length) {
+    const found = await naturalEarthCentroids(gaps.map((c) => c.displayName));
+    for (const c of gaps) {
+      const ll = found.get(c.displayName);
+      if (ll) out[c.iso3] = ll;
+    }
   }
 
   const missing = countries.map((c) => c.iso3).filter((iso) => !(iso in out));

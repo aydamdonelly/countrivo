@@ -3,7 +3,7 @@
  *
  * TIER_A is the recognition tier the concept asks for ("round 1 is population for a tier A
  * country"). The site has no computed recognition tiers yet (concept 9.3, fetch-pageviews), so
- * this is an authored list of 73 sovereign states most players can place without help. Every
+ * this is an authored list of 72 sovereign states most players can place without help. Every
  * other sovereign state counts as tier B or C here. Keep it at 65 or more: each (stat, tier)
  * pool must stay longer than the 60-day rotation window once the two references are removed.
  *
@@ -14,7 +14,7 @@
  *
  *   stat                  25th pct            pick    75th pct           pick
  *   population            2.0 million         JAM     31.2 million       AUS (26.7 M)
- *   area-km2              23 100 km2          ISR     521 000 km2        ESP
+ *   area-km2              23 200 km2          BEL     521 000 km2        ESP
  *   gdp                   $13.5 billion       MDG     $268 billion       PER
  *   gdp-per-capita        $2 540              IND     $22 500            POL
  *   urban-population-pct  42.1                EGY     78.7               FRA
@@ -42,7 +42,7 @@ export const TIER_A: readonly string[] = [
   "DNK", "FIN", "ISL", "POL", "CZE", "HUN", "GRC", "TUR", "UKR", "RUS", "ROU", "HRV",
   // Asia and Oceania
   "CHN", "JPN", "KOR", "PRK", "IND", "PAK", "BGD", "IDN", "THA", "VNM", "PHL", "MYS", "SGP",
-  "AUS", "NZL", "IRN", "IRQ", "ISR", "SAU", "ARE", "QAT", "AFG", "NPL", "LKA", "MNG", "KAZ",
+  "AUS", "NZL", "IRN", "IRQ", "SAU", "ARE", "QAT", "AFG", "NPL", "LKA", "MNG", "KAZ",
   // Africa
   "EGY", "MAR", "NGA", "KEN", "ZAF", "ETH", "GHA", "DZA", "TUN", "MDG", "SEN",
 ];
@@ -50,7 +50,7 @@ export const TIER_A: readonly string[] = [
 /** [lower reference, upper reference] per stat, as ISO3. */
 export const REFERENCES: Readonly<Record<GuessStat, readonly [string, string]>> = {
   population: ["JAM", "AUS"],
-  "area-km2": ["ISR", "ESP"],
+  "area-km2": ["BEL", "ESP"],
   gdp: ["MDG", "PER"],
   "gdp-per-capita": ["IND", "POL"],
   "urban-population-pct": ["EGY", "FRA"],

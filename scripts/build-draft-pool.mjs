@@ -8,7 +8,7 @@ import { writeFileSync, readFileSync, existsSync } from "node:fs";
 // unchanged version, so this cannot drift by accident. When the version changes, the
 // previous pool is kept byte for byte as draft-pool-v{N}.json: daily boards dated before
 // the cutover in src/lib/game-logic/country-draft/roster.ts are still dealt from it.
-const POOL_VERSION = 4;
+const POOL_VERSION = 5;
 
 // Authored people kept out of the draft. Leopold II would otherwise enter with Belgium in
 // pool 4; his rule over the Congo Free State is not something to draft for points.

@@ -110,6 +110,14 @@ dated earlier keep pool 3 (482 people, 41 countries), frozen as
 `src/data/draft-pool-v3.json` and rated only from the records that pool had. New people
 come from `scripts/data/draft-additions-2026-11.mjs` through
 `scripts/add-draft-figures.mjs`, then the portrait, biography and record scripts.
+Pool 5, dealt from 11 December 2026 (Berlin), is pool 4 without Israel (569 people,
+48 countries); boards from 27 November to 10 December keep pool 4, frozen as
+`src/data/draft-pool-v4.json`.
+
+The game pool (`src/data/sovereign.json`, 195 states) is the 193 UN members except
+Israel, plus the Holy See, Palestine and Taiwan. Israel is listed in `removedStates`
+(`src/lib/data/public.ts`): it cannot be dealt or guessed in any game but keeps its
+country page. Taiwan's centroid comes from Natural Earth (`scripts/fetch-centroids.ts`).
 Missing main military careers have source-linked corrections; secondary entertainment
 credits, honorary ranks and honorary advocacy appointments cannot masquerade as full
 professional careers. Job fit is a game

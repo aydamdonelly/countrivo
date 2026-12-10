@@ -9,7 +9,7 @@
  */
 import { getDailyRng } from "@/lib/daily-seed";
 import { generateBlindPickConfig, BOARD_SIZE, LEGACY_BOARD_SIZE } from "./generator";
-import { BLIND_PICK_MAX_OVER, closestPerfect } from "./scoring";
+import { BLIND_PICK_MAX_OVER, SOVEREIGN_STATES, closestPerfect } from "./scoring";
 
 function intArray(x: unknown, length: number): number[] | null {
   if (!Array.isArray(x) || x.length !== length) return null;
@@ -38,11 +38,11 @@ export function blindPickShapeError(scoreRaw: number, scoreMax: number, r: Recor
   const placements = intArray(r.placements, size);
   const ranks = intArray(r.ranks, size);
   if (!placements || !ranks || !isPermutation(placements, size)) return "invalid_result";
-  if (ranks.some((n) => n < 1 || n > 195) || r.optimalScore < size) return "invalid_result";
+  if (ranks.some((n) => n < 1 || n > SOVEREIGN_STATES) || r.optimalScore < size) return "invalid_result";
   if (r.over !== scoreRaw) return "score_mismatch";
   if (ranks.reduce((a, b) => a + b, 0) !== r.playerScore) return "score_mismatch";
   if (r.playerScore - r.optimalScore !== scoreRaw) return "score_mismatch";
-  if (scoreRaw < 0 || scoreRaw > scoreMax || scoreRaw > size * 195) return "score_exceeds_total";
+  if (scoreRaw < 0 || scoreRaw > scoreMax || scoreRaw > size * SOVEREIGN_STATES) return "score_exceeds_total";
   return null;
 }
 

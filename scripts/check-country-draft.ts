@@ -6,10 +6,10 @@ import { validateCountryDraftResult } from "../src/lib/game-logic/country-draft/
 import { gameModule, type CountryDraftAction } from "../src/games/country-draft/module";
 import { codec } from "../src/games/country-draft/codec";
 import { poolIndex, seatIndex } from "../src/lib/game-logic/country-draft/types";
-import { fillOrder } from "../src/lib/game-logic/country-draft/fill-order";
-import { POOL, POOL_CUTOVER_DATE, poolFor, poolVersionFor } from "../src/lib/game-logic/country-draft/roster";
+import { SOVEREIGN, fillOrder, takenAt } from "../src/lib/game-logic/country-draft/fill-order";
+import { POOL, POOL_CUTOVER_DATE, POOL_5_CUTOVER_DATE, minimumCeilingFor, poolFor, poolVersionFor } from "../src/lib/game-logic/country-draft/roster";
 import { MAX_SCORE } from "../src/lib/game-logic/country-draft/tables";
-import { draftBiography, draftCareerRecord, draftPool, draftPoolV3, draftPortraitCredit } from "../src/lib/data/loader";
+import { draftBiography, draftCareerRecord, draftPool, draftPoolV3, draftPoolV4, draftPortraitCredit } from "../src/lib/data/loader";
 import { careerRatings, safeCareerLine } from "../src/lib/game-logic/country-draft/career-ratings";
 import { applyCareerEvidence } from "../src/lib/game-logic/country-draft/career-evidence";
 
@@ -82,12 +82,12 @@ for (let day = 0; day < 120; day += 1) {
   check(!validateCountryDraftResult(dateKey, payload.scoreRaw + 1, payload.resultJson).valid, `${dateKey} inflated score rejected`);
   const homes = picks.map((pick) => countryAt(board, pick).iso3);
   const order = fillOrder(homes);
-  check(order.length === 195 && new Set(order).size === 195 && homes.every((home) => order.indexOf(home) < 5), `${dateKey} conquest starts at chosen homelands`);
+  check(order.length === SOVEREIGN.length && new Set(order).size === SOVEREIGN.length && takenAt(homes, 195).length === SOVEREIGN.length && takenAt(homes, 0).length === 0 && homes.every((home) => order.indexOf(home) < 5), `${dateKey} conquest starts at chosen homelands`);
   const encoded = codec.enc(log);
   check(encoded.length <= 32 && JSON.stringify(codec.dec(encoded)) === JSON.stringify(log), `${dateKey} complete log round-trips under cookie budget`);
   check(!('best' in payload.resultJson) && !('ceiling' in payload.resultJson) && !('poolNames' in payload.resultJson), `${dateKey} completed payload contains only chosen people`);
   (dateKey < POOL_CUTOVER_DATE ? retiredCeilings : ceilings).push(board.ceiling);
-  check(board.ceiling >= (dateKey < POOL_CUTOVER_DATE ? 165 : 170), `${dateKey} best possible score stays within the pool's floor`);
+  check(board.ceiling >= minimumCeilingFor(dateKey), `${dateKey} best possible score stays within the pool's floor`);
 }
 
 // Practice excludes today’s fifteen countries without seed rejection or private-pool clues.
@@ -102,7 +102,7 @@ for (let sample = 0; sample < 12; sample += 1) {
 
 const dateKey = "2026-10-13";
 const portraits = POOL.flatMap((country) => country.groups.flatMap((group) => group.people)).filter((person) => person.portrait);
-check(portraits.length >= 570 && portraits.every((person) => person.fits?.length === 5 && person.fitEvidence?.length === 5), "the portrait-backed roster never shrinks below the 570 people of pool 4, and every person has five sourced ratings");
+check(portraits.length >= 569 && portraits.every((person) => person.fits?.length === 5 && person.fitEvidence?.length === 5), "the portrait-backed roster never shrinks below the 569 people of pool 5 (pool 4 without Israel), and every person has five sourced ratings");
 check(new Set(portraits.map((person) => person.fits?.join(","))).size > 30, "actual individual careers create diverse fit vectors");
 for (const person of portraits) {
   check(person.fits?.every((value) => [0, 6, 12, 18, 25].includes(value)) === true, `${person.slug} five authored fit levels`);
@@ -201,12 +201,14 @@ check(poolIndex(3) === null && seatIndex(5) === null, "invalid input indices rej
 // Pool 4 cutover: today's and tomorrow's promised boards keep pool 3 exactly.
 const retiredPool = poolFor("2026-11-26");
 const retiredPeople = retiredPool.flatMap((country) => country.groups.flatMap((group) => group.people));
-check(draftPoolV3.v === 3 && draftPool.v === 4 && POOL_CUTOVER_DATE === "2026-11-27", "pool 3 is frozen and pool 4 starts on 27 November 2026, Berlin");
-check(poolFor("2026-11-25") === retiredPool && poolFor("2026-11-26") === retiredPool && poolFor("2026-11-27") === POOL && poolFor() === POOL, "dates before the cutover deal from pool 3, later dates and undated boards from pool 4");
+check(draftPoolV3.v === 3 && draftPoolV4.v === 4 && draftPool.v === 5 && POOL_CUTOVER_DATE === "2026-11-27" && POOL_5_CUTOVER_DATE === "2026-12-11", "pools 3 and 4 are frozen, pool 4 starts on 27 November and pool 5 on 11 December 2026, Berlin");
+check(poolFor("2026-11-25") === retiredPool && poolFor("2026-11-26") === retiredPool && poolFor("2026-11-27") === poolFor("2026-12-10") && poolFor("2026-11-27") !== POOL && poolFor("2026-12-11") === POOL && poolFor() === POOL, "dates before each cutover keep their pool, later dates and undated boards use pool 5");
+check(poolFor("2026-12-10").some((country) => country.iso3 === "ISR") && !POOL.some((country) => country.iso3 === "ISR"), "pool 4 keeps the boards it promised; pool 5 leaves Israel out");
+check(minimumCeilingFor("2026-11-26") === 165 && minimumCeilingFor("2026-11-27") === 170 && minimumCeilingFor("2026-12-11") === 170, "each pool keeps its ceiling bar");
 check(retiredPool.length === 41 && retiredPeople.length === 482, "pool 3 keeps its 41 countries and 482 people");
 check(retiredPeople.every((person) => draftCareerRecord(person.slug)?.since === undefined && draftBiography(person.slug)?.since === undefined), "pool 3 people are rated only from records that pool 3 had");
-check(poolVersionFor("2026-11-26") === 6 && poolVersionFor("2026-11-27") === 7, "saved results carry the version of the pool their board came from");
-for (const [dateKey, other] of [["2026-11-26", 7], ["2026-11-27", 6]] as const) {
+check(poolVersionFor("2026-11-26") === 6 && poolVersionFor("2026-11-27") === 7 && poolVersionFor("2026-12-10") === 7 && poolVersionFor("2026-12-11") === 8, "saved results carry the version of the pool their board came from");
+for (const [dateKey, other] of [["2026-11-26", 7], ["2026-11-27", 6], ["2026-12-10", 8], ["2026-12-11", 7]] as const) {
   let run = createGame(dateSeed(dateKey), { dateKey });
   for (const best of run.board.best) run = nextRound(appoint(openCountry(run, best.countryIdx), best.poolIdx, best.seat));
   const payload = gameModule.payload(run, { mode: "daily", dateKey, startedAt: "2026-11-25T00:00:00.000Z" });

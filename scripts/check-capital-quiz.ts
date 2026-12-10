@@ -51,10 +51,10 @@ const POOL_CITIES = new Set(CAPITAL_POOL.flatMap((e) => e.capitals));
 const EXCLUDED = countries.filter((c) => sovereignIso3.includes(c.iso3) && !ENTRY.has(c.iso3));
 const EXCLUDED_CITIES = new Set(EXCLUDED.map((c) => c.capital).filter((city) => city && !POOL_CITIES.has(city)));
 
-// The pool: sovereign states with a capital (193), less the ones whose name gives the capital
-// away; the landing copy says 179 and names Monaco, Mexico and Tunisia among them.
-ok(CAPITAL_POOL.length === 193, `193 sovereign states have an accepted capital (got ${CAPITAL_POOL.length})`);
-ok(ASKABLE_POOL.length === 179, `179 countries can be asked about (got ${ASKABLE_POOL.length})`);
+// The pool: sovereign states with a capital (194, all but Palestine), less the ones whose name gives the capital
+// away; the landing copy says 180 and names Monaco, Mexico and Tunisia among them.
+ok(CAPITAL_POOL.length === 194, `194 sovereign states have an accepted capital (got ${CAPITAL_POOL.length})`);
+ok(ASKABLE_POOL.length === 180, `180 countries can be asked about (got ${ASKABLE_POOL.length})`);
 for (const iso3 of ["MCO", "MEX", "TUN", "SGP", "VAT", "KWT"]) ok(!ASKABLE_POOL.some((e) => e.iso3 === iso3) && namesItsCapital(ENTRY.get(iso3)!), `${iso3} names its capital and is never asked`);
 ok(!namesItsCapital(ENTRY.get("FRA")!) && !namesItsCapital(ENTRY.get("BRA")!), "France and Brazil are asked");
 ok(CAPITAL_POOL.every((e) => sovereignIso3.includes(e.iso3) && e.capitals.length > 0), "the pool is sovereign states with at least one accepted capital");
@@ -62,7 +62,8 @@ for (const iso3 of DISPUTED_CAPITAL_COUNTRIES) {
   ok(!ENTRY.has(iso3), `${iso3}, a disputed capital, is never dealt`);
   ok((capitalsAccepted[iso3] ?? []).length === 0, `${iso3} has no accepted capital in the data`);
 }
-ok(EXCLUDED_CITIES.size >= DISPUTED_CAPITAL_COUNTRIES.length, "the excluded countries' cities are known so they can be kept out of the options");
+// Israel left the game pool on 11 December 2026, so only Palestine is a sovereign disputed capital.
+ok(EXCLUDED_CITIES.size >= DISPUTED_CAPITAL_COUNTRIES.filter((iso3) => sovereignIso3.includes(iso3)).length, "the excluded countries' cities are known so they can be kept out of the options");
 for (const r of CAPITAL_REGIONS) ok(poolFor(r).length >= ROUNDS, `the ${r} pool holds at least ten countries`);
 
 function checkQuestion(q: CapitalQuestion, where: string): void {

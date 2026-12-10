@@ -2,13 +2,17 @@
  * Golf scoring for Blind Pick (concept 5.7): the score is the sum of the ranks minus the
  * perfect board's sum, "Perfect" at 0, "+N" otherwise. Par is a fixed +10.
  */
+import sovereignData from "@/data/sovereign.json";
 import type { BlindPickGame, BlindPickResult, BlindPickSwap, BlindPickTier } from "./types";
 
 /** Par for every board, daily and practice (concept 5.7, interim daily). */
 export const BLIND_PICK_PAR = 10;
 
-/** The worst possible golf score: eight placements at the bottom of a 195-state ranking. */
-export const BLIND_PICK_MAX_OVER = 8 * 195;
+/** How many sovereign states a ranking can hold (195). */
+export const SOVEREIGN_STATES = sovereignData.length;
+
+/** The worst possible golf score: eight placements at the bottom of the sovereign ranking. */
+export const BLIND_PICK_MAX_OVER = 8 * SOVEREIGN_STATES;
 
 /** "Top 10", "Top 50", "Middle" or "Bottom half" for a rank among `of` sovereign states. */
 export function tierFor(rank: number, of: number): BlindPickTier {

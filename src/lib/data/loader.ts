@@ -1,7 +1,7 @@
 import portraitCreditsData from "@/data/figure-credits.json";
 import bordersData from "@/data/borders.json";
 import geographyData from "@/data/geography.json";
-export { countries, categories, capitalsAccepted, centroids, sovereignIso3 } from './public';
+export { countries, categories, capitalsAccepted, centroids, sovereignIso3, removedStates, inGameGuesses } from './public';
 
 // gameRegistry now lives in the lightweight "@/lib/data/registry" module so
 // client components can access it without dragging in countries/categories JSON.
@@ -31,7 +31,7 @@ export interface GeographyData { source: string; sourceUrl: string; viewBox: str
 export const geography: GeographyData = geographyData;
 export { coastline } from './coastline';
 
-export { draftPool, draftPoolV3, draftPortraits, draftBiography, draftPortraitCredit, draftCareerRecord, draftCareerRecords } from './draft';
+export { draftPool, draftPoolV3, draftPoolV4, draftPortraits, draftBiography, draftPortraitCredit, draftCareerRecord, draftCareerRecords } from './draft';
 export const countryBorders: Readonly<Record<string, readonly string[]>> = bordersData;
 export { worldAtlas } from './world-atlas';
 

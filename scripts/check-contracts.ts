@@ -506,8 +506,10 @@ function runGame(slug: GameSlug): void {
 
   const fresh = m.create(SEED, "daily", DATE_KEY);
   eq(fresh, m.create(SEED, "daily", DATE_KEY), "create is deterministic for one seed");
-  const other = JSON.stringify(m.create(SEED + 1, "daily", DATE_KEY), replacer);
-  check(other !== JSON.stringify(fresh, replacer), "a different seed deals a different board");
+  // Two neighbouring seeds can deal the same single answer by chance (GeoWordle draws one
+  // country), so any of the next five seeds dealing another board is the contract.
+  const others = [1, 2, 3, 4, 5].map((step) => JSON.stringify(m.create(SEED + step, "daily", DATE_KEY), replacer));
+  check(others.some((other) => other !== JSON.stringify(fresh, replacer)), "a different seed deals a different board");
   check(!m.done(fresh), "a fresh board is not done");
   check(m.done(end), "the board is done after the driver plays it out");
   check(typeof m.progress(fresh).label === "string", "progress() reads on a fresh board");

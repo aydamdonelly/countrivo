@@ -1,6 +1,6 @@
 /*
- * The order the map fills in. The score is a count out of 195, so the artifact is the 195
- * sovereign states and the score is how many of them are taken. The order is a real
+ * The order the map fills in. The artifact is the sovereign states in the games (195) and
+ * the score out of 195 is the share of them taken, so a perfect cabinet takes the whole map. The order is a real
  * geodesic sort: every state ranked by its great-circle distance to the NEAREST of the
  * five countries that gave you your cabinet, ties broken by iso3. So the conquest visibly
  * radiates out of those five, the five themselves are always the first five filled, and
@@ -9,10 +9,11 @@
  * No RNG, so the run page redraws the map from resultJson.roundCountries alone.
  */
 import { centroids, sovereignIso3 } from "@/lib/data/public";
+import { MAX_SCORE } from "./tables";
 
 const CENTROIDS: Record<string, number[]> = centroids;
 
-/** The 195 UN member states plus the Holy See and Palestine. */
+/** The UN member states except Israel, plus the Holy See, Palestine and Taiwan. */
 export const SOVEREIGN: readonly string[] = sovereignIso3;
 
 const RAD = Math.PI / 180;
@@ -39,7 +40,13 @@ export function fillOrder(roundIso3: readonly string[]): string[] {
   return ranked.map((r) => r.iso3);
 }
 
+/** How many states a score takes: its share of MAX_SCORE, so 195 points take every state. */
+export function takenCount(score: number): number {
+  const share = Math.max(0, Math.min(MAX_SCORE, score)) / MAX_SCORE;
+  return Math.round(share * SOVEREIGN.length);
+}
+
 /** The countries a score of `score` takes, in fill order. */
 export function takenAt(roundIso3: readonly string[], score: number): string[] {
-  return fillOrder(roundIso3).slice(0, Math.max(0, Math.min(SOVEREIGN.length, score)));
+  return fillOrder(roundIso3).slice(0, takenCount(score));
 }

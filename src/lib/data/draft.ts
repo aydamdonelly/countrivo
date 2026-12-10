@@ -1,5 +1,6 @@
 import pool from "@/data/draft-pool.json";
 import poolV3 from "@/data/draft-pool-v3.json";
+import poolV4 from "@/data/draft-pool-v4.json";
 import portraits from "@/data/portrait-slugs.json";
 import biographies from "@/data/draft-biographies.json";
 import records from "@/data/draft-records.json";
@@ -40,6 +41,8 @@ export interface DraftCareerRecord {
 export const draftPool = pool;
 /** Pool 3, frozen byte for byte. Daily boards dated before the pool 4 cutover are dealt from it. */
 export const draftPoolV3: typeof pool = poolV3;
+/** Pool 4, frozen byte for byte. Daily boards from the pool 4 cutover until the pool 5 cutover are dealt from it. */
+export const draftPoolV4: typeof pool = poolV4;
 export const draftPortraits: readonly string[] = portraits;
 const biographyIndex: Readonly<Record<string, DraftBiography>> = biographies;
 const creditIndex: Readonly<Record<string, DraftPortraitCredit>> = credits;

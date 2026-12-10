@@ -20,3 +20,12 @@ export const categories: Category[] = categoriesData.filter(category => !WITHHEL
 export const capitalsAccepted: Readonly<Record<string, readonly string[]>> = capitalsAcceptedData;
 export const centroids: Record<string, number[]> = centroidsData;
 export const sovereignIso3: readonly string[] = sovereignData;
+/**
+ * UN member states the owner left out of every game (Israel, from 11 December 2026). They are
+ * not in sovereignIso3 and cannot be guessed, but keep their country page and its data.
+ */
+export const removedStates: readonly string[] = ["ISR"];
+/** Places with a centroid that a game may name as a guess: every one except the removed states. */
+export function inGameGuesses(iso3: string): boolean {
+  return centroids[iso3] != null && !removedStates.includes(iso3);
+}

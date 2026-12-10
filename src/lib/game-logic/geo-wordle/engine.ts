@@ -1,4 +1,4 @@
-import { countries, capitalsAccepted, centroids, geography, sovereignIso3 } from "@/lib/data/loader";
+import { countries, capitalsAccepted, centroids, geography, inGameGuesses, sovereignIso3 } from "@/lib/data/loader";
 import {CAPITAL_OVERRIDES} from '@/content/capitals';
 import { getStatValue } from "@/lib/data/ranks";
 import { borderDistanceKm } from "@/lib/game-logic/geography";
@@ -127,9 +127,9 @@ function bandFor(distanceKm: number, correct: boolean): GeoBand {
   return BANDS.find(({ maxKm }) => distanceKm < maxKm)?.band ?? "cold";
 }
 
-/** Countries usable as the secret AND as guesses (must have a centroid). */
+/** Countries usable as the secret AND as guesses (must have a centroid, removed states excluded). */
 export function guessableCountries(): Country[] {
-  return countries.filter((c) => centroids[c.iso3] != null);
+  return countries.filter((c) => inGameGuesses(c.iso3));
 }
 
 /** A country's centroid as `{ lat, lng }`, or null when it has none. */

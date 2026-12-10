@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { getAllCountries, getCountryByIso3 } from '@/lib/data/countries';
-import { capitalsAccepted, countryBorders, sovereignIso3, draftPortraitCredit } from '@/lib/data/loader';
+import { capitalsAccepted, countryBorders, removedStates, sovereignIso3, draftPortraitCredit } from '@/lib/data/loader';
 import { isSovereign, worldStandings, type WorldStanding } from '@/lib/data/world';
 import { getStatValue } from '@/lib/data/ranks';
 import { formatStat } from '@/lib/utils';
@@ -40,7 +40,7 @@ export function CountryPage({country}: {country: Country}) {
   const capsules=buildCapsules(country,standings,neighbours);
   return <>
     <div className="dossier">
-      <div className="dossier-hero"><div className="identity"><Flag iso2={country.iso2} size="hero" alt={`Flag of ${name}`} eager /><div><h1 className="t-h1">{name}</h1><p className="t-meta text-mute">{country.subregion}, {continentList ? <Link href={`/lists/${continentList.slug}`}>{country.continent}</Link> : country.continent}</p>{!sovereignIso3.includes(country.iso3)?<p className="t-meta text-mute">Territory or other place</p>:null}</div></div><Clay object="cl-24" state={state} /></div>
+      <div className="dossier-hero"><div className="identity"><Flag iso2={country.iso2} size="hero" alt={`Flag of ${name}`} eager /><div><h1 className="t-h1">{name}</h1><p className="t-meta text-mute">{country.subregion}, {continentList ? <Link href={`/lists/${continentList.slug}`}>{country.continent}</Link> : country.continent}</p>{removedStates.includes(country.iso3)?<p className="t-meta text-mute">Not part of the game pool</p>:!sovereignIso3.includes(country.iso3)?<p className="t-meta text-mute">Territory or other place</p>:null}</div></div><Clay object="cl-24" state={state} /></div>
       {notable ? <div className="dossier-intro dossier-stat-spotlight"><span className="t-meta text-mute">{notable.category.shortLabel}</span><div><b className="t-score-l num">#{notable.rank}</b><span className="t-meta text-mute">{sovereign ? `of ${notable.count} countries` : `if ranked with ${notable.count} countries`}</span></div><p className="t-h3">{formatStat(notable.value,notable.category.unit)}</p><Link className="t-meta text-mute" href={`/sources#${notable.category.slug}`}>{notable.category.source} {notable.category.sourceYear}</Link></div> : null}
       <div className="dossier-comparisons">
         {sizePeer && area!==null ? <div><p className="t-h3">About the size of {sizePeer.country.displayName}</p><p className="t-meta text-mute">{formatStat(area,'km²')} against {formatStat(sizePeer.area,'km²')}. Total area, REST Countries.</p></div> : null}

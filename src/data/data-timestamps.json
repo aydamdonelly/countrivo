@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-02T02:11:27.009Z",
+  "generatedAt": "2026-12-10T13:59:56.619Z",
   "entries": {
     "category:arable-land-pct": {
       "hash": "bc83258b793cac4f",
@@ -54,8 +54,8 @@
       "lastModified": "2026-05-29T16:34:50.000Z"
     },
     "category:latitude": {
-      "hash": "5735c8a932ba5251",
-      "lastModified": "2026-11-25T09:02:39.000Z"
+      "hash": "5466cd83fafba9d7",
+      "lastModified": "2026-12-10T13:53:15.018Z"
     },
     "category:life-expectancy": {
       "hash": "abd7119cead99e40",
@@ -94,992 +94,992 @@
       "lastModified": "2026-05-29T16:34:50.000Z"
     },
     "country:afghanistan": {
-      "hash": "0aecc0d34af22454",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "5b513498ed2ab0a0",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:aland-islands": {
       "hash": "91e6352205578f91",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:albania": {
-      "hash": "7007b5645bf96b4e",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "c4001449b63eac39",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:algeria": {
-      "hash": "39d564ded4d90af2",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "c8a0a91a87b13ca0",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:american-samoa": {
-      "hash": "54dd116366436744",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "8404986316e6e83a",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:andorra": {
-      "hash": "403e054818cc86d3",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "b6f4d2c648648936",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:angola": {
-      "hash": "61113fd8d55f16d0",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "dc7f13a98c8e7a47",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:anguilla": {
       "hash": "faa4ab619435ccab",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:antigua-and-barbuda": {
-      "hash": "258db17eb74b7747",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "75f1a900d5208b3a",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:argentina": {
-      "hash": "41af59474de02cfa",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "18858b547463c12f",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:armenia": {
-      "hash": "e49fc3fd27ac2c67",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "91ae52a06019005f",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:aruba": {
-      "hash": "714f34e153c1804c",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "1a92e4a7ab3514b3",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:australia": {
-      "hash": "f4dff3ebdbe0407b",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "4a7d71c0eb476eb4",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:austria": {
-      "hash": "ce65111f21ac6fb4",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "c06dc60cb80f9d25",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:azerbaijan": {
-      "hash": "402c33cc120db40a",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "95f811a662a2d0dd",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:bahamas": {
-      "hash": "c6d0095dad1aa00b",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "7fa7759bd31ceac3",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:bahrain": {
-      "hash": "ccb64319a88468f3",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "8ba1577aa39221d5",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:bangladesh": {
-      "hash": "92ea4ff843018227",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "c053a5b91725ff00",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:barbados": {
-      "hash": "140e9e6e3b97c6fb",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "3b4849c8d658efcb",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:belarus": {
-      "hash": "d5809936c6aa2faf",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "4ed293c477e35af0",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:belgium": {
-      "hash": "0c425a551d89b37d",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "9b012b4aee34dba9",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:belize": {
-      "hash": "a1aadbafd4f03b89",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "eb2ddc349d9161a7",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:benin": {
-      "hash": "5ffbec8c6fa40bbf",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "1c34a024bcb21c9e",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:bermuda": {
-      "hash": "cf1ceefd1ab22604",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "d25b66b992291976",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:bhutan": {
-      "hash": "e6aa5397a7b6964f",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "3e6cacabb7b23520",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:bolivia": {
-      "hash": "8b0f98bb331a7cef",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "d08c13571312f67c",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:bosnia-and-herzegovina": {
-      "hash": "3ca7291b4c411d94",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "a9e73c3161733061",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:botswana": {
-      "hash": "ee69adee361045b5",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "c4371ccf529cdda3",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:brazil": {
-      "hash": "70b3727d9979f845",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "d21020586119f96c",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:british-virgin-islands": {
-      "hash": "d56cd870f375b4af",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "36d65f5e72e4a86e",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:brunei": {
-      "hash": "edbe2bad6b56756c",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "b366ac21f3a4ac76",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:bulgaria": {
-      "hash": "723c404be861605b",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "a43ef7762465c99e",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:burkina-faso": {
-      "hash": "adc08d9fcf3e5547",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "eec741c08951b804",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:burundi": {
-      "hash": "ed3ee9464e6875f5",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "0faa45a2abb4c8b7",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:cambodia": {
-      "hash": "ee0a66eebf951526",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "ecbb558b0be909a4",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:cameroon": {
-      "hash": "fb0fcb4e99591e52",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "6b0ab607a6219f05",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:canada": {
-      "hash": "e29700d87527d17a",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "65f315c5783a812b",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:cape-verde": {
-      "hash": "4b56fc1cd2933d9a",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "7d8b6841fd8bcacf",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:caribbean-netherlands": {
       "hash": "6963c78c78d82144",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:cayman-islands": {
-      "hash": "ce8a62c6edc052e7",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "748bde992bffeddb",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:central-african-republic": {
-      "hash": "7d8d3c9a3ef9ec54",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "55558c658db331e6",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:chad": {
-      "hash": "ffd6af772dc6aa3a",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "0ff484eae5acef82",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:chile": {
-      "hash": "12972439673e8e91",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "84ee6764072bbaf8",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:china": {
-      "hash": "b206d920f9702501",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "d45fccaa2ec4d912",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:christmas-island": {
       "hash": "4d504feeff11379b",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:cocos-keeling-islands": {
       "hash": "fc1db59692cd43c0",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:colombia": {
-      "hash": "613846815a31eb28",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "1d07add255509f70",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:comoros": {
-      "hash": "d375a0de9f93dc66",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "76cfd2eef3c4ceb8",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:cook-islands": {
       "hash": "8c8bc3aa770607e8",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:costa-rica": {
-      "hash": "0074bb34efdacc5a",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "fc4bd24fce5daf75",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:croatia": {
-      "hash": "868861cb8338c113",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "cb6edab8c69bc778",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:cuba": {
-      "hash": "0ec3ea45106c569e",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "0105189b61a2fb80",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:curacao": {
-      "hash": "387333543ca9c9bf",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "90c3bb8de18a54b0",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:cyprus": {
-      "hash": "ceb3d0c3cb4b522e",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "199409dafbe97dcc",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:czechia": {
-      "hash": "f58da37ba6c1174a",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "5e453798ddbd394e",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:denmark": {
-      "hash": "a6f7d40274c4a97b",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "b475f5b00cd3aaa1",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:djibouti": {
-      "hash": "1a23d3eecdc6bda4",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "3a3269e8c11680d6",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:dominica": {
-      "hash": "5e86e5a15388b55f",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "52a4b5583c5888b2",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:dominican-republic": {
-      "hash": "8d209d6789ac5d3c",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "faa9876d71f246e3",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:dr-congo": {
-      "hash": "6871e33ab328b622",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "c8ce02f05df53a8d",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:ecuador": {
-      "hash": "9f4d8a7b4e3bb48f",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "c83e4a8d149eca66",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:egypt": {
-      "hash": "079798d6bfccf5ec",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "4668ec9fe5088c9d",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:el-salvador": {
-      "hash": "e9322b48d88d9223",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "9eb7c66746216b4b",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:equatorial-guinea": {
-      "hash": "743d49f2ba807822",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "49b6ad7807e75930",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:eritrea": {
-      "hash": "6e0f6f73bf283b1b",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "6115c29493cddb90",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:estonia": {
-      "hash": "67a87135fe1d83fa",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "4b1ba879d160e6b5",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:eswatini": {
-      "hash": "10742bdd182222aa",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "a2906d536e7d23c6",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:ethiopia": {
-      "hash": "365c6110674d0258",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "bdf86866501254ee",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:falkland-islands": {
       "hash": "677fc38110743887",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:faroe-islands": {
-      "hash": "1b928cebf55cc1be",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "4b1c4a17d82ca0cb",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:fiji": {
-      "hash": "a7d187f0910ce0c3",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "445543711ec17fa0",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:finland": {
-      "hash": "21a796344eaf050f",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "18cd2bc90369fbe9",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:france": {
-      "hash": "48fa23aa7e42e692",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "33d3bf2e2fcd1702",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:french-guiana": {
       "hash": "5a5f831d0cfb71ea",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:french-polynesia": {
-      "hash": "14efd4e3eed2539c",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "8744a312419ad756",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:gabon": {
-      "hash": "4e011920d747bf49",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "9a2f94e1fee2b24c",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:gambia": {
-      "hash": "d2e0e5e031e0672c",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "61ed63f421d05715",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:georgia": {
-      "hash": "43d17ffb5d0f7076",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "5745cc97a29a731f",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:germany": {
-      "hash": "141c9423bc7359c9",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "e322c3e62a20045c",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:ghana": {
-      "hash": "280f40fdb699a573",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "8ceabd28135bcd67",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:gibraltar": {
-      "hash": "5239a3b56a477ceb",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "a0b29441232285ab",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:greece": {
-      "hash": "1141256fe8a166f7",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "f2c61a76fc9234b0",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:greenland": {
-      "hash": "9e67fe42c2f3036a",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "e9716e56e5b8ed82",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:grenada": {
-      "hash": "a1a8e8b0938af4df",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "37c9bf6e14a8446b",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:guadeloupe": {
       "hash": "2dae192252fe1db3",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:guam": {
-      "hash": "9e8fae64e9dc1007",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "f0815e219c30f195",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:guatemala": {
-      "hash": "9cdcbe19472198a8",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "2914fe62d25be1f2",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:guernsey": {
       "hash": "ccd7c335bcd06ff6",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:guinea": {
-      "hash": "935afbfe5b32b0e2",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "c5e66e469f38f7dc",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:guinea-bissau": {
-      "hash": "c83b004e231d07a3",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "7206b9dc73504111",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:guyana": {
-      "hash": "dd90ad313232c1a3",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "5202d1a2ccbb61e6",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:haiti": {
-      "hash": "5d1a89b3d9e00ba6",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "fcbdf841b17c5eea",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:honduras": {
-      "hash": "54998a950347be35",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "78a534f6b1afa033",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:hong-kong": {
-      "hash": "c11115e9269a7586",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "802db3de33c51b59",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:hungary": {
-      "hash": "772cd7c234bdbb76",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "f7ccdaabd26b43dd",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:iceland": {
-      "hash": "226a8d87c5033211",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "474ae03f6dccaeb1",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:india": {
-      "hash": "c6a9142dd05de7ef",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "601a9b171cf18e1b",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:indonesia": {
-      "hash": "54ac51d2e9bafaa9",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "069a4b66b29e53ce",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:iran": {
-      "hash": "a34b125398d99fe0",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "62c787de94d10f81",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:iraq": {
-      "hash": "2c82d20f2dd02681",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "621b6f2a4da19095",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:ireland": {
-      "hash": "d743a9d406dd30f8",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "c782cd65ead552d1",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:isle-of-man": {
-      "hash": "531fcd5bff3807d3",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "94e50680e08f523a",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:israel": {
-      "hash": "84142312cc88af68",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "a05ee5948b16ca0b",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:italy": {
-      "hash": "2b70d824c0ecef0d",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "219be46728218344",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:ivory-coast": {
-      "hash": "223115fcb960d87d",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "0c12d4049304d036",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:jamaica": {
-      "hash": "2dad9b111b1a6c9a",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "64d806d1b0127532",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:japan": {
-      "hash": "0a57374a1b0a647b",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "166af872532eabf6",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:jersey": {
       "hash": "0e31f1274d6fd490",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:jordan": {
-      "hash": "cdf175fdff430ff3",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "144816cc6c570cb7",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:kazakhstan": {
-      "hash": "de5a113dd1ff1ac1",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "00e1a93450d126e6",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:kenya": {
-      "hash": "572d5945bf5f5b4f",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "90ae7e4737342730",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:kiribati": {
-      "hash": "51171d4d49669d96",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "9a690220d382e8ea",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:kosovo": {
-      "hash": "c6c7a48a127463ff",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "9230eee9b9b5404d",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:kuwait": {
-      "hash": "0ab9366536208b04",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "8ad6c4ac81431be0",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:kyrgyzstan": {
-      "hash": "71e5d2d74426bcd0",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "51783f030d49102b",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:laos": {
-      "hash": "021ce3a10617da81",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "ce40de67706c5af1",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:latvia": {
-      "hash": "7e960ac1d22fb065",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "e70bc2fcc544bbf6",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:lebanon": {
-      "hash": "52cfa7fef107544d",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "68674dd88917a481",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:lesotho": {
-      "hash": "37766ee354f43c67",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "f05d7252acb3d459",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:liberia": {
-      "hash": "d6a2a7c485c1ab20",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "79628f5fa0cd889d",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:libya": {
-      "hash": "47e6b26f6f3c0604",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "73e348b99ed5ee8f",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:liechtenstein": {
-      "hash": "e8c04e7c76bffd9f",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "8091117c3d51cd06",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:lithuania": {
-      "hash": "5d697bb0dd85b551",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "a223108e1719e9cb",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:luxembourg": {
-      "hash": "5af919f5e3854f21",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "241a3856571cbb07",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:macau": {
-      "hash": "0d394ca19dfc546d",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "6413f185b2d8825f",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:madagascar": {
-      "hash": "5b0ca7965fbde10d",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "eaa44dc783b8124e",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:malawi": {
-      "hash": "347a3755643ace7d",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "f662617068d8176c",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:malaysia": {
-      "hash": "aae2c91531dc0f68",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "117396bee3dfad90",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:maldives": {
-      "hash": "0bfabdf6a874eb58",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "2061b7f1dc3466cb",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:mali": {
-      "hash": "38e52edbae0cca51",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "fae3c292f1fab4f9",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:malta": {
-      "hash": "3be31c7feba2d402",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "499d75509d3d1426",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:marshall-islands": {
-      "hash": "b7dc3611c898984e",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "8f9fdaef4c3a59a3",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:martinique": {
       "hash": "e8d72eacb0db2c0d",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:mauritania": {
-      "hash": "cadd1eb5c9364a30",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "cd254dc5bf981de0",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:mauritius": {
-      "hash": "d2ff09478aca2ff3",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "e248b9f3fedeac6a",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:mayotte": {
       "hash": "36b0ea33e6ae9949",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:mexico": {
-      "hash": "1e057142752e7c00",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "033d38cc7a4128f6",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:micronesia": {
-      "hash": "d76973545296db0d",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "5002a1713e06816d",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:moldova": {
-      "hash": "5d849319de40bdbc",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "9c012fa4ec302468",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:monaco": {
-      "hash": "3ceacc56f2db596c",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "d089452501a549aa",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:mongolia": {
-      "hash": "8f2ca7408a7d9599",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "8b1202e461fe4735",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:montenegro": {
-      "hash": "472a7aaeb5635b42",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "04a260945efe3410",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:montserrat": {
       "hash": "6ae83224487b772e",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:morocco": {
-      "hash": "92aa2f8076d4a2b3",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "0f9f69301b8455fd",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:mozambique": {
-      "hash": "fb9656672deb92bf",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "c452c4077b7ab3f4",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:myanmar": {
-      "hash": "b0454687e69c5ebf",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "fea619e37fbeabc2",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:namibia": {
-      "hash": "c7ba5c8cd7e03837",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "9ccb1516af627d70",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:nauru": {
-      "hash": "899d7631625aba96",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "d1dff6ca993733b2",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:nepal": {
-      "hash": "d75fc2c6302a2b24",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "c844d75b3b57ebfc",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:netherlands": {
-      "hash": "3fc2cbbdf9682462",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "d62c91f8e578a76f",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:new-caledonia": {
-      "hash": "d276ce085e7d47ea",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "51660e84f9c506d8",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:new-zealand": {
-      "hash": "63b76d6f9ba65641",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "a3f70086b51a4f66",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:nicaragua": {
-      "hash": "e62755192e8eb45c",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "51854e6ea15c01cf",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:niger": {
-      "hash": "f39c4ca10b589a92",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "a1ddfe37c46ea62a",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:nigeria": {
-      "hash": "32a08527c9be172e",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "a165b7e1589ae7e9",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:niue": {
       "hash": "661b01597e6fa06b",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:norfolk-island": {
       "hash": "8ac5bb7a41828655",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:north-korea": {
-      "hash": "64e9c124275d6150",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "33e33b24c3312c76",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:north-macedonia": {
-      "hash": "d2617f88b541e6d8",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "9e196340d11d9956",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:northern-mariana-islands": {
-      "hash": "6b2220fad5f44d6e",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "483f5468ab174927",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:norway": {
-      "hash": "23dcb896a1079845",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "310be5628e75913c",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:oman": {
-      "hash": "134f2afb5278afb2",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "d53600000056a0ef",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:pakistan": {
-      "hash": "563af4e7261a05e5",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "e747f0bd5c4a32e5",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:palau": {
-      "hash": "8cdb7cbf66cad333",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "7e52f67c3244c00e",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:palestine": {
-      "hash": "7811d8c2c35e24c9",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "c6cad103f0b8890e",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:panama": {
-      "hash": "ee1bb1fc1a5193ba",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "545dd987d86bb791",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:papua-new-guinea": {
-      "hash": "4999b1fc0e1aae29",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "54c535357a6b4279",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:paraguay": {
-      "hash": "7e8915781a9c9cb8",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "94bea47934731d4d",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:peru": {
-      "hash": "1d8cf6ef49242893",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "40c580076e01ed17",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:philippines": {
-      "hash": "ddb199508e80b4cb",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "672b2cab356a7134",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:pitcairn-islands": {
       "hash": "f5551af5350bfbb9",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:poland": {
-      "hash": "5700b924a3a2d607",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "101b9836a1c48120",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:portugal": {
-      "hash": "77c2cef5d32e1b99",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "55bcd6bf6d9f1112",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:puerto-rico": {
-      "hash": "22313aa4a20ef954",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "3c61439cda6c6a88",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:qatar": {
-      "hash": "93037c8417d3cef3",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "0538cefc65c80699",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:republic-of-the-congo": {
-      "hash": "3442ca1352478a3e",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "78c09f273f68dc2b",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:reunion": {
       "hash": "ddcd61cc66eea9e5",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:romania": {
-      "hash": "27ad51abe6629a30",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "0c7aa4740fe550b4",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:russia": {
-      "hash": "49e0e1271d42ab48",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "9c36bb0070f67e85",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:rwanda": {
-      "hash": "acfe627f995aae78",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "c42f2d78ffc7fdf2",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:saint-barthelemy": {
-      "hash": "25960b8404c35c82",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "2724042294da9824",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:saint-helena-ascension-and-tristan-da-cunha": {
       "hash": "40fdf932a683a470",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:saint-kitts-and-nevis": {
-      "hash": "466d762faa72fdc1",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "3b8200b44baad61d",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:saint-lucia": {
-      "hash": "31a2cd4778341ec9",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "5cb4d86c8893e3bb",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:saint-martin": {
-      "hash": "6298f83db5731011",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "e790bd9f56df66f4",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:saint-pierre-and-miquelon": {
       "hash": "7bc8512f22413899",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:saint-vincent-and-the-grenadines": {
-      "hash": "2779d9a54ea20bd4",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "1e8c2c990fadcef5",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:samoa": {
-      "hash": "1535c7cb73f977e7",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "489f03924283caca",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:san-marino": {
-      "hash": "76b1223412948c68",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "55d18eccb39dae4c",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:sao-tome-and-principe": {
-      "hash": "da556c967c7b296c",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "f291c44930f02ccf",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:saudi-arabia": {
-      "hash": "70426ec4b4e50e18",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "d296a6ccb3b1097f",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:senegal": {
-      "hash": "7dee67d4ca707620",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "6ca0da263f12a7e8",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:serbia": {
-      "hash": "36b9376634ad4ec0",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "61807c577eac9b0a",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:seychelles": {
-      "hash": "0a499ff561b2b43f",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "fdcdf11c55efaa36",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:sierra-leone": {
-      "hash": "fbafe7cd7f2924fb",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "9adf1212cf4dea36",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:singapore": {
-      "hash": "958285e47c5877f9",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "7984945096a081d0",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:sint-maarten": {
-      "hash": "36727b9a276ae118",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "7857f8692a6c1471",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:slovakia": {
-      "hash": "7efdce5180399849",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "19b8ce6497d1ef8c",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:slovenia": {
-      "hash": "5a5b726c5dbb6d7e",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "7d31d41103c8bf0f",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:solomon-islands": {
-      "hash": "bec1acefb3df4c1f",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "9259ef5466846b27",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:somalia": {
-      "hash": "5b4dce029aad89bc",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "fcab2cff104369e9",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:south-africa": {
-      "hash": "cfbf2f49b1bb186a",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "b65344145908ac47",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:south-korea": {
-      "hash": "504198c9cb768892",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "1e5bf70a75de9e6d",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:south-sudan": {
-      "hash": "a3a7cccb401d9d3f",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "3eed48e8b3c877c6",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:spain": {
-      "hash": "e749c40c6c943191",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "b676336a827fbefa",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:sri-lanka": {
-      "hash": "ec2fa27bc21e2c2a",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "f9b1ab452e0908a3",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:sudan": {
-      "hash": "5a9d5107ce95ca89",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "a84f03e1f1b5b913",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:suriname": {
-      "hash": "d553add6fde7018f",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "cc2cbc281ca56387",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:svalbard-and-jan-mayen": {
       "hash": "fd8ea9169340d41a",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:sweden": {
-      "hash": "8496ffe1ffd46c6b",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "e15fcd8278bc34ba",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:switzerland": {
-      "hash": "7b40f362f8c89bdd",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "dc0cf53c3dec9ee4",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:syria": {
-      "hash": "9bc5f54b5e45218a",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "3b0b7064941b405a",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:taiwan": {
-      "hash": "65610798c2bafcd0",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "d29347c882bcac63",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:tajikistan": {
-      "hash": "2d2d0784603aa666",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "17c54cb41fce774f",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:tanzania": {
-      "hash": "f0493f1dba19a063",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "6ece80b1c12afb52",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:thailand": {
-      "hash": "e01023be42e22982",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "a415b76fee3a6fe5",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:timor-leste": {
-      "hash": "eff7344ccf234248",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "f0a1aba603dde5ca",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:togo": {
-      "hash": "158977bff878d1a0",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "dd6752d101b6b82f",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:tokelau": {
       "hash": "1e4de3be73ac723a",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:tonga": {
-      "hash": "7786bc3b7fa361ed",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "8dd8727fc865bf08",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:trinidad-and-tobago": {
-      "hash": "c7f1c89da2922db0",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "ec996965a9314230",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:tunisia": {
-      "hash": "f552bf41f2df237f",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "bede6e376721e4f8",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:turkey": {
-      "hash": "11f2e39d1f0d951b",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "4a67a3d065ec62e7",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:turkmenistan": {
-      "hash": "1da95b44fc6e98cb",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "3f0b1476da9009ce",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:turks-and-caicos-islands": {
-      "hash": "26ff1e1ce9103ca5",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "fd895f37a5b39081",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:tuvalu": {
-      "hash": "7df612bc13a44842",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "14e9b1d0edabc111",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:uganda": {
-      "hash": "37a5d8f8231c3b9c",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "bf5b45b8da7b2c6c",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:ukraine": {
-      "hash": "1338eab2f3377e99",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "253fdd6a9c0c673d",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:united-arab-emirates": {
-      "hash": "aa355c946ae60529",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "74dcae1aba4bb2c4",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:united-kingdom": {
-      "hash": "0e37d71f101f82c9",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "fbd3873617249d73",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:united-states": {
-      "hash": "01ab747437183d3e",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "c773f725e3923ec6",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:united-states-virgin-islands": {
-      "hash": "a93b49cf66c243bb",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "8acd0b2d632393e4",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:uruguay": {
-      "hash": "8fcbe56876c81393",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "404b63cb18fb8d15",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:uzbekistan": {
-      "hash": "c3431a2302030792",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "5c5a52f322d9c99a",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:vanuatu": {
-      "hash": "671ab60c392810f9",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "b0d0524f866bd204",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:vatican-city": {
       "hash": "7bb58d319f8290d6",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:venezuela": {
-      "hash": "24109a8d1c896bd7",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "5e3b62611671febc",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:vietnam": {
-      "hash": "9aa054da4bcf2aee",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "de6a4ec4ff7891db",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:wallis-and-futuna": {
       "hash": "a46ae9fbae4886f8",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:western-sahara": {
       "hash": "4fb32baca888ee54",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:yemen": {
-      "hash": "6008c68c063424c2",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "71e842349901daf6",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:zambia": {
-      "hash": "4ae875fbe36546ca",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "5cc42957261878b1",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "country:zimbabwe": {
-      "hash": "f7d3072a0ff371a8",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "e568fb0585ac4c28",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "game:blind-pick": {
       "hash": "0b0208960f5dec68",
       "lastModified": "2026-11-25T09:02:42.365Z"
     },
     "game:capital-quiz": {
-      "hash": "2cb7d3f682ce0381",
-      "lastModified": "2026-11-25T13:48:30.929Z"
+      "hash": "393fef3d415589b0",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "game:country-draft": {
-      "hash": "a6d12a8ebe449e9a",
-      "lastModified": "2026-12-02T02:10:11.077Z"
+      "hash": "75a57571f699432b",
+      "lastModified": "2026-12-10T13:53:15.018Z"
     },
     "game:flag-quiz": {
-      "hash": "2af4597dcd561140",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "1d484213331f240e",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "game:geo-wordle": {
       "hash": "39073390d1210335",
@@ -1102,24 +1102,24 @@
       "lastModified": "2026-12-02T02:10:11.077Z"
     },
     "list:countries-in-africa": {
-      "hash": "3777f9906cedf08b",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "728dd8560815a779",
+      "lastModified": "2026-12-10T13:53:15.018Z"
     },
     "list:countries-in-americas": {
-      "hash": "0b51b211e2a185a6",
-      "lastModified": "2026-12-02T02:10:11.077Z"
+      "hash": "04d37f60b14769d7",
+      "lastModified": "2026-12-10T13:53:15.018Z"
     },
     "list:countries-in-asia": {
-      "hash": "d7e856bff3710199",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "c20a1c7a8d1d3f9f",
+      "lastModified": "2026-12-10T13:53:15.018Z"
     },
     "list:countries-in-europe": {
-      "hash": "7b3ebbbf273dd200",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "f76e2a5c79adbb5a",
+      "lastModified": "2026-12-10T13:53:15.018Z"
     },
     "list:countries-in-oceania": {
-      "hash": "2554aef80deaa24f",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "0c491b989e4a29b7",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "list:doubly-landlocked": {
       "hash": "4237e2bd20ca7802",
@@ -1186,16 +1186,16 @@
       "lastModified": "2026-11-25T13:51:00.911Z"
     },
     "quiz:capital-cities": {
-      "hash": "dfe033e5ab858172",
-      "lastModified": "2026-12-02T02:11:27.009Z"
+      "hash": "d49cdf380fc4330c",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "quiz:capitals-of-africa": {
       "hash": "b254630144e38382",
       "lastModified": "2026-12-02T02:11:27.009Z"
     },
     "quiz:capitals-of-asia": {
-      "hash": "ebb8db20193b4d45",
-      "lastModified": "2026-12-02T02:11:27.009Z"
+      "hash": "eda9b6136f862f12",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "quiz:capitals-of-europe": {
       "hash": "3ad46d2cf7923f20",
@@ -1214,16 +1214,16 @@
       "lastModified": "2026-12-02T02:11:27.009Z"
     },
     "quiz:flags-of-asia": {
-      "hash": "a425f2141eb996f7",
-      "lastModified": "2026-12-02T02:11:27.009Z"
+      "hash": "bea34f8d23391681",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "quiz:flags-of-the-americas": {
       "hash": "c7507326e1c6b31e",
       "lastModified": "2026-12-02T02:11:27.009Z"
     },
     "quiz:flags-of-the-world": {
-      "hash": "96137ef75c697aff",
-      "lastModified": "2026-12-02T02:11:27.009Z"
+      "hash": "adfe051b1a05ea5f",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     },
     "quiz:hub": {
       "hash": "21b67c2010141613",
@@ -1234,8 +1234,8 @@
       "lastModified": "2026-12-02T02:10:11.077Z"
     },
     "topic:world-map-quiz": {
-      "hash": "40d933c274f65d54",
-      "lastModified": "2026-12-02T02:10:11.077Z"
+      "hash": "ef2185f612bb0d5b",
+      "lastModified": "2026-12-10T13:59:56.619Z"
     }
   }
 }

@@ -74,12 +74,12 @@ export const LOOKALIKES: readonly LookalikeSet[] = [
 ];
 
 /**
- * Flags 1 to 3: widely recognised flags, none of them a lookalike core member. 65 of them,
+ * Flags 1 to 3: widely recognised flags, none of them a lookalike core member. 64 of them,
  * so three a day can hold the 21-day no-repeat window (3 x 21 = 63).
  */
 export const KNOWN: readonly string[] = [
   "USA", "CAN", "MEX", "GBR", "FRA", "DEU", "ITA", "ESP", "PRT", "BEL", "CHE", "AUT", "SWE",
-  "DNK", "FIN", "POL", "UKR", "GRC", "TUR", "ISR", "SAU", "ARE", "IRN", "PAK", "BGD", "CHN",
+  "DNK", "FIN", "POL", "UKR", "GRC", "TUR", "SAU", "ARE", "IRN", "PAK", "BGD", "CHN",
   "JPN", "KOR", "PRK", "VNM", "THA", "PHL", "MYS", "SGP", "BRA", "ARG", "CHL", "PER", "URY",
   "CUB", "JAM", "ZAF", "NGA", "KEN", "ETH", "MAR", "KAZ", "CZE", "HUN", "HRV", "SRB", "LKA",
   "NPL", "KHM", "LBN", "GHA", "VAT", "BTN", "CYP", "TUN", "DZA", "PAN", "VEN", "GEO", "ALB",

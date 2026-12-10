@@ -1,5 +1,5 @@
 import { seededShuffle } from "@/lib/seeded-random";
-import { POOL, poolFor, type PoolCountry } from "./roster";
+import { minimumCeilingFor, poolFor, type PoolCountry } from "./roster";
 import { bestLine } from "./scoring";
 import { ROUNDS } from "./tables";
 import type { DraftBoard, DraftCountry, DraftFigure, DraftRound } from "./types";
@@ -26,8 +26,8 @@ export function createBoard(rng: () => number, options: DraftBoardOptions = {}):
   const excluded = new Set(options.excludeCountries ?? []);
   const pool = poolFor(options.dateKey);
   // Pool 4 has more countries without a commander, so a low ceiling is redrawn from 170 rather
-  // than 165. The retired pool keeps its original bar so its boards stay exactly as dealt.
-  const minimumCeiling = pool === POOL ? 170 : 165;
+  // than 165. Pool 3 keeps its original bar so its boards stay exactly as dealt.
+  const minimumCeiling = minimumCeilingFor(options.dateKey);
   const eligible = pool.filter((c) => !excluded.has(c.iso3) && c.groups.filter((g) => g.people.some((p) => p.portrait)).length >= 3);
   if (eligible.length < 15) throw new Error("Not enough countries remain for a practice draft.");
   let fallback: DraftBoard | null = null;

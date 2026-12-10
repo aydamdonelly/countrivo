@@ -3,7 +3,7 @@
     "population": 227,
     "area-km2": 217,
     "population-density": 151,
-    "latitude": 222
+    "latitude": 223
   },
   "GIN": {
     "population": 75,
@@ -23,13 +23,13 @@
     "arable-land-pct": 41,
     "fdi-inflow": 85,
     "population-density": 159,
-    "latitude": 150
+    "latitude": 151
   },
   "CXR": {
     "population": 239,
     "area-km2": 224,
     "population-density": 221,
-    "latitude": 199
+    "latitude": 200
   },
   "TGO": {
     "population": 98,
@@ -50,12 +50,13 @@
     "arable-land-pct": 7,
     "fdi-inflow": 150,
     "population-density": 81,
-    "latitude": 155
+    "latitude": 156
   },
   "TWN": {
     "population": 59,
     "area-km2": 138,
-    "population-density": 18
+    "population-density": 18,
+    "latitude": 94
   },
   "KGZ": {
     "population": 107,
@@ -96,7 +97,7 @@
     "arable-land-pct": 200,
     "fdi-inflow": 182,
     "population-density": 232,
-    "latitude": 173
+    "latitude": 174
   },
   "DOM": {
     "population": 85,
@@ -118,7 +119,7 @@
     "arable-land-pct": 54,
     "fdi-inflow": 47,
     "population-density": 65,
-    "latitude": 103
+    "latitude": 104
   },
   "GTM": {
     "population": 69,
@@ -140,7 +141,7 @@
     "arable-land-pct": 74,
     "fdi-inflow": 76,
     "population-density": 80,
-    "latitude": 123
+    "latitude": 124
   },
   "DZA": {
     "population": 33,
@@ -205,7 +206,7 @@
     "arable-land-pct": 56,
     "fdi-inflow": 160,
     "population-density": 76,
-    "latitude": 114
+    "latitude": 115
   },
   "HRV": {
     "population": 130,
@@ -248,7 +249,7 @@
     "arable-land-pct": 172,
     "fdi-inflow": 141,
     "population-density": 149,
-    "latitude": 177
+    "latitude": 178
   },
   "PAN": {
     "population": 129,
@@ -271,7 +272,7 @@
     "arable-land-pct": 113,
     "fdi-inflow": 62,
     "population-density": 158,
-    "latitude": 157
+    "latitude": 158
   },
   "BEL": {
     "population": 81,
@@ -316,7 +317,7 @@
     "arable-land-pct": 8,
     "fdi-inflow": 123,
     "population-density": 24,
-    "latitude": 188
+    "latitude": 189
   },
   "CPV": {
     "population": 175,
@@ -337,7 +338,7 @@
     "arable-land-pct": 85,
     "fdi-inflow": 138,
     "population-density": 94,
-    "latitude": 129
+    "latitude": 130
   },
   "KOR": {
     "population": 29,
@@ -377,7 +378,7 @@
     "renewable-energy-pct": 162,
     "arable-land-pct": 173,
     "population-density": 45,
-    "latitude": 137
+    "latitude": 138
   },
   "AND": {
     "population": 204,
@@ -416,7 +417,7 @@
     "arable-land-pct": 55,
     "fdi-inflow": 46,
     "population-density": 124,
-    "latitude": 133
+    "latitude": 134
   },
   "URY": {
     "population": 134,
@@ -439,7 +440,7 @@
     "arable-land-pct": 82,
     "fdi-inflow": 192,
     "population-density": 207,
-    "latitude": 233
+    "latitude": 234
   },
   "COG": {
     "population": 113,
@@ -459,7 +460,7 @@
     "arable-land-pct": 177,
     "fdi-inflow": 113,
     "population-density": 209,
-    "latitude": 186
+    "latitude": 187
   },
   "NAM": {
     "population": 138,
@@ -480,7 +481,7 @@
     "arable-land-pct": 184,
     "fdi-inflow": 64,
     "population-density": 235,
-    "latitude": 224
+    "latitude": 225
   },
   "SGP": {
     "population": 115,
@@ -501,7 +502,7 @@
     "arable-land-pct": 188,
     "fdi-inflow": 2,
     "population-density": 3,
-    "latitude": 178
+    "latitude": 179
   },
   "FIN": {
     "population": 117,
@@ -566,7 +567,7 @@
     "arable-land-pct": 195,
     "fdi-inflow": 149,
     "population-density": 180,
-    "latitude": 162
+    "latitude": 163
   },
   "ASM": {
     "population": 211,
@@ -581,7 +582,7 @@
     "renewable-energy-pct": 200,
     "arable-land-pct": 134,
     "population-density": 63,
-    "latitude": 209
+    "latitude": 210
   },
   "ATG": {
     "population": 202,
@@ -601,7 +602,7 @@
     "arable-land-pct": 109,
     "fdi-inflow": 128,
     "population-density": 72,
-    "latitude": 118
+    "latitude": 119
   },
   "SYC": {
     "population": 194,
@@ -621,7 +622,7 @@
     "arable-land-pct": 202,
     "fdi-inflow": 132,
     "population-density": 54,
-    "latitude": 191
+    "latitude": 192
   },
   "KWT": {
     "population": 128,
@@ -686,7 +687,7 @@
     "arable-land-pct": 163,
     "fdi-inflow": 170,
     "population-density": 82,
-    "latitude": 176
+    "latitude": 177
   },
   "CYP": {
     "population": 158,
@@ -728,7 +729,7 @@
     "arable-land-pct": 120,
     "fdi-inflow": 106,
     "population-density": 206,
-    "latitude": 116
+    "latitude": 117
   },
   "BMU": {
     "population": 208,
@@ -774,7 +775,7 @@
     "arable-land-pct": 128,
     "fdi-inflow": 173,
     "population-density": 186,
-    "latitude": 130
+    "latitude": 131
   },
   "TZA": {
     "population": 23,
@@ -796,7 +797,7 @@
     "arable-land-pct": 69,
     "fdi-inflow": 77,
     "population-density": 145,
-    "latitude": 192
+    "latitude": 193
   },
   "VNM": {
     "population": 16,
@@ -819,7 +820,7 @@
     "arable-land-pct": 52,
     "fdi-inflow": 23,
     "population-density": 46,
-    "latitude": 120
+    "latitude": 121
   },
   "TCD": {
     "population": 66,
@@ -840,7 +841,7 @@
     "arable-land-pct": 144,
     "fdi-inflow": 95,
     "population-density": 218,
-    "latitude": 127
+    "latitude": 128
   },
   "CIV": {
     "population": 50,
@@ -861,7 +862,7 @@
     "arable-land-pct": 70,
     "fdi-inflow": 61,
     "population-density": 118,
-    "latitude": 161
+    "latitude": 162
   },
   "GEO": {
     "population": 131,
@@ -919,7 +920,7 @@
     "arable-land-pct": 135,
     "fdi-inflow": 131,
     "population-density": 222,
-    "latitude": 212
+    "latitude": 213
   },
   "DNK": {
     "population": 114,
@@ -982,7 +983,7 @@
     "arable-land-pct": 77,
     "fdi-inflow": 94,
     "population-density": 201,
-    "latitude": 117
+    "latitude": 118
   },
   "FSM": {
     "population": 196,
@@ -1001,7 +1002,7 @@
     "health-spending-pct": 7,
     "arable-land-pct": 158,
     "population-density": 83,
-    "latitude": 165
+    "latitude": 166
   },
   "JEY": {
     "population": 200,
@@ -1024,7 +1025,7 @@
     "arable-land-pct": 185,
     "fdi-inflow": 41,
     "population-density": 51,
-    "latitude": 101
+    "latitude": 102
   },
   "LIE": {
     "population": 216,
@@ -1104,7 +1105,7 @@
     "arable-land-pct": 192,
     "fdi-inflow": 178,
     "population-density": 147,
-    "latitude": 214
+    "latitude": 215
   },
   "KAZ": {
     "population": 64,
@@ -1146,7 +1147,7 @@
     "arable-land-pct": 143,
     "fdi-inflow": 190,
     "population-density": 187,
-    "latitude": 202
+    "latitude": 203
   },
   "NZL": {
     "population": 122,
@@ -1170,7 +1171,7 @@
     "arable-land-pct": 169,
     "fdi-inflow": 51,
     "population-density": 205,
-    "latitude": 236
+    "latitude": 237
   },
   "PRI": {
     "population": 135,
@@ -1188,7 +1189,7 @@
     "education-spending-pct": 85,
     "arable-land-pct": 129,
     "population-density": 36,
-    "latitude": 106
+    "latitude": 107
   },
   "SAU": {
     "population": 47,
@@ -1255,7 +1256,7 @@
     "arable-land-pct": 104,
     "fdi-inflow": 54,
     "population-density": 165,
-    "latitude": 230
+    "latitude": 231
   },
   "PAK": {
     "population": 5,
@@ -1297,7 +1298,7 @@
     "arable-land-pct": 48,
     "fdi-inflow": 104,
     "population-density": 40,
-    "latitude": 159
+    "latitude": 160
   },
   "CMR": {
     "population": 52,
@@ -1319,7 +1320,7 @@
     "arable-land-pct": 80,
     "fdi-inflow": 98,
     "population-density": 156,
-    "latitude": 169
+    "latitude": 170
   },
   "GGY": {
     "population": 207,
@@ -1345,7 +1346,7 @@
     "arable-land-pct": 132,
     "fdi-inflow": 127,
     "population-density": 168,
-    "latitude": 167
+    "latitude": 168
   },
   "ARE": {
     "population": 91,
@@ -1454,13 +1455,13 @@
     "arable-land-pct": 176,
     "fdi-inflow": 168,
     "population-density": 195,
-    "latitude": 210
+    "latitude": 211
   },
   "WLF": {
     "population": 229,
     "area-km2": 223,
     "population-density": 130,
-    "latitude": 208
+    "latitude": 209
   },
   "LCA": {
     "population": 190,
@@ -1481,7 +1482,7 @@
     "arable-land-pct": 140,
     "fdi-inflow": 136,
     "population-density": 49,
-    "latitude": 134
+    "latitude": 135
   },
   "CAF": {
     "population": 124,
@@ -1502,7 +1503,7 @@
     "arable-land-pct": 157,
     "fdi-inflow": 157,
     "population-density": 225,
-    "latitude": 168
+    "latitude": 169
   },
   "TJK": {
     "population": 93,
@@ -1562,7 +1563,7 @@
     "arable-land-pct": 201,
     "fdi-inflow": 107,
     "population-density": 216,
-    "latitude": 223
+    "latitude": 224
   },
   "YEM": {
     "population": 38,
@@ -1578,7 +1579,7 @@
     "arable-land-pct": 168,
     "fdi-inflow": 186,
     "population-density": 139,
-    "latitude": 122
+    "latitude": 123
   },
   "FRO": {
     "population": 210,
@@ -1612,7 +1613,7 @@
     "health-spending-pct": 37,
     "arable-land-pct": 34,
     "population-density": 113,
-    "latitude": 97
+    "latitude": 98
   },
   "AZE": {
     "population": 95,
@@ -1654,7 +1655,7 @@
     "arable-land-pct": 186,
     "fdi-inflow": 151,
     "population-density": 191,
-    "latitude": 198
+    "latitude": 199
   },
   "JAM": {
     "population": 140,
@@ -1676,7 +1677,7 @@
     "arable-land-pct": 95,
     "fdi-inflow": 121,
     "population-density": 56,
-    "latitude": 107
+    "latitude": 108
   },
   "MAR": {
     "population": 40,
@@ -1719,19 +1720,19 @@
     "arable-land-pct": 138,
     "fdi-inflow": 189,
     "population-density": 53,
-    "latitude": 149
+    "latitude": 150
   },
   "MYT": {
     "population": 182,
     "area-km2": 207,
     "population-density": 14,
-    "latitude": 204
+    "latitude": 205
   },
   "NIU": {
     "population": 240,
     "area-km2": 215,
     "population-density": 227,
-    "latitude": 218
+    "latitude": 219
   },
   "BLZ": {
     "population": 177,
@@ -1752,7 +1753,7 @@
     "arable-land-pct": 139,
     "fdi-inflow": 165,
     "population-density": 210,
-    "latitude": 115
+    "latitude": 116
   },
   "CHN": {
     "population": 2,
@@ -1797,7 +1798,7 @@
     "arable-land-pct": 150,
     "fdi-inflow": 172,
     "population-density": 136,
-    "latitude": 207
+    "latitude": 208
   },
   "VGB": {
     "population": 217,
@@ -1812,7 +1813,7 @@
     "arable-land-pct": 122,
     "fdi-inflow": 10,
     "population-density": 57,
-    "latitude": 104
+    "latitude": 105
   },
   "SDN": {
     "population": 30,
@@ -1831,13 +1832,13 @@
     "arable-land-pct": 92,
     "fdi-inflow": 116,
     "population-density": 193,
-    "latitude": 124
+    "latitude": 125
   },
   "NFK": {
     "population": 238,
     "area-km2": 233,
     "population-density": 155,
-    "latitude": 231
+    "latitude": 232
   },
   "SVK": {
     "population": 120,
@@ -1880,7 +1881,7 @@
     "arable-land-pct": 6,
     "fdi-inflow": 158,
     "population-density": 28,
-    "latitude": 189
+    "latitude": 190
   },
   "MHL": {
     "population": 219,
@@ -1899,7 +1900,7 @@
     "arable-land-pct": 159,
     "fdi-inflow": 174,
     "population-density": 71,
-    "latitude": 163
+    "latitude": 164
   },
   "AUT": {
     "population": 100,
@@ -1944,7 +1945,7 @@
     "arable-land-pct": 118,
     "fdi-inflow": 60,
     "population-density": 177,
-    "latitude": 213
+    "latitude": 214
   },
   "VCT": {
     "population": 201,
@@ -1965,7 +1966,7 @@
     "arable-land-pct": 136,
     "fdi-inflow": 153,
     "population-density": 55,
-    "latitude": 139
+    "latitude": 140
   },
   "PNG": {
     "population": 94,
@@ -1986,7 +1987,7 @@
     "arable-land-pct": 191,
     "fdi-inflow": 156,
     "population-density": 200,
-    "latitude": 193
+    "latitude": 194
   },
   "TUR": {
     "population": 18,
@@ -2042,7 +2043,7 @@
     "arable-land-pct": 111,
     "fdi-inflow": 134,
     "population-density": 39,
-    "latitude": 145
+    "latitude": 146
   },
   "KHM": {
     "population": 73,
@@ -2063,7 +2064,7 @@
     "arable-land-pct": 45,
     "fdi-inflow": 53,
     "population-density": 119,
-    "latitude": 142
+    "latitude": 143
   },
   "PRT": {
     "population": 89,
@@ -2133,13 +2134,13 @@
     "arable-land-pct": 13,
     "fdi-inflow": 73,
     "population-density": 61,
-    "latitude": 152
+    "latitude": 153
   },
   "AIA": {
     "population": 226,
     "area-km2": 227,
     "population-density": 78,
-    "latitude": 105
+    "latitude": 106
   },
   "MNP": {
     "population": 214,
@@ -2154,7 +2155,7 @@
     "renewable-energy-pct": 198,
     "arable-land-pct": 204,
     "population-density": 117,
-    "latitude": 128
+    "latitude": 129
   },
   "ISR": {
     "population": 96,
@@ -2183,7 +2184,7 @@
     "population": 184,
     "area-km2": 116,
     "population-density": 236,
-    "latitude": 174
+    "latitude": 175
   },
   "LBN": {
     "population": 116,
@@ -2251,7 +2252,7 @@
     "arable-land-pct": 10,
     "fdi-inflow": 135,
     "population-density": 59,
-    "latitude": 138
+    "latitude": 139
   },
   "MAF": {
     "population": 224,
@@ -2263,7 +2264,7 @@
     "fertility-rate": 66,
     "forest-coverage-pct": 119,
     "population-density": 25,
-    "latitude": 109
+    "latitude": 110
   },
   "GNB": {
     "population": 148,
@@ -2283,7 +2284,7 @@
     "arable-land-pct": 76,
     "fdi-inflow": 162,
     "population-density": 157,
-    "latitude": 147
+    "latitude": 148
   },
   "LAO": {
     "population": 103,
@@ -2304,7 +2305,7 @@
     "arable-land-pct": 131,
     "fdi-inflow": 74,
     "population-density": 183,
-    "latitude": 108
+    "latitude": 109
   },
   "MKD": {
     "population": 152,
@@ -2367,7 +2368,7 @@
     "arable-land-pct": 137,
     "fdi-inflow": 112,
     "population-density": 192,
-    "latitude": 206
+    "latitude": 207
   },
   "BRB": {
     "population": 186,
@@ -2388,7 +2389,7 @@
     "arable-land-pct": 64,
     "fdi-inflow": 133,
     "population-density": 17,
-    "latitude": 140
+    "latitude": 141
   },
   "VAT": {
     "population": 241,
@@ -2439,7 +2440,7 @@
     "arable-land-pct": 20,
     "fdi-inflow": 169,
     "population-density": 29,
-    "latitude": 201
+    "latitude": 202
   },
   "ALB": {
     "population": 146,
@@ -2514,7 +2515,7 @@
     "arable-land-pct": 35,
     "fdi-inflow": 171,
     "population-density": 90,
-    "latitude": 221
+    "latitude": 222
   },
   "MDG": {
     "population": 49,
@@ -2535,7 +2536,7 @@
     "arable-land-pct": 133,
     "fdi-inflow": 119,
     "population-density": 163,
-    "latitude": 217
+    "latitude": 218
   },
   "SPM": {
     "population": 232,
@@ -2547,7 +2548,7 @@
     "population": 233,
     "area-km2": 205,
     "population-density": 219,
-    "latitude": 211
+    "latitude": 212
   },
   "MCO": {
     "population": 218,
@@ -2587,7 +2588,7 @@
     "arable-land-pct": 123,
     "fdi-inflow": 5,
     "population-density": 197,
-    "latitude": 200
+    "latitude": 201
   },
   "AUS": {
     "population": 54,
@@ -2611,7 +2612,7 @@
     "arable-land-pct": 148,
     "fdi-inflow": 12,
     "population-density": 237,
-    "latitude": 228
+    "latitude": 229
   },
   "GUY": {
     "population": 165,
@@ -2631,7 +2632,7 @@
     "arable-land-pct": 196,
     "fdi-inflow": 188,
     "population-density": 232,
-    "latitude": 170
+    "latitude": 171
   },
   "SVN": {
     "population": 149,
@@ -2680,7 +2681,7 @@
     "population": 236,
     "area-km2": 240,
     "population-density": 69,
-    "latitude": 197
+    "latitude": 198
   },
   "PSE": {
     "population": 123,
@@ -2738,7 +2739,7 @@
     "education-spending-pct": 102,
     "fdi-inflow": 155,
     "population-density": 10,
-    "latitude": 110
+    "latitude": 111
   },
   "PHL": {
     "population": 13,
@@ -2760,7 +2761,7 @@
     "arable-land-pct": 58,
     "fdi-inflow": 37,
     "population-density": 41,
-    "latitude": 125
+    "latitude": 126
   },
   "CHL": {
     "population": 65,
@@ -2784,13 +2785,13 @@
     "arable-land-pct": 171,
     "fdi-inflow": 24,
     "population-density": 196,
-    "latitude": 235
+    "latitude": 236
   },
   "MTQ": {
     "population": 181,
     "area-km2": 185,
     "population-density": 44,
-    "latitude": 132
+    "latitude": 133
   },
   "HTI": {
     "population": 82,
@@ -2811,7 +2812,7 @@
     "arable-land-pct": 19,
     "fdi-inflow": 163,
     "population-density": 33,
-    "latitude": 102
+    "latitude": 103
   },
   "STP": {
     "population": 188,
@@ -2831,7 +2832,7 @@
     "arable-land-pct": 146,
     "fdi-inflow": 181,
     "population-density": 62,
-    "latitude": 181
+    "latitude": 182
   },
   "MAC": {
     "population": 168,
@@ -2869,7 +2870,7 @@
     "arable-land-pct": 15,
     "fdi-inflow": 101,
     "population-density": 19,
-    "latitude": 219
+    "latitude": 220
   },
   "BHR": {
     "population": 154,
@@ -2920,7 +2921,7 @@
     "population": 243,
     "area-km2": 232,
     "population-density": 240,
-    "latitude": 227
+    "latitude": 228
   },
   "ARG": {
     "population": 34,
@@ -2944,7 +2945,7 @@
     "arable-land-pct": 72,
     "fdi-inflow": 16,
     "population-density": 213,
-    "latitude": 234
+    "latitude": 235
   },
   "NPL": {
     "population": 51,
@@ -3010,7 +3011,7 @@
     "arable-land-pct": 49,
     "fdi-inflow": 140,
     "population-density": 100,
-    "latitude": 156
+    "latitude": 157
   },
   "SWZ": {
     "population": 160,
@@ -3031,7 +3032,7 @@
     "arable-land-pct": 101,
     "fdi-inflow": 161,
     "population-density": 144,
-    "latitude": 229
+    "latitude": 230
   },
   "ESP": {
     "population": 32,
@@ -3079,7 +3080,7 @@
     "arable-land-pct": 165,
     "fdi-inflow": 26,
     "population-density": 170,
-    "latitude": 172
+    "latitude": 173
   },
   "TCA": {
     "population": 213,
@@ -3096,7 +3097,7 @@
     "arable-land-pct": 182,
     "fdi-inflow": 159,
     "population-density": 169,
-    "latitude": 96
+    "latitude": 97
   },
   "DJI": {
     "population": 161,
@@ -3115,7 +3116,7 @@
     "arable-land-pct": 205,
     "fdi-inflow": 143,
     "population-density": 167,
-    "latitude": 148
+    "latitude": 149
   },
   "NRU": {
     "population": 228,
@@ -3132,7 +3133,7 @@
     "health-spending-pct": 2,
     "fdi-inflow": 175,
     "population-density": 21,
-    "latitude": 183
+    "latitude": 184
   },
   "SLV": {
     "population": 112,
@@ -3153,7 +3154,7 @@
     "arable-land-pct": 21,
     "fdi-inflow": 110,
     "population-density": 48,
-    "latitude": 135
+    "latitude": 136
   },
   "ALA": {
     "population": 223,
@@ -3164,7 +3165,7 @@
     "population": 180,
     "area-km2": 182,
     "population-density": 66,
-    "latitude": 121
+    "latitude": 122
   },
   "HND": {
     "population": 88,
@@ -3185,7 +3186,7 @@
     "arable-land-pct": 108,
     "fdi-inflow": 92,
     "population-density": 122,
-    "latitude": 131
+    "latitude": 132
   },
   "KEN": {
     "population": 26,
@@ -3208,7 +3209,7 @@
     "arable-land-pct": 91,
     "fdi-inflow": 120,
     "population-density": 121,
-    "latitude": 180
+    "latitude": 181
   },
   "MLT": {
     "population": 173,
@@ -3273,7 +3274,7 @@
     "arable-land-pct": 180,
     "fdi-inflow": 87,
     "population-density": 223,
-    "latitude": 185
+    "latitude": 186
   },
   "HKG": {
     "population": 104,
@@ -3315,7 +3316,7 @@
     "health-spending-pct": 1,
     "fdi-inflow": 176,
     "population-density": 35,
-    "latitude": 194
+    "latitude": 195
   },
   "TLS": {
     "population": 155,
@@ -3336,7 +3337,7 @@
     "arable-land-pct": 114,
     "fdi-inflow": 145,
     "population-density": 123,
-    "latitude": 196
+    "latitude": 197
   },
   "ESH": {
     "population": 172,
@@ -3362,7 +3363,7 @@
     "arable-land-pct": 87,
     "fdi-inflow": 180,
     "population-density": 137,
-    "latitude": 232
+    "latitude": 233
   },
   "USA": {
     "population": 3,
@@ -3408,7 +3409,7 @@
     "arable-land-pct": 29,
     "fdi-inflow": 34,
     "population-density": 91,
-    "latitude": 136
+    "latitude": 137
   },
   "IND": {
     "population": 1,
@@ -3432,7 +3433,7 @@
     "arable-land-pct": 5,
     "fdi-inflow": 15,
     "population-density": 31,
-    "latitude": 95
+    "latitude": 96
   },
   "LTU": {
     "population": 139,
@@ -3462,7 +3463,7 @@
     "population": 234,
     "area-km2": 226,
     "population-density": 175,
-    "latitude": 119
+    "latitude": 120
   },
   "ZWE": {
     "population": 74,
@@ -3483,13 +3484,13 @@
     "arable-land-pct": 99,
     "fdi-inflow": 114,
     "population-density": 178,
-    "latitude": 216
+    "latitude": 217
   },
   "FLK": {
     "population": 235,
     "area-km2": 164,
     "population-density": 241,
-    "latitude": 237
+    "latitude": 238
   },
   "MDV": {
     "population": 174,
@@ -3510,7 +3511,7 @@
     "arable-land-pct": 78,
     "fdi-inflow": 100,
     "population-density": 8,
-    "latitude": 184
+    "latitude": 185
   },
   "TUN": {
     "population": 80,
@@ -3576,7 +3577,7 @@
     "arable-land-pct": 1,
     "fdi-inflow": 80,
     "population-density": 12,
-    "latitude": 94
+    "latitude": 95
   },
   "UZB": {
     "population": 43,
@@ -3618,7 +3619,7 @@
     "arable-land-pct": 53,
     "fdi-inflow": 84,
     "population-density": 89,
-    "latitude": 158
+    "latitude": 159
   },
   "NOR": {
     "population": 118,
@@ -3661,7 +3662,7 @@
     "arable-land-pct": 175,
     "fdi-inflow": 108,
     "population-density": 189,
-    "latitude": 166
+    "latitude": 167
   },
   "BHS": {
     "population": 178,
@@ -3703,7 +3704,7 @@
     "arable-land-pct": 203,
     "fdi-inflow": 30,
     "population-density": 214,
-    "latitude": 98
+    "latitude": 99
   },
   "LUX": {
     "population": 169,
@@ -3759,7 +3760,7 @@
     "renewable-energy-pct": 165,
     "arable-land-pct": 162,
     "population-density": 47,
-    "latitude": 112
+    "latitude": 113
   },
   "MRT": {
     "population": 127,
@@ -3779,7 +3780,7 @@
     "arable-land-pct": 199,
     "fdi-inflow": 97,
     "population-density": 228,
-    "latitude": 99
+    "latitude": 100
   },
   "CAN": {
     "population": 37,
@@ -3824,7 +3825,7 @@
     "arable-land-pct": 60,
     "fdi-inflow": 79,
     "population-density": 131,
-    "latitude": 100
+    "latitude": 101
   },
   "MYS": {
     "population": 44,
@@ -3845,19 +3846,19 @@
     "arable-land-pct": 164,
     "fdi-inflow": 39,
     "population-density": 109,
-    "latitude": 175
+    "latitude": 176
   },
   "CCK": {
     "population": 242,
     "area-km2": 239,
     "population-density": 176,
-    "latitude": 203
+    "latitude": 204
   },
   "BES": {
     "population": 222,
     "area-km2": 210,
     "population-density": 116,
-    "latitude": 113
+    "latitude": 114
   },
   "UGA": {
     "population": 31,
@@ -3878,7 +3879,7 @@
     "arable-land-pct": 22,
     "fdi-inflow": 58,
     "population-density": 74,
-    "latitude": 179
+    "latitude": 180
   },
   "IRN": {
     "population": 17,
@@ -3916,7 +3917,7 @@
     "education-spending-pct": 44,
     "fdi-inflow": 144,
     "population-density": 38,
-    "latitude": 144
+    "latitude": 145
   },
   "ROU": {
     "population": 67,
@@ -3980,7 +3981,7 @@
     "arable-land-pct": 145,
     "fdi-inflow": 148,
     "population-density": 166,
-    "latitude": 215
+    "latitude": 216
   },
   "ABW": {
     "population": 197,
@@ -3998,7 +3999,7 @@
     "arable-land-pct": 93,
     "fdi-inflow": 185,
     "population-density": 20,
-    "latitude": 143
+    "latitude": 144
   },
   "NLD": {
     "population": 72,
@@ -4046,13 +4047,13 @@
     "arable-land-pct": 155,
     "fdi-inflow": 52,
     "population-density": 194,
-    "latitude": 195
+    "latitude": 196
   },
   "REU": {
     "population": 163,
     "area-km2": 179,
     "population-density": 37,
-    "latitude": 220
+    "latitude": 221
   },
   "BWA": {
     "population": 144,
@@ -4072,7 +4073,7 @@
     "arable-land-pct": 197,
     "fdi-inflow": 103,
     "population-density": 229,
-    "latitude": 225
+    "latitude": 226
   },
   "AFG": {
     "population": 36,
@@ -4159,7 +4160,7 @@
     "arable-land-pct": 112,
     "fdi-inflow": 154,
     "population-density": 125,
-    "latitude": 126
+    "latitude": 127
   },
   "POL": {
     "population": 42,
@@ -4204,7 +4205,7 @@
     "arable-land-pct": 27,
     "fdi-inflow": 124,
     "population-density": 99,
-    "latitude": 153
+    "latitude": 154
   },
   "MDA": {
     "population": 145,
@@ -4256,7 +4257,7 @@
     "population": 230,
     "area-km2": 237,
     "population-density": 27,
-    "latitude": 111
+    "latitude": 112
   },
   "IDN": {
     "population": 4,
@@ -4279,7 +4280,7 @@
     "arable-land-pct": 106,
     "fdi-inflow": 19,
     "population-density": 85,
-    "latitude": 182
+    "latitude": 183
   },
   "NIC": {
     "population": 109,
@@ -4300,7 +4301,7 @@
     "arable-land-pct": 84,
     "fdi-inflow": 90,
     "population-density": 164,
-    "latitude": 141
+    "latitude": 142
   },
   "ARM": {
     "population": 137,
@@ -4366,7 +4367,7 @@
     "arable-land-pct": 73,
     "fdi-inflow": 57,
     "population-density": 103,
-    "latitude": 154
+    "latitude": 155
   },
   "CRI": {
     "population": 125,
@@ -4389,7 +4390,7 @@
     "arable-land-pct": 152,
     "fdi-inflow": 49,
     "population-density": 114,
-    "latitude": 151
+    "latitude": 152
   },
   "JOR": {
     "population": 84,
@@ -4457,7 +4458,7 @@
     "arable-land-pct": 147,
     "fdi-inflow": 122,
     "population-density": 150,
-    "latitude": 187
+    "latitude": 188
   },
   "PRK": {
     "population": 55,
@@ -4509,7 +4510,7 @@
     "arable-land-pct": 149,
     "fdi-inflow": 177,
     "population-density": 208,
-    "latitude": 160
+    "latitude": 161
   },
   "MWI": {
     "population": 62,
@@ -4529,7 +4530,7 @@
     "arable-land-pct": 11,
     "fdi-inflow": 101,
     "population-density": 77,
-    "latitude": 205
+    "latitude": 206
   },
   "BFA": {
     "population": 60,
@@ -4550,7 +4551,7 @@
     "arable-land-pct": 32,
     "fdi-inflow": 146,
     "population-density": 128,
-    "latitude": 146
+    "latitude": 147
   },
   "COD": {
     "population": 15,
@@ -4569,7 +4570,7 @@
     "arable-land-pct": 124,
     "fdi-inflow": 63,
     "population-density": 172,
-    "latitude": 190
+    "latitude": 191
   },
   "VEN": {
     "population": 53,
@@ -4587,7 +4588,7 @@
     "arable-land-pct": 156,
     "fdi-inflow": 166,
     "population-density": 184,
-    "latitude": 164
+    "latitude": 165
   },
   "BRN": {
     "population": 176,
@@ -4607,7 +4608,7 @@
     "arable-land-pct": 189,
     "fdi-inflow": 183,
     "population-density": 134,
-    "latitude": 171
+    "latitude": 172
   },
   "PRY": {
     "population": 108,
@@ -4629,7 +4630,7 @@
     "arable-land-pct": 89,
     "fdi-inflow": 91,
     "population-density": 211,
-    "latitude": 226
+    "latitude": 227
   },
   "BGR": {
     "population": 111,

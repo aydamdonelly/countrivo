@@ -2,7 +2,7 @@ import { getCategoryBySlug } from "@/lib/data/categories";
 import Link from 'next/link';
 import { getAllCountries, getCountriesByContinent, getCountryByIso3 } from "@/lib/data/countries";
 import { getStatValue } from "@/lib/data/ranks";
-import { sovereignIso3 } from "@/lib/data/loader";
+import { removedStates, sovereignIso3 } from "@/lib/data/loader";
 import { DiscoveryList } from "./discovery-list";
 import { NameThemAll } from "./name-them-all";
 import { formatStat } from "@/lib/utils";
@@ -43,7 +43,13 @@ const CONTINENT_PLAY_ROWS: readonly PlayRow[] = [
   { slug: "higher-or-lower", title: "Higher or Lower", meta: "call which country ranks higher" },
 ];
 
-const UN_OBSERVERS: Record<string, string> = { VAT: "the Holy See (Vatican City)", PSE: "Palestine" };
+/** Sovereign states here that are not UN members: the two observers and Taiwan. */
+const NON_MEMBERS: Record<string, string> = { VAT: "the Holy See (Vatican City)", PSE: "Palestine", TWN: "Taiwan" };
+
+/** `a`, `a and b`, `a, b and c`. */
+function joinNames(names: readonly string[]): string {
+  return names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
 
 /**
  * The direct answer to "how many (sovereign) countries are in X", computed from the same
@@ -51,17 +57,18 @@ const UN_OBSERVERS: Record<string, string> = { VAT: "the Holy See (Vatican City)
  * plus the Holy See (Vatican City).`
  */
 function sovereignAnswer(iso3s: readonly string[], place: string): string {
-  const observers = iso3s.filter((iso3) => UN_OBSERVERS[iso3]).map((iso3) => UN_OBSERVERS[iso3]);
-  const members = iso3s.length - observers.length;
-  const split = observers.length ? `: ${members} UN member states plus ${observers.join(" and ")}` : `, all of them UN member states`;
+  const others = iso3s.filter((iso3) => NON_MEMBERS[iso3]).map((iso3) => NON_MEMBERS[iso3]);
+  const members = iso3s.length - others.length;
+  const split = others.length ? `: ${members} UN member states plus ${joinNames(others)}` : `, all of them UN member states`;
   return `There are ${iso3s.length} sovereign countries in ${place}${split}.`;
 }
 
-/** What "sovereign" means here, in the words /sources#countries uses: `193 UN member states plus the Holy See and Palestine`. */
+/** What "sovereign" means here, in the words /sources#countries uses: `192 of the 193 UN member states plus the Holy See, Palestine and Taiwan`. */
 function sovereignDefinition(): string {
-  const observers = Object.keys(UN_OBSERVERS).filter((iso3) => sovereignIso3.includes(iso3));
-  const members = sovereignIso3.length - observers.length;
-  return `Countrivo counts ${sovereignIso3.length} sovereign countries worldwide: the ${members} UN member states plus the Holy See and Palestine.`;
+  const others = Object.keys(NON_MEMBERS).filter((iso3) => sovereignIso3.includes(iso3));
+  const members = sovereignIso3.length - others.length;
+  const un = removedStates.length ? `${members} of the ${members + removedStates.length} UN member states` : `the ${members} UN member states`;
+  return `Countrivo counts ${sovereignIso3.length} sovereign countries worldwide: ${un} plus ${joinNames(others.map((iso3) => NON_MEMBERS[iso3].replace(" (Vatican City)", "")))}.`;
 }
 
 /** How a continent's territories are treated: `The 4 territories and other places in Africa are not counted and are listed separately.` */

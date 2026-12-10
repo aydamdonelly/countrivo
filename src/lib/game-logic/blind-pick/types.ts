@@ -3,8 +3,8 @@ import type { Category } from "@/types/category";
 
 /**
  * One Blind Pick board: eight countries in arrival order and eight stat slots in
- * display order. Every rank is a rank among sovereign states only, so "#12 of 193" means
- * twelfth of the 193 sovereign states that have the number.
+ * display order. Every rank is a rank among sovereign states only, so "#12 of 194" means
+ * twelfth of the 194 sovereign states that have the number.
  */
 export interface BlindPickConfig {
   /** Version 2 boards retain the historical six-country rules. */
