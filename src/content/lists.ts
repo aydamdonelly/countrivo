@@ -208,7 +208,7 @@ const LIST_CONTENT: readonly ListContent[] = [
       },
       {
         "q": "Which countries count in this quiz?",
-        "a": "Only the sovereign countries shown in this list. The country set consists of the UN members except Israel, plus the Holy See, Palestine and Taiwan; regional groupings follow the country dataset."
+        "a": "Only the sovereign countries shown in this list. Regional groupings follow the country dataset."
       }
     ],
     "source": {

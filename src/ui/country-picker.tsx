@@ -24,7 +24,7 @@ export function deviceCountry(): FlagPlace | null {
       try {
         const region = new Intl.Locale(tag).maximize().region;
         const place = flagPlaceByIso2(region);
-        if (place) return place;
+        if (place && !place.locked) return place;
       } catch { /* an unusual tag; try the next one */ }
     }
   } catch { /* no Intl.Locale on this browser */ }
@@ -93,7 +93,8 @@ function PickerBody({ titleId, onClose, value, onChange, lastUsed }: Omit<Countr
   const results = useMemo(() => searching ? rankCountryMatches(query, pool, { inside: "always" }) : [], [query, pool, searching]);
 
   const suggested: Row[] = [];
-  const last = flagPlaceByIso3(lastUsed);
+  const lastPlace = flagPlaceByIso3(lastUsed);
+  const last = lastPlace?.locked ? undefined : lastPlace;
   if (last) suggested.push({ place: last, note: "Last used" });
   if (device && device.iso3 !== last?.iso3) suggested.push({ place: device, note: "From your device" });
 
@@ -114,7 +115,7 @@ function PickerBody({ titleId, onClose, value, onChange, lastUsed }: Omit<Countr
   }
 
   function rows(): HTMLButtonElement[] {
-    return Array.from(list.current?.querySelectorAll<HTMLButtonElement>("button.fp-row") ?? []);
+    return Array.from(list.current?.querySelectorAll<HTMLButtonElement>("button.fp-row:not(:disabled)") ?? []);
   }
 
   function onInputKey(event: KeyboardEvent<HTMLInputElement>) {
@@ -122,7 +123,8 @@ function PickerBody({ titleId, onClose, value, onChange, lastUsed }: Omit<Countr
     if (event.key === "ArrowDown") { event.preventDefault(); rows()[0]?.focus(); }
     else if (event.key === "Enter") {
       event.preventDefault();
-      if (searching && results[0]) pick(results[0].iso3);
+      const first = searching ? results.find((place) => !place.locked) : undefined;
+      if (first) pick(first.iso3);
     }
   }
 
@@ -154,7 +156,7 @@ function PickerBody({ titleId, onClose, value, onChange, lastUsed }: Omit<Countr
     const localName = query ? local(place.iso2) : null;
     const hint = note ?? (localName && localName !== place.name ? localName : null);
     return <li key={`${note ?? "row"}-${place.iso3}`}>
-      <button type="button" className="fp-row" aria-pressed={selected} onClick={() => pick(place.iso3)}>
+      <button type="button" className="fp-row" aria-pressed={selected} disabled={place.locked} onClick={() => pick(place.iso3)}>
         <Flag iso2={place.iso2} size="s" alt="" />
         <span className="fp-name">{query ? <Highlight text={place.name} query={query} /> : place.name}</span>
         {hint ? <span className="fp-note">{hint}</span> : null}

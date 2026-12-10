@@ -13,7 +13,7 @@ import { MAX_SCORE } from "./tables";
 
 const CENTROIDS: Record<string, number[]> = centroids;
 
-/** The UN member states except Israel, plus the Holy See, Palestine and Taiwan. */
+/** The sovereign states of the game pool. */
 export const SOVEREIGN: readonly string[] = sovereignIso3;
 
 const RAD = Math.PI / 180;

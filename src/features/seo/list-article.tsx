@@ -2,7 +2,7 @@ import { getCategoryBySlug } from "@/lib/data/categories";
 import Link from 'next/link';
 import { getAllCountries, getCountriesByContinent, getCountryByIso3 } from "@/lib/data/countries";
 import { getStatValue } from "@/lib/data/ranks";
-import { removedStates, sovereignIso3 } from "@/lib/data/loader";
+import { listedIso3 } from "@/lib/data/loader";
 import { DiscoveryList } from "./discovery-list";
 import { NameThemAll } from "./name-them-all";
 import { formatStat } from "@/lib/utils";
@@ -43,32 +43,17 @@ const CONTINENT_PLAY_ROWS: readonly PlayRow[] = [
   { slug: "higher-or-lower", title: "Higher or Lower", meta: "call which country ranks higher" },
 ];
 
-/** Sovereign states here that are not UN members: the two observers and Taiwan. */
-const NON_MEMBERS: Record<string, string> = { VAT: "the Holy See (Vatican City)", PSE: "Palestine", TWN: "Taiwan" };
-
-/** `a`, `a and b`, `a, b and c`. */
-function joinNames(names: readonly string[]): string {
-  return names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-}
-
 /**
  * The direct answer to "how many (sovereign) countries are in X", computed from the same
- * rows the table prints: `There are 45 sovereign countries in Europe: 44 UN member states
- * plus the Holy See (Vatican City).`
+ * rows the table prints: `There are 45 sovereign countries in Europe.`
  */
 function sovereignAnswer(iso3s: readonly string[], place: string): string {
-  const others = iso3s.filter((iso3) => NON_MEMBERS[iso3]).map((iso3) => NON_MEMBERS[iso3]);
-  const members = iso3s.length - others.length;
-  const split = others.length ? `: ${members} UN member states plus ${joinNames(others)}` : `, all of them UN member states`;
-  return `There are ${iso3s.length} sovereign countries in ${place}${split}.`;
+  return `There are ${iso3s.length} sovereign countries in ${place}.`;
 }
 
-/** What "sovereign" means here, in the words /sources#countries uses: `192 of the 193 UN member states plus the Holy See, Palestine and Taiwan`. */
+/** The world count, in the words /sources#countries uses. */
 function sovereignDefinition(): string {
-  const others = Object.keys(NON_MEMBERS).filter((iso3) => sovereignIso3.includes(iso3));
-  const members = sovereignIso3.length - others.length;
-  const un = removedStates.length ? `${members} of the ${members + removedStates.length} UN member states` : `the ${members} UN member states`;
-  return `Countrivo counts ${sovereignIso3.length} sovereign countries worldwide: ${un} plus ${joinNames(others.map((iso3) => NON_MEMBERS[iso3].replace(" (Vatican City)", "")))}.`;
+  return `Countrivo counts ${listedIso3.length} sovereign countries worldwide.`;
 }
 
 /** How a continent's territories are treated: `The 4 territories and other places in Africa are not counted and are listed separately.` */
@@ -102,7 +87,7 @@ function buildStatList(list: ListContent, categorySlug: string): Built | null {
   const category = getCategoryBySlug(categorySlug);
   if (!category) return null;
 
-  const sovereign = new Set(sovereignIso3);
+  const sovereign = new Set(listedIso3);
   const covered = getAllCountries().filter(c=>sovereign.has(c.iso3)).flatMap(c=>{const value=getStatValue(c.iso3,categorySlug);return value!==null&&Number.isFinite(value)?[{iso3:c.iso3,value}]:[];}).sort((a,b)=>b.value-a.value);
   const ranked = covered.slice(0,STAT_ROWS).map((c,i)=>({iso3:c.iso3,rank:i+1}));
   const rows: RankRow[] = ranked
@@ -162,7 +147,7 @@ function statTile(raw: number, unit: string, label: string, href?: string): Fact
 function buildContinentList(list: ListContent, continent: string): Built {
   const population = getCategoryBySlug("population");
   const area = getCategoryBySlug("area-km2");
-  const sovereign = new Set(sovereignIso3);
+  const sovereign = new Set(listedIso3);
   const countries = getCountriesByContinent(continent).filter(c=>sovereign.has(c.iso3))
     .map((c) => ({ country: c, pop: getStatValue(c.iso3, "population") ?? 0, area: getStatValue(c.iso3, "area-km2") }))
     .sort((a, b) => b.pop - a.pop);
@@ -247,12 +232,12 @@ export function ListArticle({ list }: { list: ListContent }) {
   if (!built) return null;
 
   const sourceCategory = list.source.kind === "stat" ? getCategoryBySlug(list.source.category) : null;
-  const territoryRows: RankRow[] = list.source.kind === "continent" ? getCountriesByContinent(list.source.continent).filter(c=>!sovereignIso3.includes(c.iso3)).map((c,i)=>({rank:i+1,iso2:c.iso2,name:c.displayName,href:`/countries/${c.slug}`,capital:c.capital,value:"",unit:"Other place"})) : [];
+  const territoryRows: RankRow[] = list.source.kind === "continent" ? getCountriesByContinent(list.source.continent).filter(c=>!listedIso3.includes(c.iso3)).map((c,i)=>({rank:i+1,iso2:c.iso2,name:c.displayName,href:`/countries/${c.slug}`,capital:c.capital,value:"",unit:"Other place"})) : [];
   const continent = list.source.kind === "continent" ? list.source.continent : null;
   const place = continent === "Americas" ? "the Americas" : continent;
   // The citable short answer for a continent: count, what "sovereign" means, how territories are treated.
   const answer = continent && place
-    ? `${sovereignAnswer(getCountriesByContinent(continent).filter(c=>sovereignIso3.includes(c.iso3)).map(c=>c.iso3), place)} ${sovereignDefinition()}${territoriesClause(territoryRows.length, place)}`
+    ? `${sovereignAnswer(getCountriesByContinent(continent).filter(c=>listedIso3.includes(c.iso3)).map(c=>c.iso3), place)} ${sovereignDefinition()}${territoriesClause(territoryRows.length, place)}`
     : null;
   const intro = continent ? ["The list below sorts them by population. Territories and other places do not count in the practice quiz. Population and area values use the source years shown with their datasets."] : list.intro.map((p) => p.replace("{n}", String(built.rows.length)));
   const playRows = continent ? CONTINENT_PLAY_ROWS : STAT_PLAY_ROWS;

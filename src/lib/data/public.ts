@@ -3,6 +3,7 @@ import categoriesData from '@/data/categories.json';
 import capitalsAcceptedData from '@/data/capitals-accepted.json';
 import centroidsData from '@/data/centroids.json';
 import sovereignData from '@/data/sovereign.json';
+import flagPlacesData from '@/data/flag-places.json';
 import type { Country } from '@/types/country';
 import type { Category } from '@/types/category';
 
@@ -21,10 +22,14 @@ export const capitalsAccepted: Readonly<Record<string, readonly string[]>> = cap
 export const centroids: Record<string, number[]> = centroidsData;
 export const sovereignIso3: readonly string[] = sovereignData;
 /**
- * UN member states the owner left out of every game (Israel, from 11 December 2026). They are
- * not in sovereignIso3 and cannot be guessed, but keep their country page and its data.
+ * States kept out of every game (from 11 December 2026). Their flag shows, locked, in the
+ * leaderboard picker (`locked` in flag-places.json, set by scripts/build-flag-places.mjs);
+ * they are not in sovereignIso3 and cannot be guessed. Their country page, rankings and
+ * lists stay as for any other country, and no copy names them.
  */
-export const removedStates: readonly string[] = ["ISR"];
+export const removedStates: readonly string[] = flagPlacesData.flatMap((place) => "locked" in place && place.locked === true ? [place.iso3] : []);
+/** The countries the country pages, rankings and lists count: the game pool plus the removed states. */
+export const listedIso3: readonly string[] = [...sovereignData, ...removedStates];
 /** Places with a centroid that a game may name as a guess: every one except the removed states. */
 export function inGameGuesses(iso3: string): boolean {
   return centroids[iso3] != null && !removedStates.includes(iso3);

@@ -4,7 +4,7 @@ import { isGuessStat } from "@/lib/game-logic/stat-guesser/engine";
 import { isHoLStat } from "@/lib/game-logic/higher-or-lower/stats";
 import { Button } from "@/ui/button";
 import { Clay } from "@/ui/clay";
-import { sovereignIso3 } from "@/lib/data/loader";
+import { listedIso3 } from "@/lib/data/loader";
 import { getAllCategories } from "@/lib/data/categories";
 import { getCountryByIso3 } from "@/lib/data/countries";
 import { getStatValue } from "@/lib/data/ranks";
@@ -110,7 +110,7 @@ export function CategoryPage({ category }: { category: Category }) {
           <section data-o="5" className="src-block">
             <SectionHead title="Source" variant="strip" />
             <p className="t-body src-line">
-              {category.source} · {category.sourceYear} · {rows.length}/{sovereignIso3.length} countries
+              {category.source} · {category.sourceYear} · {rows.length}/{listedIso3.length} countries
             </p>
           </section>
 

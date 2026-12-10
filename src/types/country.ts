@@ -19,4 +19,6 @@ export interface FlagPlace {
   iso3: string;
   iso2: string;
   name: string;
+  /** Shown in the picker but cannot be chosen. */
+  locked?: boolean;
 }

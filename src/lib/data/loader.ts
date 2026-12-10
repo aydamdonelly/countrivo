@@ -1,7 +1,7 @@
 import portraitCreditsData from "@/data/figure-credits.json";
 import bordersData from "@/data/borders.json";
 import geographyData from "@/data/geography.json";
-export { countries, categories, capitalsAccepted, centroids, sovereignIso3, removedStates, inGameGuesses } from './public';
+export { countries, categories, capitalsAccepted, centroids, sovereignIso3, removedStates, listedIso3, inGameGuesses } from './public';
 
 // gameRegistry now lives in the lightweight "@/lib/data/registry" module so
 // client components can access it without dragging in countries/categories JSON.

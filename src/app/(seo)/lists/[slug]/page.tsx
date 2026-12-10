@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getCountriesByContinent } from "@/lib/data/countries";
-import { sovereignIso3 } from "@/lib/data/loader";
+import { listedIso3 } from "@/lib/data/loader";
 import { getList, LISTS } from "@/content/lists";
 import { ListArticle } from "@/features/seo/list-article";
 import { SITE_URL } from "@/features/seo/breadcrumbs";
@@ -24,7 +24,7 @@ export async function generateMetadata({
   // sovereign count the page's short answer shows, so the two can never disagree.
   const source = list.source;
   const sovereignCount = source.kind === "continent"
-    ? getCountriesByContinent(source.continent).filter((c) => sovereignIso3.includes(c.iso3)).length
+    ? getCountriesByContinent(source.continent).filter((c) => listedIso3.includes(c.iso3)).length
     : null;
   const fill = (text: string) => (sovereignCount === null ? text : text.replace("{n}", String(sovereignCount)));
   const title = fill(list.metaTitle);

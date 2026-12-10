@@ -56,7 +56,7 @@ export const GAME_COPY: Record<string, GameCopy> = {
       "The first flags are widely known; after that any sovereign state can appear, and its wrong names come from its lookalike family or its neighbours. A wrong answer costs two seconds, so a quick guess is not free. When the clock runs out, the result lists every flag you saw with its country, so you learn the ones you missed.",
     ],
     faq: [
-      { q: "Which flags are in the flag quiz?", a: "The flags of the world's sovereign states: the UN members except Israel, plus the Holy See, Palestine and Taiwan. The first six flags of a run are widely known. After that any sovereign state can appear, with lookalike flags among the wrong names." },
+      { q: "Which flags are in the flag quiz?", a: "The flags of the world's sovereign states. The first six flags of a run are widely known. After that any sovereign state can appear, with lookalike flags among the wrong names." },
       { q: "How is the flag quiz scored?", a: "One point for every flag you name in twenty seconds. A wrong answer scores nothing and takes two seconds off the clock. Par is 8. Equal scores share a rank on the daily board." },
       { q: "When does the clock start?", a: "When you press Start. The clock runs on the server, so a slow phone or a reload does not stop it. Each answer counts when it reaches the server, with a short allowance for an answer already on its way when the time runs out." },
       { q: "How is Flag Quiz different from Speed Flags?", a: "Flag Quiz is the daily one: twenty seconds, four names per flag and the same flags for everyone that day. Speed Flags gives you thirty seconds and two names per flag, a wrong answer costs three seconds, and there is no daily board, so you can run it again straight away." },
@@ -107,7 +107,7 @@ export const GAME_COPY: Record<string, GameCopy> = {
       "A round is ten countries. Play the whole world, or keep to Africa, the Americas, Asia, Europe or Oceania. Capital names come from the same country dataset as the country pages.",
     ],
     faq: [
-      { q: "Which countries are in Capital Quiz?", a: "Sovereign states only: the United Nations members except Israel, plus the Holy See, Palestine and Taiwan. Palestine is left out because the status of its capital is disputed. Countries whose name gives the capital away, such as Monaco, Mexico or Tunisia, are not asked about either, which leaves 180 countries. Their capitals can still appear as wrong options." },
+      { q: "Which countries are in Capital Quiz?", a: "Sovereign states only, no territories. Countries whose capital is disputed are left out, and so are countries whose name gives the capital away, such as Monaco, Mexico or Tunisia. That leaves 180 countries. Their capitals can still appear as wrong options." },
       { q: "What about countries with more than one capital?", a: "South Africa and Bolivia split the capital role between cities. Only one of their capitals is offered among the four cities, so there is always exactly one right answer, and the answer line explains the split." },
       { q: "Can I quiz one continent?", a: "Yes. Before the first pick, choose Africa, the Americas, Asia, Europe or Oceania. Each continent deals ten of its own countries." },
     ],

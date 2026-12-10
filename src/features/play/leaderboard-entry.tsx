@@ -84,7 +84,7 @@ function Entry({ run, publishedName, onPublished, onBoard = false }: Leaderboard
   useEffect(() => {
     if (!daily) return;
     const remembered = rememberedLeaderboardFlag();
-    if (remembered && remembered !== "private") {
+    if (remembered && remembered !== "private" && !flagPlaceByIso3(remembered)?.locked) {
       setLastFlag(remembered);
       if (guest && !run.placeCountry && !placeTouched.current) setPlace(previous => previous || remembered);
     }
@@ -95,7 +95,8 @@ function Entry({ run, publishedName, onPublished, onBoard = false }: Leaderboard
   const busy = pending !== null;
   const preview = currentRun.moderationHidden ? undefined : currentRun.rankPreview;
   const invalidName = !!error && /letters|different name/.test(error);
-  const chosen = flagPlaceByIso3(place);
+  const placeFound = flagPlaceByIso3(place);
+  const chosen = placeFound?.locked ? undefined : placeFound;
 
   function editName() {
     setName(published?.startsWith("guest-") ? "" : published ?? name); setPlace(currentRun.placeCountry ?? ""); setError(null); setNotice(""); setConfirmation(0); setRemoving(false); setEditing(true); setRenaming(true);
@@ -161,7 +162,7 @@ function Entry({ run, publishedName, onPublished, onBoard = false }: Leaderboard
         if (busy) return;
         setPending("publish"); setError(null); setNotice("");
         try {
-          const result = await publishAnonymousRun(run.id, name, place);
+          const result = await publishAnonymousRun(run.id, name, chosen?.iso3 ?? "");
           if (result.success && result.run) {
             const savedName = result.publishedName ?? name.normalize("NFKC").trim().replace(/\s+/g, " ");
             if (!savedName.startsWith("guest-")) rememberLeaderboardName(savedName);

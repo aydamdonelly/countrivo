@@ -1,10 +1,10 @@
-import { sovereignIso3 } from '@/lib/data/loader';
+import { listedIso3 } from '@/lib/data/loader';
 import { getCountryByIso3 } from '@/lib/data/countries';
 import { getStatValue, getTopCountries } from '@/lib/data/ranks';
 
 /** Shared by the visible table, search snippet and structured data. */
 export function sovereignRanking(categorySlug: string) {
-  const sovereign = new Set(sovereignIso3);
+  const sovereign = new Set(listedIso3);
   return getTopCountries(categorySlug, 300)
     .filter(({ iso3 }) => {
       const value = getStatValue(iso3, categorySlug);

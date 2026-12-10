@@ -1,5 +1,5 @@
 import { getAllCountries } from '@/lib/data/countries';
-import { sovereignIso3 } from '@/lib/data/loader';
+import { listedIso3 } from '@/lib/data/loader';
 import { getStatValue } from '@/lib/data/ranks';
 import { formatStat } from '@/lib/utils';
 import { Clay } from '@/ui/clay';
@@ -13,10 +13,10 @@ import './seo.css';
 const CONTINENTS=['Africa','Americas','Asia','Europe','Oceania'];
 export function CountriesHub(){
   const countries=[...getAllCountries()].sort((a,b)=>a.displayName.localeCompare(b.displayName));
-  const other=countries.filter((country)=>!sovereignIso3.includes(country.iso3));
-  const groups=[...CONTINENTS.map((continent)=>({title:continent,id:continent.toLowerCase(),countries:countries.filter((country)=>country.continent===continent&&sovereignIso3.includes(country.iso3))})),{title:'Territories and other places',id:'other-places',countries:other}];
+  const other=countries.filter((country)=>!listedIso3.includes(country.iso3));
+  const groups=[...CONTINENTS.map((continent)=>({title:continent,id:continent.toLowerCase(),countries:countries.filter((country)=>country.continent===continent&&listedIso3.includes(country.iso3))})),{title:'Territories and other places',id:'other-places',countries:other}];
   return <>
-    <div className="world-index-hero"><div><h1 className="t-h1">Countries</h1><p className="t-meta text-mute">{sovereignIso3.length} countries · {other.length} other places</p></div><Clay object="cl-24" state="americas" alternate="afreu" /></div>
+    <div className="world-index-hero"><div><h1 className="t-h1">Countries</h1><p className="t-meta text-mute">{listedIso3.length} countries · {other.length} other places</p></div><Clay object="cl-24" state="americas" alternate="afreu" /></div>
     <CountriesSearch total={countries.length} />
     <WorldMap />
     <nav className="table-subnav mb-6" aria-label="Jump to a region">{groups.map((group)=><a key={group.id} href={`#${group.id}`}>{group.title}</a>)}</nav>

@@ -1,4 +1,4 @@
-import { removedStates, sovereignIso3 } from './loader';
+import { listedIso3 } from './loader';
 import { getAllCategories } from './categories';
 import { getAllCountries } from './countries';
 import { getStatValue } from './ranks';
@@ -6,7 +6,7 @@ import type { Category } from '@/types/category';
 
 /**
  * A place's world position on one statistic, always counted among the sovereign states
- * with data (the 195-state set the lists and ranking pages use too). This is the single
+ * with data (the listed states, the set the lists and ranking pages use too). This is the single
  * rank source for a country page: the meta description, the spotlight, the rankings and
  * the answer capsules all read it, so no two of them can disagree.
  *
@@ -19,22 +19,22 @@ import type { Category } from '@/types/category';
 export interface WorldStanding {category: Category; rank:number; count:number; value:number; sovereign:boolean;}
 
 export function isSovereign(iso3: string): boolean {
-  return sovereignIso3.includes(iso3);
+  return listedIso3.includes(iso3);
 }
 
-/** Places outside the 195-state set that copy never calls territories: disputed ones and removed UN members. */
-const NOT_TERRITORIES = new Set(['UNK', 'ESH', ...removedStates]);
+/** Places outside the listed states whose status is disputed; copy never calls them territories. */
+const DISPUTED = new Set(['UNK', 'ESH']);
 
 /**
  * How a non-sovereign page describes itself, after the name: `is a territory, not a
- * sovereign state`. Kosovo, Western Sahara and the removed UN members get a neutral wording instead.
+ * sovereign state`. Kosovo and Western Sahara get a neutral wording instead.
  */
 export function notSovereignPhrase(iso3: string): string {
-  return NOT_TERRITORIES.has(iso3) ? `is not one of the ${sovereignIso3.length} countries ranked here` : 'is a territory, not a sovereign state';
+  return DISPUTED.has(iso3) ? `is not one of the ${listedIso3.length} sovereign states ranked here` : 'is a territory, not a sovereign state';
 }
 
 export function worldStandings(iso3:string): WorldStanding[] {
-  const sovereign = new Set(sovereignIso3);
+  const sovereign = new Set(listedIso3);
   const own = sovereign.has(iso3);
   return getAllCategories().flatMap((category)=>{
     const value=getStatValue(iso3,category.slug);
