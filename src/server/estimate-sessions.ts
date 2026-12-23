@@ -23,6 +23,17 @@ import { sizeUpView, type SizeUpView } from "@/lib/game-logic/size-up/view";
 import { dailyBoardSeed } from "./anonymous-identity";
 import { frozenBoardState } from "./board-snapshots";
 
+/**
+ * True for a practice ticket of either game that was sealed for other content than this build deals. The session
+ * layer answers such a ticket with a fresh board, dealt for the day it is asked for. A caller that would ask for
+ * the day in the ticket (the play page, when it resumes a run of the form without JavaScript) asks for today
+ * instead, so the fresh board leaves out today's daily countries and not those of the ticket's day.
+ */
+export function outdatedEstimatePractice(ticket: { slug: string; mode: Mode; archived?: boolean; contentVersion?: number }): boolean {
+  const version = ticket.slug === "flag-mixer" ? flagMixer.contentVersion : ticket.slug === "size-up" ? sizeUp.contentVersion : undefined;
+  return ticket.mode === "practice" && !ticket.archived && version !== undefined && ticket.contentVersion !== version;
+}
+
 // --- Flag Mixer ------------------------------------------------------------------------
 
 function roundCodes(value: unknown): string[] | null {

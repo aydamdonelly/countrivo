@@ -70,7 +70,10 @@ export const openChallenge = cache(async (token: string): Promise<ChallengeBoard
 /** Only attach a challenge to the exact board the server has already selected. */
 export async function readPlayChallenge(token: string | undefined, board: { slug: string; dateKey: string; edition: string; mode: 'daily' | 'practice'; archived: boolean }): Promise<ChallengeTarget | undefined> {
   if (!token || (board.mode !== 'daily' && !board.archived)) return undefined;
-  const match = await openChallenge(token);
+  // The card of a challenge is an addition to the board: when its closed day cannot be read, the board opens without it.
+  let match: ChallengeBoard | null;
+  try { match = await openChallenge(token); }
+  catch { return undefined; }
   const challenge = match?.challenge;
   return match?.available && challenge && challengeMatchesBoard(challenge, board) ? challenge : undefined;
 }

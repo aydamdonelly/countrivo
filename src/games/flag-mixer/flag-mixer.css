@@ -8,9 +8,12 @@
 
   /* the question: the one word that defines the task is bold */
   .fm-head { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .fm-task { display: flex; align-items: center; justify-content: center; gap: 8px; max-width: 100%; }
   .fm-lead { color: var(--color-ink); }
   .fm-lead b { font-weight: 700; }
-  .fm-double { color: var(--color-ember); font-weight: 600; }
+  /* "x2": the mark of the round that counts double, as the other dailies draw it (quick-remote.css). The margins take
+     back what it is taller than the line of the task, so the last flag is not a pixel higher than the four before it. */
+  .fm-multiplier { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 36px; min-height: 26px; margin: -1px 0; padding: 2px 8px; border-radius: var(--radius-chip); background: var(--color-card); color: var(--color-ink); font-weight: 600; }
   .fm-country { max-width: 100%; overflow-wrap: anywhere; }
 
   /* the flag: inline SVG, the mixed colour is currentColor */
@@ -25,10 +28,12 @@
   .fm-stage { position: relative; flex: 1 1 0; min-height: 150px; }
   .fm-stage .fm-art { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 
-  /* three slider rows, each one pointer surface of 52 px: a caption line over the track */
+  /* Three slider rows of 52 px: a caption line over the track. A press counts in the lower 44 px of a row and not on
+     the words of the caption (board.tsx). The page scrolls under a finger that goes up or down a row: only a sideways
+     drag is the slider's. */
   .fm-controls { display: flex; flex-direction: column; gap: 4px; }
   .fm-yours { min-height: 18px; text-align: center; color: var(--color-mute); }
-  .fm-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 16px 36px; min-height: 52px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .fm-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 16px 36px; min-height: 52px; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
   .fm-cap { display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px; line-height: 16px; pointer-events: none; }
   .fm-cap span:last-child { color: var(--color-mute); }
   .fm-slider { position: relative; height: 36px; }
@@ -38,6 +43,8 @@
   .fm-range { position: absolute; top: 0; left: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
   .fm-thumb { position: absolute; top: 4px; width: 28px; height: 28px; border: 2px solid var(--color-ink); border-radius: 50%; background: var(--color-paper); pointer-events: none; }
   .fm-range:focus-visible + .fm-thumb { box-shadow: 0 0 0 2px var(--color-paper), 0 0 0 4px var(--color-focus); }
+  /* after a press on the waiting button the hue thumb wears the ring whatever the pointer was, until a slider moves */
+  .fm-controls[data-asked] .fm-range:focus + .fm-thumb { box-shadow: 0 0 0 2px var(--color-paper), 0 0 0 4px var(--color-focus); }
   .fm-range:disabled + .fm-thumb { border-color: var(--color-wait); }
 
   /* the reveal: both flags, the two colours touching, the word, the points, the sentence */
@@ -55,13 +62,16 @@
   .fm-of { color: var(--color-mute); }
   .fm-diff { margin: 0; color: var(--color-ink); }
 
-  /* one action in reach of the thumb */
-  .fm-act { position: sticky; bottom: 12px; z-index: 4; margin-top: auto; }
-  /* An error is never below the fold. The board fills the screen, so with the challenge card above it (a board opened
-     from a challenge link) the host's status row lies under the fold: it then holds on to the bottom edge of the screen
-     (above the home indicator), as the row of the quick games and of Size Up does, and over the action, which holds on
-     to the same edge: the retry is the action then. Where the row is on screen anyway, nothing changes. The row is the
-     host's and follows the board in the document. */
+  /* One action at the foot of the board, in reach of the thumb. It is not held to the bottom edge of the screen: the
+     board is as tall as the screen has room, so the action stands on the first screen wherever the board fits, and where
+     it does not (a low window, a page zoomed to 200 percent, a phone on its side) a held button would lie over the
+     sliders and take their presses. There it follows the sliders and the page scrolls. */
+  .fm-act { margin-top: auto; }
+  /* An error is never below the fold. Where the page is longer than the screen (a low window, or the challenge card
+     above a board on a short phone) the host's status row lies under the fold: it then holds on to the bottom edge of
+     the screen (above the home indicator), as the row of the quick games and of Size Up does: the retry is the action
+     then. Where the row is on screen anyway, nothing changes. The row is the host's and follows the board in the
+     document. */
   .fm ~ .session-notice[data-state="error"] { position: sticky; bottom: env(safe-area-inset-bottom, 0px); z-index: 5; background: var(--color-paper); }
   .fm-cta.btn { width: 100%; min-height: 56px; }
   /* before the first slider move the button is a signpost, not a dead control */
@@ -71,6 +81,10 @@
   @media (max-width: 1023px) {
     /* 202 px is the play chrome above and below a board under the shared host (bar, progress, status row, frame padding) */
     .fm { min-height: max(420px, calc(100vh - 202px)); min-height: max(420px, calc(100svh - 202px)); }
+    /* Opened from a challenge link, the card with the score to beat stands above the board (the first child of the
+       host's stack, the board a later one): its 76 px and the 12 px gap under it join the sum, or the page would be that
+       much longer than the screen and the action under the fold of it. */
+    .challenge-match ~ .fm { min-height: max(420px, calc(100vh - 290px)); min-height: max(420px, calc(100svh - 290px)); }
     /* the reveal on a phone: the free height goes above and below the outcome block, not into one gap above the button */
     .fm[data-phase="reveal"] .fm-out { margin-top: auto; margin-bottom: auto; }
     .fm[data-phase="reveal"] .fm-act { margin-top: 0; }
@@ -78,14 +92,24 @@
   }
   @media (max-width: 1023px) and (max-height: 700px) {
     /* short phones: 12 px back from the three rows and 16 from the seam. The stage's floor drops to 112, so the
-       last round ("counts double", one more line) and the one name of two lines still fit 375 by 667: the flag
-       gives the line its height instead of the page starting to scroll. */
+       one name of two lines still fits 375 by 667: the flag gives the line its height instead of the page
+       starting to scroll. */
     .fm-row { grid-template-rows: 16px 32px; min-height: 48px; }
     .fm-slider { height: 32px; }
     .fm-track { top: 10px; }
     .fm-thumb { top: 2px; }
     .fm-stage { min-height: 112px; }
     .fm-seam { height: 56px; }
+  }
+  @media (max-width: 1023px) and (max-height: 771px) {
+    /* under the challenge card the board has 88 px less, so the same short layout begins that much earlier: at 360 by
+       740 the board then fits the screen with the card above it */
+    .challenge-match ~ .fm .fm-row { grid-template-rows: 16px 32px; min-height: 48px; }
+    .challenge-match ~ .fm .fm-slider { height: 32px; }
+    .challenge-match ~ .fm .fm-track { top: 10px; }
+    .challenge-match ~ .fm .fm-thumb { top: 2px; }
+    .challenge-match ~ .fm .fm-stage { min-height: 112px; }
+    .challenge-match ~ .fm .fm-seam { height: 56px; }
   }
 
   @media (min-width: 1024px) {
@@ -95,7 +119,10 @@
     .fm[data-phase="mixing"] .fm-stage { grid-area: stage; min-height: 0; aspect-ratio: 4 / 3; }
     .fm[data-phase="mixing"] .fm-controls { grid-area: controls; align-self: end; }
     .fm[data-phase="mixing"] .fm-act { grid-area: act; align-self: start; }
-    .fm-act { position: static; margin-top: 0; }
+    .fm-act { margin-top: 0; }
+    /* the meta line is 20 px tall from this width on (type.css): the line over the sliders stays that tall when it empties,
+       so the sliders and the action do not move when the stripes go */
+    .fm-yours { min-height: 20px; }
     /* two flags of 274 by 205: the reveal with its button fits a 720p laptop window */
     .fm-pair { align-self: center; width: 100%; max-width: 560px; }
     .fm[data-phase="reveal"] .fm-act { align-self: center; width: 100%; max-width: 320px; }
@@ -111,6 +138,23 @@
   }
   @keyframes fm-arrive { 0% { opacity: 0; transform: translateY(4px); } 100% { opacity: 1; transform: none; } }
   @keyframes fm-nudge { 0% { transform: none; } 40% { transform: translateX(8px); } 100% { transform: none; } }
+
+  /* Forced colours (Windows contrast themes). The flag, the three tracks and the two colours of the reveal are what
+     this game is about: they keep the colours written for them, or there would be nothing to mix. What frames them is
+     drawn again in system colours and as lines, because shadows and backgrounds are not painted here: the edge of a
+     track, of the two colours and of the flag, the thumb, the ring of the slider that has the keyboard, the mark of the
+     doubled round and the action. */
+  @media (forced-colors: active) {
+    .fm-art, .fm-track, .fm-seam i { forced-color-adjust: none; }
+    .fm-art-edge { stroke: CanvasText; }
+    .fm-track { box-shadow: none; outline: 1px solid CanvasText; }
+    .fm-seam { border: 1px solid CanvasText; }
+    .fm-thumb { border-color: CanvasText; background: Canvas; }
+    .fm-range:disabled + .fm-thumb { border-color: GrayText; }
+    .fm-range:focus-visible + .fm-thumb, .fm-controls[data-asked] .fm-range:focus + .fm-thumb { outline: 2px solid Highlight; outline-offset: 2px; }
+    .fm-multiplier { border: 1px solid CanvasText; }
+    .fm-cta.btn, .fm-cta.btn[aria-disabled="true"] { border: 1px solid ButtonText; }
+  }
 
   /* the form without JavaScript (no-script.tsx): the same flags at a fixed size */
   .fm-ns-flag { width: 100%; max-width: 320px; height: auto; aspect-ratio: 4 / 3; }

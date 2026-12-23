@@ -12,9 +12,11 @@
  *
  * Per flag:
  *  1. The SVG is rewritten as a template: every fill and stroke becomes a slot `{cN}` into a
- *     palette, every id gets the prefix placeholder `{p}`. Only plain drawing markup passes
+ *     palette, every id gets the prefix placeholder `{p}` and a number in place of its name
+ *     (the source names its ids after the country, `xx-a`). Only plain drawing markup passes
  *     (see SOURCE_TAGS and SOURCE_ATTRIBUTES); a flag with a gradient, a style sheet, an image,
- *     text or partial opacity is left out, and so is one whose template is longer than MAX_ART.
+ *     text or partial opacity is left out, and so is one whose template is longer than MAX_ART,
+ *     and one whose drawing is not the country's flag any more (OUTDATED).
  *  2. The template is drawn and compared with the original pixel by pixel. It must redraw the
  *     flag exactly; clip paths are kept only when the flag needs them for that.
  *  3. A palette colour is a candidate when it is clearly a colour (MIN_CHROMA, MIN_LIGHTNESS,
@@ -68,6 +70,16 @@ const PROBE: Rgb = [255, 0, 255];
 /** Where the tiers are cut, as quantiles of "how far from the everyday shade". */
 const TIER_QUANTILES = [0.45, 0.75, 0.85] as const;
 const SOURCE = "flag-icons 7.5.0, flags/4x3, as shipped in public/flags";
+/**
+ * Countries whose drawing in public/flags is not the flag their state flies today. A round asks for the shade of a flag,
+ * and whoever knows the one on the buildings would lose points to the drawing, so the flag is left out until its drawing
+ * is replaced or the matter is settled.
+ */
+const OUTDATED: ReadonlySet<string> = new Set([
+  // The decree of 1949 says turquoise and gives no value; Congress and Presidency fly navy blue again since January 2026,
+  // without a change of the law. The drawing keeps the turquoise of 2022.
+  "HND",
+]);
 
 /** What a source file may contain. Wider than the template's own list (art.ts): the extras are dropped or rewritten. */
 const SOURCE_TAGS = new Set(["svg", "g", "path", "rect", "circle", "ellipse", "polygon", "polyline", "line", "defs", "clipPath", "use", "marker"]);
@@ -121,6 +133,16 @@ function toTemplate(svg: string, clips: boolean): Template {
     }
     return `{c${i}}`;
   };
+  // The source names every id after its country (`xx-a`). A template says nothing but the drawing: its ids are
+  // numbered in the order the template first names them, `{p}n0`, `{p}n1`.
+  const ids = new Map<string, string>();
+  const neutral = (id: string): string => {
+    const known = ids.get(id);
+    if (known !== undefined) return known;
+    const name = `n${ids.size}`;
+    ids.set(id, name);
+    return name;
+  };
   const open: string[] = [];
   const inClip = (): boolean => open.includes("clipPath");
   let out = "";
@@ -162,19 +184,20 @@ function toTemplate(svg: string, clips: boolean): Template {
       }
       if (key === "id") {
         if (!/^[\w.-]+$/.test(value)) throw new Error("id");
-        text += ` id="{p}${value}"`;
+        // An element that is left out takes no number.
+        if (!skip) text += ` id="{p}${neutral(value)}"`;
         continue;
       }
       if (key === "href" || key === "xlink:href") {
         if (!/^#[\w.-]+$/.test(value)) throw new Error("href");
-        text += ` href="#{p}${value.slice(1)}"`;
+        if (!skip) text += ` href="#{p}${neutral(value.slice(1))}"`;
         continue;
       }
       if (REFERENCES.has(key)) {
         if (key === "clip-path" && !clips) continue;
         const reference = /^url\(#([\w.-]+)\)$/.exec(value.trim());
         if (!reference) throw new Error(key);
-        text += ` ${key}="url(#{p}${reference[1]})"`;
+        if (!skip) text += ` ${key}="url(#{p}${neutral(reference[1])})"`;
         continue;
       }
       if (/[{}<>&]/.test(value) || /url\(/.test(value)) throw new Error(`value of ${key}`);
@@ -276,6 +299,10 @@ async function main(): Promise<void> {
     const country = byIso3.get(iso3);
     if (!country) throw new Error(`no country for ${iso3}`);
     const iso2 = country.iso2.toLowerCase();
+    if (OUTDATED.has(iso3)) {
+      note(refused, "the drawing is out of date", iso2);
+      continue;
+    }
     const svg = readFileSync(path.join(root, "public", "flags", `${iso2}.svg`), "utf8");
     const original = await raster(svg);
 

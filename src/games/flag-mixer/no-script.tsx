@@ -36,7 +36,7 @@ export function MixerNoScript({ view }: { view: MixerView }) {
   if (view.phase === "reveal" && round.guess && round.target !== null && round.points !== null) {
     return (
       <>
-        <h1 className="t-h2">The flag of {round.name}</h1>
+        <h2 className="t-h2">The flag of {round.name}</h2>
         {progress}
         <div className="fm-ns-pair">
           <figure>
@@ -56,7 +56,7 @@ export function MixerNoScript({ view }: { view: MixerView }) {
   }
   return (
     <>
-      <h1 className="t-h2">Mix the {round.family} in the flag of {round.name}</h1>
+      <h2 className="t-h2">Mix the {round.family} in the flag of {round.name}</h2>
       {progress}
       <FlagArt {...flagProps} className="fm-ns-flag" colour={cssRgb(hslToRgb(round.start))} prefix="fm-n-" label={`The flag of ${round.name} with a stand-in colour in place of the ${round.family}`} />
       <label>Your colour for the {round.family} part <input type="color" name="mix" defaultValue={cssHex(hslToRgb(round.start))} /></label>

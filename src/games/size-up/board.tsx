@@ -1,23 +1,46 @@
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type RefObject } from "react";
-import { SLIDER_STEPS, START_STEP, areaForStep, formatArea, guessLine, guessRelation, heldName, type SizeUpPhase } from "@/lib/game-logic/size-up/rules";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import { SLIDER_STEPS, START_STEP, STEPS_PER_DOUBLING, areaForStep, clampStep, formatArea, formatGuess, guessLine, guessRelation, heldName, type SizeUpPhase } from "@/lib/game-logic/size-up/rules";
 import type { SizeUpRoundView, SizeUpView } from "@/lib/game-logic/size-up/view";
 import type { EstimateBoardProps } from "@/features/play/estimate-remote-host";
 import { isGameHelpOpen } from "@/features/play/keys";
-import { roundWord } from "@/games/estimate-views";
+import { useSlide, type Track } from "@/games/estimate-slide";
 import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
 import { CountUp } from "@/ui/count-up";
 import { Flag } from "@/ui/flag";
 import type { SizeUpAction } from "./codec";
-import { Stage } from "./stage";
+import { doubledMark, sizeWord } from "./format";
+import { Stage, StageKey } from "./stage";
 import "./size-up.css";
 
 /** A reveal ignores Next for this long, so a second tap meant for "Lock in" cannot skip it. */
 const ARM_MS = 350;
+/** One press of "Smaller" or "Larger", in slider steps: 9 percent of the size, which an eye sees and the stated number follows. */
+const PRESS_STEPS = 5;
+/** Held down, a step button goes on after this long, by two steps every beat: a doubling a second. */
+const HOLD_MS = 350;
+const BEAT_MS = 50;
+const BEAT_STEPS = 2;
+/** The thumb is this wide (size-up.css), so its centre runs from half of it to the track's width less half of it. */
+const THUMB = 28;
+
+function trackOf(element: HTMLElement): Track {
+  const box = element.getBoundingClientRect();
+  return { left: box.left + THUMB / 2, width: box.width - THUMB };
+}
 
 /** Nothing travels for a player who asked for less motion: their reveal is drawn in its final state at once. */
 function reducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/**
+ * The class of a name that is one word with a hyphen in it ("Guinea-Bissau", "Timor-Leste"): the question is
+ * balanced over its lines and would end the first one after the hyphen, so such a name is kept whole. A name of
+ * several words still breaks between them.
+ */
+function wholeName(called: string): string | undefined {
+  return called.includes("-") && !/\s/.test(called) ? "su-whole" : undefined;
 }
 
 interface RoundProps {
@@ -46,6 +69,9 @@ function Round({ round, phase, busy, commitBusy, act, keyboardRef }: RoundProps)
   const revealedAt = useRef(0);
   const rangeRef = useRef<HTMLInputElement>(null);
   const action = useRef<HTMLDivElement>(null);
+  /** The way a step button that is held down goes, and whether it has already gone on by itself. */
+  const [held, setHeld] = useState<-1 | 0 | 1>(0);
+  const wentOn = useRef(false);
 
   function lockIn() {
     if (commitBusy || reveal || !touched) return;
@@ -62,11 +88,13 @@ function Round({ round, phase, busy, commitBusy, act, keyboardRef }: RoundProps)
     setAsked(true);
   }
   function move(to: number) {
-    if (busy || reveal) return;
-    setStep(Math.max(-SLIDER_STEPS, Math.min(SLIDER_STEPS, Math.round(to))));
+    // A thumb that was only taken hold of has set no size.
+    if (busy || reveal || clampStep(to) === step) return;
+    setStep(clampStep(to));
     setTouched(true);
     setAsked(false);
   }
+  const slide = useSlide({ disabled: busy || reveal, at: (step + SLIDER_STEPS) / (2 * SLIDER_STEPS), track: trackOf, onSlide: (at) => move(-SLIDER_STEPS + at * 2 * SLIDER_STEPS) });
   function go() {
     if (reveal) goOn();
     else if (touched) lockIn();
@@ -116,6 +144,28 @@ function Round({ round, phase, busy, commitBusy, act, keyboardRef }: RoundProps)
     };
   }, [reveal, settled]);
 
+  // A step button held down goes on until it is let go, wherever that happens.
+  useEffect(() => {
+    if (!held || busy || reveal) return;
+    let timer = window.setTimeout(function beat() {
+      wentOn.current = true;
+      setStep((now) => clampStep(now + held * BEAT_STEPS));
+      setTouched(true);
+      setAsked(false);
+      timer = window.setTimeout(beat, BEAT_MS);
+    }, HOLD_MS);
+    const letGo = () => setHeld(0);
+    window.addEventListener("pointerup", letGo);
+    window.addEventListener("pointercancel", letGo);
+    window.addEventListener("blur", letGo);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pointerup", letGo);
+      window.removeEventListener("pointercancel", letGo);
+      window.removeEventListener("blur", letGo);
+    };
+  }, [held, busy, reveal]);
+
   const { reference, target } = round;
   const shown = reveal && round.guess !== null ? round.guess : step;
   const weight = round.doubled ? 2 : 1;
@@ -132,10 +182,41 @@ function Round({ round, phase, busy, commitBusy, act, keyboardRef }: RoundProps)
   }
   function onRangeKey(event: ReactKeyboardEvent<HTMLInputElement>) {
     if (event.ctrlKey || event.altKey || event.metaKey) return;
-    // Page Up and Page Down move a quarter doubling; the arrows move one fine step.
-    if (event.key !== "PageUp" && event.key !== "PageDown") return;
+    // The arrows move one fine step and Shift with an arrow ten, as in Flag Mixer. Page Up doubles the size and Page
+    // Down halves it: five presses from the middle to an end. Home and End are the browser's own.
+    if (event.key === "PageUp" || event.key === "PageDown") {
+      event.preventDefault();
+      move(step + (event.key === "PageUp" ? STEPS_PER_DOUBLING : -STEPS_PER_DOUBLING));
+      return;
+    }
+    const up = event.shiftKey && (event.key === "ArrowRight" || event.key === "ArrowUp");
+    const down = event.shiftKey && (event.key === "ArrowLeft" || event.key === "ArrowDown");
+    if (!up && !down) return;
     event.preventDefault();
-    move(step + (event.key === "PageUp" ? 10 : -10));
+    move(step + (up ? 10 : -10));
+  }
+
+  /** The handlers of "Smaller" (-1) and "Larger" (1): a press moves PRESS_STEPS, holding it goes on. */
+  function stepper(way: -1 | 1) {
+    const atEnd = step === way * SLIDER_STEPS;
+    return {
+      type: "button" as const,
+      className: "su-step t-cta",
+      disabled: busy,
+      // At its end the button keeps taking the pointer: a disabled one would swallow the news that it was let go.
+      "aria-disabled": atEnd ? true : undefined,
+      onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => {
+        wentOn.current = false;
+        if (event.pointerType !== "mouse" || event.button === 0) setHeld(way);
+      },
+      onPointerLeave: () => setHeld(0),
+      onContextMenu: (event: ReactMouseEvent<HTMLButtonElement>) => event.preventDefault(),
+      onClick: (event: ReactMouseEvent<HTMLButtonElement>) => {
+        // The click that ends a hold is not one more step. A press with a key (detail 0) always is one.
+        if (!wentOn.current || event.detail === 0) move(step + way * PRESS_STEPS);
+        wentOn.current = false;
+      },
+    };
   }
 
   return (
@@ -143,8 +224,9 @@ function Round({ round, phase, busy, commitBusy, act, keyboardRef }: RoundProps)
       <div className="su-ask">
         <h2 className="su-title t-h3">
           {/* "next to" and every article with its noun are held by no-break spaces: no line of the question ends with "next" or "the" */}
-          How big is <b>{heldName(target.called)}</b> next&nbsp;to <b>{heldName(reference.called)}</b>?
-          {round.doubled ? <> <span className="su-double t-meta" aria-label="This round counts double">Counts double</span></> : null}
+          How big is <b className={wholeName(target.called)}>{heldName(target.called)}</b> next&nbsp;to <b className={wholeName(reference.called)}>{heldName(reference.called)}</b>?
+          {/* the mark of the round that counts double: it stands in the line of the question and adds none */}
+          {round.doubled ? <> <span className="su-multiplier t-meta" aria-label="This round counts double">{doubledMark(target.called, reference.called)}</span></> : null}
         </h2>
       </div>
 
@@ -156,7 +238,7 @@ function Round({ round, phase, busy, commitBusy, act, keyboardRef }: RoundProps)
           </p>
           <p className="su-name su-name-target">
             <span className="su-name-line"><Flag iso2={target.iso2} size="xs" alt="" eager /><b>{target.name}</b></span>
-            <span className="su-area t-meta num">{reveal && round.truth ? formatArea(round.truth.area) : `about ${formatArea(areaForStep(reference.area, shown))}`}</span>
+            <span className="su-area t-meta num">{reveal && round.truth ? formatArea(round.truth.area) : `about ${formatGuess(areaForStep(reference.area, shown))}`}</span>
           </p>
         </div>
         <div className="su-stage-box">
@@ -166,7 +248,8 @@ function Round({ round, phase, busy, commitBusy, act, keyboardRef }: RoundProps)
             step={shown}
             truthArea={reveal && round.truth ? round.truth.area : null}
             settled={settled || (reveal && reducedMotion())}
-            label={reveal ? `${target.name} at its true size, ${fact}` : `${target.name} drawn at ${guessLine(reference.called, shown)}, beside ${reference.called} at its true size`}
+            points={round.points ?? 0}
+            label={reveal ? `At the true size. ${fact}` : `${target.name} drawn at ${guessLine(reference.called, shown)}, beside ${reference.called} at its true size`}
           />
         </div>
       </div>
@@ -175,9 +258,9 @@ function Round({ round, phase, busy, commitBusy, act, keyboardRef }: RoundProps)
         {reveal ? (
           /* hidden from a screen reader: the number counts up, and the status line below says all of it once */
           <div className="su-out" aria-hidden="true">
-            <p className="su-key t-meta"><i className="su-key-truth" aria-hidden="true" />true size<i className="su-key-ghost" aria-hidden="true" />your guess</p>
+            {round.truth ? <StageKey guessArea={areaForStep(reference.area, shown)} truthArea={round.truth.area} points={round.points ?? 0} /> : null}
             <p className="su-points">
-              <b className="su-word t-h3">{roundWord(round.points ?? 0)}</b>
+              <b className="su-word t-h3">{sizeWord(round.points ?? 0)}</b>
               <CountUp value={points} duration={400} animate className="t-score-l" />
               <span className="su-of t-body">of {100 * weight}</span>
             </p>
@@ -193,7 +276,7 @@ function Round({ round, phase, busy, commitBusy, act, keyboardRef }: RoundProps)
               if (event.animationName === "su-nudge") setNudge(false);
             }}
           >
-            <div className="su-range">
+            <div className="su-range" {...slide}>
               <input
                 ref={rangeRef}
                 type="range"
@@ -209,20 +292,20 @@ function Round({ round, phase, busy, commitBusy, act, keyboardRef }: RoundProps)
               />
             </div>
             <div className="su-steps">
-              <button type="button" className="su-step t-cta" disabled={busy || step <= -SLIDER_STEPS} onClick={() => move(step - 1)}>Smaller</button>
+              <button {...stepper(-1)}>Smaller</button>
               {/* not a live region: the slider's value text already speaks; two blocks, so the country keeps its line while the number moves */}
               <p className="su-live" aria-live="off"><span>{guessRelation(step)}</span> <span>{reference.called}</span></p>
-              <button type="button" className="su-step t-cta" disabled={busy || step >= SLIDER_STEPS} onClick={() => move(step + 1)}>Larger</button>
+              <button {...stepper(1)}>Larger</button>
             </div>
             {/* shown where a keyboard is at hand (the sheet decides); it stands in the room the outcome of a lock needs anyway */}
-            <p className="su-keys t-meta">Arrows size, Page keys for steps of ten, Enter locks</p>
+            <p className="su-keys t-meta">Arrows size, Shift for steps of ten, Enter locks</p>
           </div>
         )}
 
         {/* a screen reader hears the outcome of a lock, and the task of each new pair */}
         <p className="sr-only" role="status">
           {reveal
-            ? `${roundWord(round.points ?? 0)}. ${points} of ${100 * weight}. ${fact}`
+            ? `${sizeWord(round.points ?? 0)}. ${points} of ${100 * weight}. You said ${guessLine(reference.called, shown)}. ${fact}`
             : `Pair ${round.index + 1} of ${round.total}. How big is ${target.called} next to ${reference.called}?${round.doubled ? " Counts double." : ""}`}
         </p>
         <div className="su-act" ref={action}>

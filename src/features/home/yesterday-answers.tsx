@@ -2,7 +2,8 @@ import Link from "next/link";
 import { getAllGames, getDailyGames } from "@/lib/data/games";
 import { getCountryByIso3 } from "@/lib/data/countries";
 import { getTodayDateKey } from "@/lib/daily-seed";
-import { getArchivedBoard } from "@/server/board-snapshots";
+import { archivedBoardIfReadable } from "@/server/board-snapshots";
+import { cssHex, cssRgb, unpackRgb } from "@/lib/game-logic/flag-mixer/colour";
 import { isHoLStat, lineValue, statMeta } from "@/lib/game-logic/higher-or-lower/stats";
 import { formatArea } from "@/lib/game-logic/size-up/rules";
 import { Flag } from "@/ui/flag";
@@ -15,12 +16,24 @@ function record(value:unknown):value is Record<string,unknown> {
 function rows(value:unknown):Record<string,unknown>[] {return Array.isArray(value)?value.filter(record):[];}
 function names(value:unknown,key='name'):string[] {return rows(value).map(r=>typeof r[key]==='string'?r[key]:'').filter(Boolean);}
 
-interface Answer {
+/** One shade of Flag Mixer: the flag, the colour that was asked for, and the shade itself as a chip and in writing. */
+export interface AnswerShade {
+  name: string;
+  family: string;
+  /** `rgb(206, 17, 38)`, for the chip. */
+  colour: string;
+  /** `#ce1126`, the same shade as text: it reads without the chip and can be looked up. */
+  hex: string;
+}
+
+export interface Answer {
   /** A single answer country, shown with its flag (GeoWordle). */
   country?: { iso2: string; name: string };
   /** What the list is: `Population`, `Best cabinet`. */
   label?: string;
   items: string[];
+  /** Flag Mixer: the shade of every flag. */
+  shades?: AnswerShade[];
 }
 
 const EXPLORE: Answer = { items: [], label: 'Open the board to see every answer.' };
@@ -30,7 +43,8 @@ function statLine(stat: unknown, value: unknown): string | null {
   return lineValue(stat, value);
 }
 
-function answerSummary(slug:string,solution:unknown):Answer {
+/** What a closed board answers, from its frozen solution. Exported for scripts/check-estimate-sessions.ts. */
+export function answerSummary(slug:string,solution:unknown):Answer {
   if(!record(solution))return EXPLORE;
   if(slug==='geo-wordle'&&typeof solution.answerIso3==='string'){
     const country=getCountryByIso3(solution.answerIso3);
@@ -67,9 +81,15 @@ function answerSummary(slug:string,solution:unknown):Answer {
     const sizes=rows(solution.rounds).flatMap(round=>record(round.target)&&typeof round.target.name==='string'&&typeof round.target.area==='number'?[`${round.target.name}: ${formatArea(round.target.area)}`]:[]);
     if(sizes.length)return {label:'True sizes',items:sizes};
   }
+  // The answer of a Flag Mixer round is a shade, not the colour word the board asked with: the slot of the palette the round names.
   if(slug==='flag-mixer'){
-    const colours=rows(solution.rounds).flatMap(round=>typeof round.name==='string'&&typeof round.family==='string'?[`${round.name}: ${round.family}`]:[]);
-    if(colours.length)return {label:'The colour to mix',items:colours};
+    const shades=rows(solution.rounds).flatMap((round):AnswerShade[]=>{
+      const packed=Array.isArray(round.palette)&&typeof round.slot==='number'?round.palette[round.slot]:undefined;
+      if(typeof round.name!=='string'||typeof round.family!=='string'||typeof packed!=='number'||!Number.isInteger(packed)||packed<0||packed>0xffffff)return[];
+      const rgb=unpackRgb(packed);
+      return[{name:round.name,family:round.family,colour:cssRgb(rgb),hex:cssHex(rgb)}];
+    });
+    if(shades.length)return {label:'True shades',items:[],shades};
   }
   return EXPLORE;
 }
@@ -80,7 +100,8 @@ export async function YesterdayAnswers({dateKey=getTodayDateKey(),slug}:{dateKey
   const yesterday=new Date(`${dateKey}T12:00:00Z`);yesterday.setUTCDate(yesterday.getUTCDate()-1);
   const day=yesterday.toISOString().slice(0,10);
   const games=(slug?getAllGames():getDailyGames()).filter(g=>g.availableModes.includes('daily')&&(!slug||g.slug===slug));
-  const boards=await Promise.all(games.map(async game=>({game,board:await getArchivedBoard(game.slug,day)})));
+  // A board that cannot be read is left out of the list for this request; the home page does not fail for it.
+  const boards=await Promise.all(games.map(async game=>({game,board:await archivedBoardIfReadable(game.slug,day)})));
   const available=boards.filter(({board})=>board!==null);
   const date=boardDate(day).replace(/^\S+\s/,'');
   return <section className="home-yesterday" aria-label="Yesterday’s answers">
@@ -89,6 +110,7 @@ export async function YesterdayAnswers({dateKey=getTodayDateKey(),slug}:{dateKey
       {answer.label?<p className="yesterday-label">{answer.label}</p>:null}
       {answer.country?<p className="yesterday-country"><Flag iso2={answer.country.iso2} size="m" alt="" /><b>{answer.country.name}</b></p>:null}
       {answer.items.length?<p className="yesterday-items">{answer.items.join(' · ')}</p>:null}
+      {answer.shades?.length?<ul className="yesterday-shades">{answer.shades.map(shade=><li key={shade.name}><span>{shade.name}: {shade.family}</span><i className="yesterday-shade" style={{backgroundColor:shade.colour}} aria-hidden="true" /><span className="yesterday-hex num">{shade.hex}</span></li>)}</ul>:null}
     </li>;})}</ul></>:<p className="t-body text-mute">The new archive starts with today’s games. Come back tomorrow for their answers.</p>}
   </section>;
 }

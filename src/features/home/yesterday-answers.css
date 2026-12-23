@@ -12,4 +12,11 @@
   .yesterday-country { display: flex; align-items: center; gap: 12px; margin-top: 6px; padding-left: 22px; }
   .yesterday-country b { font-family: var(--font-display); font-size: 24px; line-height: 30px; font-weight: 600; }
   .yesterday-items { margin-top: 2px; padding-left: 22px; font-size: 15px; line-height: 22px; overflow-wrap: anywhere; }
+  /* Flag Mixer: a flag, the colour that was asked for, the shade as a chip and in writing. The chip's colour is content
+     and arrives inline; it keeps it under forced colours, where its ring (a shadow) becomes a line. */
+  .yesterday-shades { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 2px 0 0; padding: 0 0 0 22px; list-style: none; font-size: 15px; line-height: 22px; }
+  .yesterday-shades li { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+  .yesterday-shade { flex: none; width: 22px; height: 14px; border-radius: var(--radius-chip); box-shadow: inset 0 0 0 1px var(--color-edge); }
+  .yesterday-hex { color: var(--color-mute); font-size: 13px; }
+  @media (forced-colors: active) { .yesterday-shade { forced-color-adjust: none; border: 1px solid CanvasText; box-shadow: none; } }
 }

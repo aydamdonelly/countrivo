@@ -23,14 +23,26 @@ export async function storeBoardSnapshot(input: { slug: string; dateKey: string;
 }
 
 const readArchivedBoard = unstable_cache(async (slug:string,dateKey:string):Promise<ArchivedBoard|null> => {
-  const { data } = await gameDatabase().from("countrivo_boards").select("*").eq("game_slug", slug).eq("date_key", dateKey)
+  const { data, error } = await gameDatabase().from("countrivo_boards").select("*").eq("game_slug", slug).eq("date_key", dateKey)
     .order("created_at", { ascending: false }).limit(1).abortSignal(AbortSignal.timeout(6000)).maybeSingle<ArchivedBoard>();
+  // A read that failed is not a day without a board. Thrown, it is not kept for a minute as one: the cache keeps answers only.
+  if (error) throw new Error("Could not read the archived daily board");
   return data;
 }, ['closed-daily-board'], {revalidate:60});
 
+/**
+ * The closed board of a day, or null when the game had none. Throws when the read fails, so no caller takes a failure
+ * for a day without a board; a page that goes on without the board asks through `archivedBoardIfReadable`.
+ */
 export async function getArchivedBoard(slug: string, dateKey: string): Promise<ArchivedBoard | null> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey) || dateKey >= getTodayDateKey()) return null;
   return readArchivedBoard(slug,dateKey);
+}
+
+/** The same read for a caller that only adds the board to a page: a read that failed leaves it out this once. */
+export async function archivedBoardIfReadable(slug: string, dateKey: string): Promise<ArchivedBoard | null> {
+  try { return await getArchivedBoard(slug, dateKey); }
+  catch { return null; }
 }
 
 export async function listArchivedBoards(slug?: string): Promise<{ game_slug: string; date_key: string; edition: string }[]> {

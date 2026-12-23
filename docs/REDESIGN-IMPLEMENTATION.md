@@ -7,11 +7,13 @@ sample Figma counts, scores or country facts as live data.
 
 ## Delivered surfaces
 
-- Shared header, daily strip (seven objects since the Flag Quiz sprint), notched game trays, peeking next card,
+- Shared header, daily strip (nine objects since 22 December 2026: Size Up and Flag Mixer after GeoWordle), notched game trays, peeking next card,
   desktop controls, footer shelf, sheets, toasts and rollover/error/retry states.
 - Home first visit, returning/resumable, finished game, full daily set with the
-  map of encountered countries; practice room and eight-game index.
-- Eight landings with rules, real daily scores/Par, FAQ, related games and archive.
+  map of encountered countries; practice room and the games index (nine dailies, two drills).
+- Eleven landings with rules, real daily scores/Par, FAQ, related games and archive.
+- Day-complete card with a nine-cell strip, five over four on phones; leaderboard picker with
+  ten tiles; a "No daily board" state for days before a game existed.
 - Country Draft explicit country-opening actions, credited portraits, person information,
   free-job sheet, irreversible seating, score reveal, bonuses and a personal cabinet result.
 - GeoWordle country search and map selection, distance/bearing, costed outline clue,
@@ -19,6 +21,15 @@ sample Figma counts, scores or country facts as live data.
 - Pinpoint pan/zoom/touch/keyboard map, five rounds, distance/points reveal and result.
 - Higher or Lower, Flag Quiz, Stat Guesser, Blind Pick and Speed Flags game/result
   states. Higher or Lower's practice streak and the daily ten-call game are distinct.
+- Higher or Lower: one tap per round. A pointer call moves on by itself after 1500 ms; a tap
+  anywhere else, Source, help or a key holds the reveal; Auto next is a remembered switch. The
+  only input lock is the targeted 700 ms guard on a pair or a result the timer put in place.
+  The status line of a slow request fades in after 400 ms in the row under the buttons; an
+  error stands on its own line under the buttons.
+- Size Up (five pairs, one slider, true-size reveal with the guess left behind as a pale shape) and Flag
+  Mixer (five flags, three sliders, side-by-side reveal) on one estimate session family. The
+  server deals and scores; the browser gets outlines without a size and flags without the
+  hidden colour. Both play without JavaScript through native forms.
 - Automatically saved results, optional name/place publication, name changes/removal,
   reporting, named human leaderboard, yesterday/date navigation and shared run pages.
 - Immutable past-board archive; today's and future dates cannot be played as archives.
@@ -26,7 +37,7 @@ sample Figma counts, scores or country facts as live data.
   continent Name Them All games, three sourced discovery lists and sources page.
 - About, privacy with device-data deletion, terms, credits, support and imprint.
 - 404, route/global error, embedded iOS offline fallback, reduced-motion variants,
-  native-form play without JavaScript for five games; Pinpoint, the Flag Quiz sprint and
+  native-form play without JavaScript for five games and for Size Up and Flag Mixer; Pinpoint, the Flag Quiz sprint and
   Speed Flags explain their JS need.
 - Owner-only admin gate, report moderation and next-day board replacement queue.
 

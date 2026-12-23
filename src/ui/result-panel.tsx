@@ -76,6 +76,12 @@ export interface ResultPanelProps {
   clock?: { resetAt: number; serverNow: number };
   /** Practice, lockout and shared pages: the view's action (One more, New board). */
   actions?: ReactNode;
+  /**
+   * The action block stands directly under the card, before the leaderboard block: on a phone a practice board's
+   * "One more" is then on the first screen of the result instead of under the daily leaderboard. Nothing changes at
+   * 1024 px and wider, where the leaderboard has its own column. Off by default: the order of a daily result stays.
+   */
+  actionsFirst?: boolean;
   /** Daily only: today's progress and the next game, or the day-complete card. */
   daily?: DailyNextProps;
   /** The single share of the screen; hidden while the day-complete card owns the share. */
@@ -216,7 +222,7 @@ export function targetFacts(game: string, value: number | undefined, par: number
  * The crowd standing is in the HTML twice and shown once: after the share button in the card,
  * and from 1024 px under the leaderboard instead, where it cannot push the next game down.
  */
-export function ResultPanel({ mode, game, slug: slugProp, score, outcome, kicker, dateKey, counter, ranks, rank, personalBest, failReason, practiceHref, clock, actions, daily, share, primaryAction, feedback, answer, review, clay: clayProp, children, animateScore, className }: ResultPanelProps) {
+export function ResultPanel({ mode, game, slug: slugProp, score, outcome, kicker, dateKey, counter, ranks, rank, personalBest, failReason, practiceHref, clock, actions, actionsFirst, daily, share, primaryAction, feedback, answer, review, clay: clayProp, children, animateScore, className }: ResultPanelProps) {
   const presentation = slugProp ? gamePresentation(slugProp) : TABLE_GAMES.find((item) => item.title === game);
   const slug = slugProp ?? presentation?.slug;
   const parts = splitScore(score);
@@ -245,6 +251,11 @@ export function ResultPanel({ mode, game, slug: slugProp, score, outcome, kicker
     <Link className="btn btn-tertiary" href={practiceHref ?? `/games/${slug}/play?mode=practice`}>Practice {game}</Link>
     <Link className="btn btn-tertiary" prefetch pendingLabel="Opening leaderboard" href={`/games/${slug}/leaderboard${dateKey ? `?date=${dateKey}` : ""}#leaderboard-your-score`}>Full leaderboard</Link>
   </nav> : null;
+  const next = daily || actions || (mode === "lockout" && clock) ? <div className="a-next">
+    {daily ? <DailyNext {...daily} onShareDay={daily.onShareDay ?? share?.onShare} /> : null}
+    {actions ? <div className="rp-actions">{actions}</div> : null}
+    {!daily && mode === "lockout" && clock ? <div className="daily-tomorrow"><Countdown label="New boards in" resetAt={clock.resetAt} serverNow={clock.serverNow} /></div> : null}
+  </div> : null;
   return (
     <div className={cn("rp-wrap a-page", !!primaryAction && "a-split", className)}>
       <ResultCard slug={slug} kicker={kickerLine} verdict={outcome} value={value} max={fraction} unit={unit} facts={facts}
@@ -253,12 +264,9 @@ export function ResultPanel({ mode, game, slug: slugProp, score, outcome, kicker
         share={share && !dayComplete ? share : undefined} compact={dayComplete ? { kicker: `${game} · today`, line: compactLine } : undefined}
         animate={animateScore} label={`${game} result`} srScore={`${game} result: ${score}`} />
       {failReason ? <p className="rp-fail t-meta" role="alert">Not saved: {failReason}.</p> : null}
+      {actionsFirst ? next : null}
       {primaryAction ? <div className="a-lb rp-primary">{primaryAction}{rank?.crowd && !dayComplete ? <CrowdStandingBlock crowd={rank.crowd} /> : null}</div> : null}
-      {daily || actions || (mode === "lockout" && clock) ? <div className="a-next">
-        {daily ? <DailyNext {...daily} onShareDay={daily.onShareDay ?? share?.onShare} /> : null}
-        {actions ? <div className="rp-actions">{actions}</div> : null}
-        {!daily && mode === "lockout" && clock ? <div className="daily-tomorrow"><Countdown label="New boards in" resetAt={clock.resetAt} serverNow={clock.serverNow} /></div> : null}
-      </div> : null}
+      {actionsFirst ? null : next}
       {review ? <div className="a-review rp-rows">{review}</div> : null}
       {children ? <div className="a-more rp-rows">{children}</div> : null}
       {links}

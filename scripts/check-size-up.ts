@@ -10,8 +10,9 @@ import path from "node:path";
 import { mulberry32 } from "../src/lib/seeded-random";
 import { sovereignIso3 } from "../src/lib/data/public";
 import { sizeUpEntries, sizeUpShape, type SizeUpShape } from "../src/lib/data/size-up";
-import { REFERENCE_ISO3, createSizeUp, sizeUpPool } from "../src/lib/game-logic/size-up/engine";
+import { REFERENCE_ISO3, createSizeUp, pairable, sizeUpPool, trueSide } from "../src/lib/game-logic/size-up/engine";
 import {
+  DOUBLED_MIN_SHARE,
   MAX_RATIO,
   MAX_SCORE,
   MIN_RATIO,
@@ -23,14 +24,19 @@ import {
   STAGE_H,
   STAGE_W,
   START_STEP,
+  STEPS_PER_DOUBLING,
+  TRUE_MIN_SIDE,
   areaForStep,
   calledName,
   factLine,
+  formatArea,
+  formatGuess,
   guessLine,
   guessRelation,
   heldName,
   lock,
   next,
+  openingShare,
   pointsFor,
   sizeUpShapeError,
   stageLayout,
@@ -43,15 +49,29 @@ import {
 import { sizeUpView } from "../src/lib/game-logic/size-up/view";
 import { gameModule } from "../src/games/size-up/module";
 import { codec, type SizeUpAction } from "../src/games/size-up/codec";
+import { NEAR_POINTS, doubledMark, guessLook, pointsTone, sizeWord } from "../src/games/size-up/format";
+import { roundWord } from "../src/games/estimate-views";
+import { replay } from "../src/features/play/replay";
+import { getGameCopy } from "../src/lib/seo/game-copy";
 
 const root = process.cwd();
 let checks = 0;
 let failures = 0;
+/** Failures by the assertion they belong to: the message without its numbers and country codes. */
+const families = new Map<string, number>();
+let printed = 0;
 function check(ok: boolean, what: string): void {
   checks += 1;
   if (!ok) {
     failures += 1;
-    if (failures <= 40) console.error(`FAIL ${what}`);
+    // An assertion that fails on every seed must not hide the others: three lines of each, 120 in all, and a count at the end.
+    const family = what.replace(/\([^)]*\)/g, "()").replace(/\b[A-Z]{3}\b/g, "XXX").replace(/-?\d+(\.\d+)?/g, "#");
+    const seen = (families.get(family) ?? 0) + 1;
+    families.set(family, seen);
+    if (seen <= 3 && printed < 120) {
+      printed += 1;
+      console.error(`FAIL ${what}`);
+    }
   }
 }
 const near = (a: number, b: number, tolerance: number) => Math.abs(a - b) <= tolerance;
@@ -147,14 +167,81 @@ check(Math.min(...vertexCounts) >= 8, `no outline has fewer than 8 points (the f
 
 // --- boards ------------------------------------------------------------------
 const pool = sizeUpPool();
+// What the landing page says about the pool and the score has to follow the pool and the score.
+const landing = getGameCopy("size-up");
+check(Boolean(landing?.faq.some((item) => item.a.includes(`That leaves ${pool.length} countries.`))), `the landing copy states the real number of countries (${pool.length})`);
+check(Boolean(landing?.faq.some((item) => item.a.includes(`${MAX_SCORE} is the maximum`))), `the landing copy states the real maximum (${MAX_SCORE})`);
 check(pool.every((c) => sovereign.has(c.iso3)), "the pool is inside the current game pool");
 check(pool.every((c) => c.called === calledName(c.iso3, c.name) && keysOf(c) === "area,called,iso2,iso3,name,outline,slug" && keysOf(c.outline) === "d,h,w"), "a dealt country is its codes, names, area and outline, and nothing else");
 // The stated size in words: a relation, and the country it is measured by. The board prints the two as a block each.
 check(guessRelation(0) === "about the size of" && guessRelation(2) === "about the size of" && guessRelation(-2) === "about the size of" && guessRelation(3) === "about 1.1 times" && guessRelation(-3) === "about 95% of"
-  && guessRelation(40) === "about 2 times" && guessRelation(-40) === "about 50% of" && guessRelation(SLIDER_STEPS) === "about 5.7 times" && guessRelation(-SLIDER_STEPS) === "about 18% of",
+  && guessRelation(40) === "about 2 times" && guessRelation(-40) === "about 50% of" && guessRelation(100) === "about 5.7 times" && guessRelation(-100) === "about 18% of",
   "the relation a slider step states reads as the size of, a number of times or a share");
+// The slider: 401 positions, five doublings either way, 40 steps a doubling. Its ends read "about 32 times" and "about 3.1% of".
+check(SLIDER_STEPS === 200 && STEPS_PER_DOUBLING === 40 && MAX_RATIO === 16 && MIN_RATIO === 1.25, `the slider has ${SLIDER_STEPS} steps either way at ${STEPS_PER_DOUBLING} a doubling, and a pair is ${MIN_RATIO} to ${MAX_RATIO} times apart`);
+check(guessRelation(SLIDER_STEPS) === "about 32 times" && guessRelation(-SLIDER_STEPS) === "about 3.1% of" && guessRelation(160) === "about 16 times" && guessRelation(-160) === "about 6.3% of",
+  `the ends of the slider and the farthest pair read as a number of times and as a share (${guessRelation(-SLIDER_STEPS)}, ${guessRelation(-160)}, ${guessRelation(160)}, ${guessRelation(SLIDER_STEPS)})`);
+// A share is written with two digits that count, like a number of times: whole from ten percent, one decimal under it.
+check(guessRelation(-133) === "about 10% of" && guessRelation(-134) === "about 9.8% of" && guessRelation(-120) === "about 13% of" && guessRelation(133) === "about 10 times" && guessRelation(132) === "about 9.8 times",
+  `a share under a tenth keeps one decimal, as a number of times under ten does (${guessRelation(-134)}, ${guessRelation(-133)}, ${guessRelation(132)}, ${guessRelation(133)})`);
+/** The size a stated relation stands for, as a factor of the first country. */
+const statedFactor = (relation: string): number => {
+  const share = /^about (\d+(?:\.\d)?)% of$/.exec(relation);
+  const times = /^about (\d+(?:\.\d)?) times$/.exec(relation);
+  return share ? Number(share[1]) / 100 : times ? Number(times[1]) : relation === "about the size of" ? 1 : Number.NaN;
+};
+let longestRun = 0, run = 0;
 for (let step = -SLIDER_STEPS; step <= SLIDER_STEPS; step += 1) {
-  check(guessLine("Germany", step) === `${guessRelation(step)} Germany` && /^about (the size of|\d+(\.\d)? times|\d+% of)$/.test(guessRelation(step)), `step ${step}: the stated size is its relation and the country (${guessLine("Germany", step)})`);
+  const relation = guessRelation(step);
+  check(guessLine("Germany", step) === `${relation} Germany` && /^about (the size of|\d+(\.\d)? times|\d+(\.\d)?% of)$/.test(relation), `step ${step}: the stated size is its relation and the country (${guessLine("Germany", step)})`);
+  // The words follow the slider: never a smaller size for a larger step, and within a twentieth of the size the step stands for.
+  const factor = statedFactor(relation), exact = 2 ** (step / STEPS_PER_DOUBLING);
+  check(Math.abs(factor / exact - 1) <= 0.055 && (step === -SLIDER_STEPS || factor >= statedFactor(guessRelation(step - 1))), `step ${step}: "${relation}" stands for the size of the step (${exact.toFixed(4)}) and is no smaller than the step before`);
+  run = step > -SLIDER_STEPS && relation === guessRelation(step - 1) ? run + 1 : 1;
+  // "about the size of" is a band of its own (five steps); every other wording is held to six.
+  if (relation !== "about the size of") longestRun = Math.max(longestRun, run);
+}
+// One press of "Smaller" or "Larger" is five steps, an arrow key one. The words may stand still for a few steps, not for
+// a dozen: written as whole percents, the last doubling of the slider read "about 4% of" for fifteen steps in a row.
+check(longestRun <= 6, `no wording of a size stands for more than six steps in a row (${longestRun})`);
+// The form without JavaScript offers every tenth step: no two of its sizes read the same.
+const tenths = Array.from({ length: (2 * SLIDER_STEPS) / 10 + 1 }, (_, i) => guessRelation(-SLIDER_STEPS + i * 10));
+check(tenths.length === 41 && new Set(tenths).size === tenths.length, `every tenth step of the slider has words of its own (${tenths.length} sizes, ${new Set(tenths).size} wordings)`);
+// An area is written with three digits that count from a million on, and to the kilometre under it. The sizes a slider
+// states run to 32 times Russia: every zero of a round number stays ("540 million", never "54 million").
+const spacedArea = (km2: number) => formatArea(km2).replace(/\u00a0/g, " ");
+check([[357_114, "357,114 km²"], [2_381_741, "2.38 million km²"], [9_600_000, "9.6 million km²"], [9_999_999, "10 million km²"], [17_098_246, "17.1 million km²"], [32_054_000, "32.1 million km²"], [40_000_000, "40 million km²"], [99_970_000, "100 million km²"], [100_000_000, "100 million km²"], [540_000_000, "540 million km²"], [547_143_872, "547 million km²"]].every(([km2, words]) => spacedArea(Number(km2)) === words),
+  `areas are written with three digits that count (${[9_999_999, 17_098_246, 99_970_000, 540_000_000, 547_143_872].map(spacedArea).join(", ")})`);
+for (const country of pool) for (let step = -SLIDER_STEPS; step <= SLIDER_STEPS; step += 8) {
+  const stated = areaForStep(country.area, step), words = spacedArea(stated);
+  const read = Number(words.replace(/ million km²| km²|,/g, "")) * (words.includes("million") ? 1_000_000 : 1);
+  check(/^\d{1,3}(\.\d{1,2})? million km²$|^\d{1,3}(,\d{3})* km²$/.test(words) && Math.abs(read / stated - 1) <= 0.0051 && words.length <= 16, `${country.iso3} at step ${step}: "${words}" says ${stated} within half a percent`);
+}
+// A size the slider states is a guess and is written with three digits that count, an official area with all of its own.
+const spacedGuess = (km2: number) => formatGuess(km2).replace(/\u00a0/g, " ");
+check([[755_087, "755,000 km²"], [999_499, "999,000 km²"], [999_600, "1 million km²"], [41_850, "41,900 km²"], [1_307, "1,310 km²"], [959, "959 km²"], [2_381_741, "2.38 million km²"], [547_143_872, "547 million km²"]].every(([km2, words]) => spacedGuess(Number(km2)) === words),
+  `a stated size has three digits that count (${[755_087, 999_600, 41_850, 1_307, 959].map(spacedGuess).join(", ")})`);
+for (const country of pool) for (let step = -SLIDER_STEPS; step <= SLIDER_STEPS; step += 5) {
+  const stated = areaForStep(country.area, step), words = spacedGuess(stated);
+  const read = Number(words.replace(/ million km²| km²|,/g, "")) * (words.includes("million") ? 1_000_000 : 1);
+  check(/^\d{1,3}(\.\d{1,2})? million km²$|^\d{1,3}(,\d{3})* km²$/.test(words) && Math.abs(read / stated - 1) <= 0.0051 && words.length <= 16, `${country.iso3} at step ${step}: the guess "${words}" says ${stated} within half a percent`);
+}
+// The mark of the doubled round names points where both names leave it the room; beside two long names it is the short mark.
+check(doubledMark("Belgium", "the Netherlands") === "2× points" && doubledMark("the Central African Republic", "the United States") === "×2" && doubledMark("a".repeat(13), "b".repeat(12)) === "2× points" && doubledMark("a".repeat(13), "b".repeat(13)) === "×2",
+  "the mark of the round that counts double names points up to 25 letters of both names");
+// A reveal draws a guess by its size against the true one: a pale shape under the solid one, or upon it where the guess
+// was too small, and the dashes alone from 90 points on, where the two outlines all but meet. Over real pairs, whose
+// truths lie between two steps.
+for (const [reference, target] of [["DEU", "FRA"], ["ARG", "AFG"], ["CAN", "CHL"], ["ZAF", "RUS"], ["NLD", "MDG"]] as const) {
+  const r = pool.find((c) => c.iso3 === reference), t = pool.find((c) => c.iso3 === target);
+  if (!r || !t) { check(false, `${target} beside ${reference}: both are in the pool`); continue; }
+  const looks: string[] = [];
+  for (let step = -SLIDER_STEPS; step <= SLIDER_STEPS; step += 1) {
+    const guess = areaForStep(r.area, step), points = pointsFor(guess, t.area), look = guessLook(guess, t.area, points);
+    check(look === (points >= NEAR_POINTS ? "near" : guess > t.area ? "over" : "under") && (look !== "near" || /^(Very close|Spot on)$/.test(sizeWord(points))), `${target} beside ${reference}, step ${step}: ${points} points are drawn "${look}"`);
+    if (look !== looks[looks.length - 1]) looks.push(look);
+  }
+  check(looks.join() === "under,near,over", `${target} beside ${reference}: from the slider's low end to its high one a guess is too small, near and too big, each once (${looks.join()})`);
 }
 // An article stays with the word after it wherever a sentence is printed: every article of a name, and nothing else of it.
 check(heldName("the Republic of the Congo") === "the\u00a0Republic of the\u00a0Congo" && heldName("The United Kingdom") === "The\u00a0United Kingdom" && heldName("Netherlands") === "Netherlands" && heldName("Lesotho") === "Lesotho",
@@ -178,10 +265,24 @@ function fits(layout: ReturnType<typeof stageLayout>, r: SizeUpRound, targetArea
 }
 
 const seen = new Map<string, number>();
+const seenBeside = new Map<string, number>();
+/** Boards with a pair that the stage draws small, and where on the board such pairs stand. */
+let boardsWithSmall = 0;
+const smallAt = [0, 0, 0, 0, 0];
 const SEEDS = 4000;
+/** The farthest a truth can lie from equal area: sixteen times is four doublings. */
+const FARTHEST = STEPS_PER_DOUBLING * Math.log2(MAX_RATIO);
+check(FARTHEST === 160 && SLIDER_STEPS - FARTHEST === 40, `the farthest pair lies at step ${FARTHEST}, 40 steps short of either end of the slider`);
 let nearestTruth = Infinity;
 let farthestTruth = 0;
 let stageLayouts = 0;
+/** Rounds whose country to size is the smaller one of the pair, rounds beyond four times, and the smallest a pair is drawn at its true sizes. */
+let smallerTargets = 0, beyondFour = 0, smallestTrue = Infinity;
+/** Every dealt board as its pairs of areas, for the scores of play without a look further down. */
+const dealtBoards: { reference: number; target: number }[][] = [];
+/** Pairs whose stage keeps its scale for some steps beyond the envelope, and the most steps it does. */
+const heldPairs = new Set<string>();
+let longestHold = 0;
 for (let seed = 1; seed <= SEEDS; seed += 1) {
   const a = createSizeUp(mulberry32(seed));
   const b = createSizeUp(mulberry32(seed));
@@ -189,18 +290,34 @@ for (let seed = 1; seed <= SEEDS; seed += 1) {
   check(a.rounds.length === ROUNDS && a.current === 0 && a.phase === "sizing" && a.total === 0, `seed ${seed}: five rounds, none played`);
   const isos = a.rounds.flatMap((r) => [r.reference.iso3, r.target.iso3]);
   check(new Set(isos).size === isos.length, `seed ${seed}: no country twice`);
+  // The round that counts double is not the pair that is hardest to see: a pair drawn small stands there only when all five are.
+  const shares = a.rounds.map((r) => openingShare(r.reference, r.target));
+  const smallOnes = shares.map((share) => share < DOUBLED_MIN_SHARE);
+  if (smallOnes.some(Boolean)) boardsWithSmall += 1;
+  smallOnes.forEach((isSmall, i) => { if (isSmall) smallAt[i] += 1; });
+  check(!smallOnes[ROUNDS - 1] || smallOnes.every(Boolean), `seed ${seed}: the doubled round is no pair drawn small while another pair of the board is drawn larger (${shares.map((share) => (share * 100).toFixed(1)).join(", ")} percent of the stage)`);
+  check(shares.every((share) => share > 0.05 && share < 0.9), `seed ${seed}: every pair covers a plausible share of the stage (${shares.map((share) => (share * 100).toFixed(1)).join(", ")})`);
+  dealtBoards.push(a.rounds.map((r) => ({ reference: r.reference.area, target: r.target.area })));
   for (const r of a.rounds) {
     seen.set(r.target.iso3, (seen.get(r.target.iso3) ?? 0) + 1);
+    seenBeside.set(r.reference.iso3, (seenBeside.get(r.reference.iso3) ?? 0) + 1);
     const ratio = r.target.area / r.reference.area;
     check(REFERENCE_ISO3.includes(r.reference.iso3), `seed ${seed}: reference from the list`);
     check(ratio <= MAX_RATIO && ratio >= 1 / MAX_RATIO && (ratio >= MIN_RATIO || ratio <= 1 / MIN_RATIO), `seed ${seed}: ratio ${ratio.toFixed(2)} in range`);
     const truth = truthStep(r.reference.area, r.target.area);
     nearestTruth = Math.min(nearestTruth, Math.abs(truth - START_STEP));
     farthestTruth = Math.max(farthestTruth, Math.abs(truth));
-    // The opening is never the answer and the slider's ends say nothing: the truth keeps 12 steps from the opening and 20 from either end.
-    check(Math.abs(truth - START_STEP) >= 12 && Math.abs(truth) <= 80 + 1e-9, `seed ${seed}: the truth is at least 12 steps from the opening and at most 80 (${truth.toFixed(1)})`);
+    if (ratio < 1) smallerTargets += 1;
+    if (Math.abs(truth) > 2 * STEPS_PER_DOUBLING) beyondFour += 1;
+    // The opening is never the answer and the slider's ends say nothing: the truth keeps 12 steps from the opening and 40 from either end.
+    check(Math.abs(truth - START_STEP) >= 12 && Math.abs(truth) <= FARTHEST + 1e-9, `seed ${seed}: the truth is at least 12 steps from the opening and at most ${FARTHEST} (${truth.toFixed(1)})`);
     check(keysOf(r) === "guess,points,reference,target" && r.guess === null && r.points === null, `seed ${seed}: a dealt round holds its two countries and no opening position`);
-    check(pointsFor(areaForStep(r.reference.area, Math.round(truth)), r.target.area) === 100, `seed ${seed}: the best step scores 100`);
+    // A perfect 100 is within reach in every round: the step nearest to the truth is on the slider and scores it.
+    check(Math.abs(Math.round(truth)) <= SLIDER_STEPS && pointsFor(areaForStep(r.reference.area, Math.round(truth)), r.target.area) === 100, `seed ${seed}: the step nearest to the truth (${Math.round(truth)}) is on the slider and scores 100`);
+    // Neither country is a speck when both stand at their true sizes (the dealer's floor), and the dealer says so itself.
+    const drawnTrue = trueSide(r.reference, r.target);
+    smallestTrue = Math.min(smallestTrue, drawnTrue);
+    check(drawnTrue >= TRUE_MIN_SIDE && pairable(r.reference, r.target), `seed ${seed}: ${r.target.iso3} beside ${r.reference.iso3} keeps the smaller country at ${TRUE_MIN_SIDE} stage units or more at the true sizes (${drawnTrue.toFixed(1)})`);
     for (const country of [r.reference, r.target]) {
       const shape = shapes[country.iso3];
       check(!!shape && country.outline.d === shape.d && country.outline.w === shape.w && country.outline.h === shape.h, `seed ${seed}: ${country.iso3} carries the outline of the shapes file`);
@@ -211,26 +328,43 @@ for (let seed = 1; seed <= SEEDS; seed += 1) {
     let sizing = true;
     let constant = true;
     let pullsBack = true;
-    let before = envelope.scale;
+    let movesIn = true;
+    let before = Infinity;
+    /** Steps beyond the envelope at which the stage keeps its scale. */
+    let stays = 0;
     for (let step = -SLIDER_STEPS; step <= SLIDER_STEPS; step += 1) {
       const layout = stageLayout(r.reference.area, r.reference.outline, r.target.outline, step);
       stageLayouts += 1;
       if (!fits(layout, r, [areaForStep(r.reference.area, step)])) sizing = false;
-      if (step <= STAGE_ENVELOPE_STEP) {
+      if (step < -STAGE_ENVELOPE_STEP) {
+        // Under the envelope the view moves in as the slider goes down, and never the other way: on its way up from the
+        // low end each step's scale is at most the one before, and at least the one every round opens in.
+        if (layout.scale > before || layout.scale < envelope.scale) movesIn = false;
+        before = layout.scale;
+      } else if (step <= STAGE_ENVELOPE_STEP) {
         if (layout.scale !== envelope.scale || layout.refX !== envelope.refX || layout.targetX !== envelope.targetX || layout.refShare !== envelope.refShare) constant = false;
+        before = envelope.scale;
       } else {
-        if (!(layout.scale < before)) pullsBack = false;
+        // The view pulls back with every step. The one case in which it stays: the reference itself stands as tall as the
+        // stage allows (its top at the stage's padding), so a wider target still has room beside it. It never comes closer.
+        const refTop = boxAt(layout, layout.refX, r.reference.outline, r.reference.area).top;
+        const refFills = Math.abs(refTop - (STAGE_H - layout.ground)) < EPS;
+        if (layout.scale === before && refFills) stays += 1;
+        else if (!(layout.scale < before)) pullsBack = false;
         before = layout.scale;
       }
     }
-    check(sizing, `seed ${seed}: at every step from -100 to 100 both outlines lie inside the stage, side by side`);
-    check(constant, `seed ${seed}: up to step ${STAGE_ENVELOPE_STEP} the stage keeps one scale and one place for both outlines`);
-    check(pullsBack, `seed ${seed}: beyond step ${STAGE_ENVELOPE_STEP} the view pulls back with every step`);
+    if (stays) { heldPairs.add(`${r.reference.iso3}:${r.target.iso3}`); longestHold = Math.max(longestHold, stays); }
+    check(sizing, `seed ${seed}: at every step from -${SLIDER_STEPS} to ${SLIDER_STEPS} both outlines lie inside the stage, side by side`);
+    check(constant, `seed ${seed}: from step -${STAGE_ENVELOPE_STEP} to ${STAGE_ENVELOPE_STEP} the stage keeps one scale and one place for both outlines`);
+    check(movesIn, `seed ${seed}: under step -${STAGE_ENVELOPE_STEP} the view moves in with the slider`);
+    check(pullsBack, `seed ${seed}: beyond step ${STAGE_ENVELOPE_STEP} the view pulls back with every step, or stays while the reference fills the height of the stage`);
     // The stage in a reveal: whatever the guess and the truth, both fit. The dealt truth, and the two extremes the pairing rule allows.
     let reveal = true;
     for (const trueArea of [r.target.area, r.reference.area * MAX_RATIO, r.reference.area / MAX_RATIO]) {
-      for (const guess of [-100, -37, 0, 50, 63, 100]) {
-        const layout = stageLayout(r.reference.area, r.reference.outline, r.target.outline, Math.max(guess, truthStep(r.reference.area, trueArea)));
+      for (const guess of [-SLIDER_STEPS, -160, -100, -37, 0, 50, 63, 100, 160, SLIDER_STEPS]) {
+        const truth = truthStep(r.reference.area, trueArea);
+        const layout = stageLayout(r.reference.area, r.reference.outline, r.target.outline, Math.min(guess, truth), Math.max(guess, truth));
         if (!fits(layout, r, [areaForStep(r.reference.area, guess), trueArea])) reveal = false;
       }
     }
@@ -242,7 +376,58 @@ for (let seed = 1; seed <= SEEDS; seed += 1) {
 }
 const targets = [...seen.keys()];
 check(targets.length === pool.length, `every pool country is dealt as a target (${targets.length} of ${pool.length})`);
+// Up to four times every dealt pair pulled back from step 51 on. Sixteen times puts a compact country beside a tall
+// reference many times its size: there the reference fills the height for a few steps more. Rare, and short.
+check(heldPairs.size <= 5 && longestHold <= 10, `the stage keeps its scale beyond step ${STAGE_ENVELOPE_STEP} for ${heldPairs.size} dealt pair(s), ${longestHold} steps at most (${[...heldPairs].join(", ")})`);
+check(seenBeside.size === REFERENCE_ISO3.length, `every reference is dealt beside a target (${seenBeside.size} of ${REFERENCE_ISO3.length})`);
+// No reference is on every second board. With 23 references the Netherlands stood on 43 % of the boards and Switzerland on 42 %.
+const besides = [...seenBeside].map(([iso3, n]) => ({ iso3, share: n / SEEDS })).sort((x, y) => y.share - x.share);
+check(besides[0].share <= 0.36 && besides[1].share <= 0.28, `the reference seen most, ${besides[0].iso3}, stands on ${(besides[0].share * 100).toFixed(1)} % of boards, the next, ${besides[1].iso3}, on ${(besides[1].share * 100).toFixed(1)} %`);
+check(REFERENCE_ISO3.every((iso3, i) => i === 0 || (pool.find((c) => c.iso3 === iso3)?.area ?? 0) >= (pool.find((c) => c.iso3 === REFERENCE_ISO3[i - 1])?.area ?? Infinity)), "the references are listed from the smallest to the largest, so a gap between two of them is easy to see");
+// The direction of a pair is dealt: one draw a round says which of the two should be the bigger one. Left to the pool,
+// the country to size was the smaller one in 68 % of rounds; with the draw it is in three of five, and stays there.
+const smallerShare = smallerTargets / (SEEDS * ROUNDS);
+check(smallerShare >= 0.52 && smallerShare <= 0.62, `the country to size is the smaller one of its pair in 52 to 62 % of rounds (${(smallerShare * 100).toFixed(1)} %)`);
+// The spread the soft curve needs is dealt, to its end: nearly half the rounds lie beyond four times, and some near sixteen.
+const beyondShare = beyondFour / (SEEDS * ROUNDS);
+check(beyondShare > 0.35 && farthestTruth > FARTHEST - 5 && farthestTruth <= FARTHEST + 1e-9, `pairs beyond four times are ${(beyondShare * 100).toFixed(1)} % of rounds, the farthest at step ${farthestTruth.toFixed(1)} of ${FARTHEST}`);
+
+// --- the floor at the true sizes ---------------------------------------------------
+// Counted over every pair the ratio rule allows, not sampled: which pairs the floor takes out, and what it leaves.
+const everyReference = pool.filter((c) => REFERENCE_ISO3.includes(c.iso3));
+const inRatio = (r: SizeUpCountry, t: SizeUpCountry): boolean => {
+  const ratio = t.area / r.area;
+  return r.iso3 !== t.iso3 && ratio <= MAX_RATIO && ratio >= 1 / MAX_RATIO && (ratio >= MIN_RATIO || ratio <= 1 / MIN_RATIO);
+};
+const byRatio = everyReference.flatMap((r) => pool.filter((t) => inRatio(r, t)).map((t) => ({ r, t, side: trueSide(r, t) })));
+const underFloor = byRatio.filter((pair) => pair.side < TRUE_MIN_SIDE);
+check(byRatio.every((pair) => pairable(pair.r, pair.t) === (pair.side >= TRUE_MIN_SIDE)) && pool.every((c) => !pairable(c, c)), "the dealer pairs exactly the countries the ratio rule allows and the floor keeps, and no country with itself");
+// The floor has work to do, and does not empty the range: under a twentieth of the pairs go.
+check(underFloor.length > 0 && underFloor.length / byRatio.length < 0.05, `the floor takes ${underFloor.length} of ${byRatio.length} pairs out (${((underFloor.length / byRatio.length) * 100).toFixed(1)} %)`);
+check(smallestTrue >= TRUE_MIN_SIDE && smallestTrue < TRUE_MIN_SIDE * 1.2, `over ${SEEDS} boards the smallest country at the true sizes is drawn ${smallestTrue.toFixed(1)} stage units on its longer side, pairs near the floor of ${TRUE_MIN_SIDE} included`);
+// What it measures: in the layout that holds both true sizes, the longer side of the smaller country's box.
+{
+  const unfit = underFloor.concat(byRatio.filter((pair) => pair.side >= TRUE_MIN_SIDE).slice(0, 400)).filter(({ r, t, side }) => {
+    const layout = stageLayout(r.area, r.outline, t.outline, truthStep(r.area, t.area));
+    const longer = (c: SizeUpCountry) => Math.max(c.outline.w, c.outline.h) * layout.scale * unitKm(c.area);
+    return Math.abs(side - Math.min(longer(r), longer(t))) > 1e-9 || !fits(layout, { reference: r, target: t, guess: null, points: null }, [t.area]);
+  });
+  check(unfit.length === 0, `the measure is the longer side of the smaller country in the layout that holds both true sizes (${unfit.length} pairs differ)`);
+}
+// Every country can still be the one to size, and every reference still has countries to stand beside.
+const orphans = pool.filter((t) => !everyReference.some((r) => pairable(r, t)));
+const idle = everyReference.filter((r) => !pool.some((t) => pairable(r, t)));
+check(orphans.length === 0 && idle.length === 0, `every country of the pool keeps a reference and every reference a country to size (${orphans.map((c) => c.iso3).join(", ")}; ${idle.map((c) => c.iso3).join(", ")})`);
+const fewest = Math.min(...pool.map((t) => everyReference.filter((r) => pairable(r, t)).length));
+check(fewest >= 3, `every country has at least three references to stand beside (the fewest has ${fewest})`);
+// Not an empty promise: such pairs are dealt, on more than a tenth of the boards, and stand in the four single rounds.
+check(DOUBLED_MIN_SHARE === 0.15 && boardsWithSmall > SEEDS / 10 && smallAt[ROUNDS - 1] === 0 && smallAt.slice(0, ROUNDS - 1).every((n) => n > 0),
+  `pairs drawn under ${DOUBLED_MIN_SHARE * 100} percent of the stage are dealt on ${boardsWithSmall} of ${SEEDS} boards, by round ${smallAt.join(", ")}: never in the last`);
+const chile = pool.find((c) => c.iso3 === "CHL"), egypt = pool.find((c) => c.iso3 === "EGY"), france = pool.find((c) => c.iso3 === "FRA"), spain = pool.find((c) => c.iso3 === "ESP");
+check(!!chile && !!egypt && !!france && !!spain && openingShare(egypt, chile) < 0.08 && openingShare(france, spain) > 0.25,
+  `the measure tells a long, thin country beside a compact one from two compact ones (Chile next to Egypt ${chile && egypt ? (openingShare(egypt, chile) * 100).toFixed(1) : "?"}, Spain next to France ${france && spain ? (openingShare(france, spain) * 100).toFixed(1) : "?"} percent)`);
 const counts = [...seen.values()].sort((x, y) => x - y);
+console.log(`check-size-up: pairs drawn under ${DOUBLED_MIN_SHARE * 100} % of the stage on ${boardsWithSmall} of ${SEEDS} boards, by round ${smallAt.join(", ")}`);
 console.log(`check-size-up: ${pool.length} countries; over ${SEEDS} boards each target appears ${counts[0]} to ${counts[counts.length - 1]} times; the truth lies ${nearestTruth.toFixed(1)} to ${farthestTruth.toFixed(1)} steps from equal area; ${stageLayouts} stage layouts`);
 
 const excluded = createSizeUp(mulberry32(7), { exclude: ["DEU", "FRA", "BRA"] });
@@ -291,28 +476,93 @@ for (let seed = 1; seed <= 400; seed += 1) {
 }
 
 // --- lazy play ----------------------------------------------------------------
-// An untouched lock scores what equal area is worth: the opening must not be a good day by itself.
-// Measured on these 3,000 boards: median 388 of 600, at or above the Daily target on 24.5 % of them.
+// An untouched lock scores what equal area is worth, and no size set without a look at the pair scores much more:
+// the opening is no good day by itself, and neither is one position of the slider locked five times.
+// With pairs of at most four times the untouched board had a median of 388 of 600 and reached the Daily target on
+// 23.4 % of boards, the best single size on 49.3 %. These bounds are why pairs go up to sixteen times.
 const PAR = 420;
 const lazy: number[] = [];
-for (let seed = 1; seed <= 3000; seed += 1) {
+/** The points of every round that was locked untouched. */
+const lazyRounds: number[] = [];
+for (let seed = 1; seed <= SEEDS; seed += 1) {
   let state = createSizeUp(mulberry32(seed));
   while (state.phase !== "results") state = state.phase === "sizing" ? lock(state, START_STEP) : next(state);
   lazy.push(state.total);
+  for (const round of state.rounds) lazyRounds.push(round.points ?? -1);
 }
 const lazyShare = lazy.filter((total) => total >= PAR).length / lazy.length;
-check(median(lazy) < PAR, `locking every round untouched has a median under the Daily target (${median(lazy)} of ${PAR})`);
-check(lazyShare < 0.3, `and reaches it on fewer than 30 % of boards (${(lazyShare * 100).toFixed(1)} %)`);
-check(Math.min(...lazy) >= 5 * 40 && Math.max(...lazy) <= 540, `an untouched board scores between 200 and 540 (${Math.min(...lazy)} to ${Math.max(...lazy)})`);
+check(median(lazy) < 300, `locking every round untouched has a median far under the Daily target (${median(lazy)} of ${PAR})`);
+check(lazyShare < 0.03, `and reaches it on fewer than 3 % of boards (${(lazyShare * 100).toFixed(1)} %)`);
+// Equal area is worth nothing from ten times on, so a board can score 0 untouched; five pairs a quarter apart would score 540.
+check(Math.min(...lazy) >= 0 && Math.max(...lazy) <= 540, `an untouched board scores between 0 and 540 (${Math.min(...lazy)} to ${Math.max(...lazy)})`);
+/** What a board scores when the same step is locked in every round, from the dealt areas and the rules alone. */
+const totalAt = (board: readonly { reference: number; target: number }[], step: number): number =>
+  board.reduce((sum, pair, i) => sum + ROUND_WEIGHTS[i] * pointsFor(areaForStep(pair.reference, step), pair.target), 0);
+check(dealtBoards.length === SEEDS && dealtBoards.every((board, i) => totalAt(board, START_STEP) === lazy[i]), `the untouched totals of the ${SEEDS} dealt boards are those the rules give for step ${START_STEP} in every round`);
+// The best constant guess: one position of the slider, locked in every round of every board. Every step is tried, the
+// positions a quarter doubling apart among them.
+let bestShare = { step: 0, share: -1 }, bestQuarter = { step: 0, share: -1 }, bestMedian = { step: 0, median: -1, share: 0 };
+for (let step = -SLIDER_STEPS; step <= SLIDER_STEPS; step += 1) {
+  const totals = dealtBoards.map((board) => totalAt(board, step));
+  const share = totals.filter((total) => total >= PAR).length / totals.length;
+  const mid = median(totals);
+  if (share > bestShare.share) bestShare = { step, share };
+  if (step % (STEPS_PER_DOUBLING / 4) === 0 && share > bestQuarter.share) bestQuarter = { step, share };
+  if (mid > bestMedian.median) bestMedian = { step, median: mid, share };
+}
+check(bestQuarter.share < 0.1 && bestShare.share < 0.1, `no single size locked in every round reaches the Daily target on a tenth of the boards: the best a quarter doubling apart is step ${bestQuarter.step} on ${(bestQuarter.share * 100).toFixed(1)} %, the best of all 401 step ${bestShare.step} on ${(bestShare.share * 100).toFixed(1)} %`);
+// A size for each reference, chosen without a look at the country to size: what the first country alone gives away. Beside
+// Russia everything is smaller, beside Belgium nearly everything is bigger. Its best guess is learnt on one half of the
+// boards and played on the other.
+const learnt = SEEDS / 2;
+const truthsBeside = new Map<number, number[]>();
+for (const board of dealtBoards.slice(0, learnt)) for (const pair of board) truthsBeside.set(pair.reference, [...(truthsBeside.get(pair.reference) ?? []), truthStep(pair.reference, pair.target)]);
+const usualStep = new Map([...truthsBeside].map(([reference, steps]) => [reference, Math.round(median(steps))]));
+/** What a board scores when the step of a round is a function of its pair. */
+const totalBy = (board: readonly { reference: number; target: number }[], stepOf: (pair: { reference: number; target: number }) => number): number =>
+  board.reduce((sum, pair, i) => sum + ROUND_WEIGHTS[i] * pointsFor(areaForStep(pair.reference, stepOf(pair)), pair.target), 0);
+const byReference = dealtBoards.slice(learnt).map((board) => totalBy(board, (pair) => usualStep.get(pair.reference) ?? 0));
+const byReferenceShare = byReference.filter((total) => total >= PAR).length / byReference.length;
+check(byReferenceShare < 0.25 && median(byReference) < PAR - 50, `the usual size beside each reference, with no look at the second country, reaches the target on ${(byReferenceShare * 100).toFixed(1)} % of boards (median ${median(byReference)})`);
+// Whoever knows of every pair which country is the bigger one, and always answers with the same factor, is no lazy
+// player: that is half of what the game asks. The target is a par, not a wall, and such a player may reach it. What
+// has to stay out of reach is a good board without a feeling for how much.
+let direction = { step: 0, median: -1, share: 0, sharp: 0 };
+for (let step = 40; step <= 120; step += 10) {
+  const totals = dealtBoards.map((board) => totalBy(board, (pair) => (pair.target > pair.reference ? step : -step)));
+  if (median(totals) > direction.median) direction = { step, median: median(totals), share: totals.filter((total) => total >= PAR).length / totals.length, sharp: totals.filter((total) => total >= 540).length / totals.length };
+}
+check(direction.share < 0.75 && direction.sharp < 0.01, `right about the bigger country in every round and always ${guessRelation(direction.step)}: median ${direction.median}, the target on ${(direction.share * 100).toFixed(1)} % of boards, 540 on ${(direction.sharp * 100).toFixed(2)} %`);
+check(bestMedian.median < PAR - 100, `and the single size with the best median stays a hundred points under the target (step ${bestMedian.step}, ${guessRelation(bestMedian.step)}: median ${bestMedian.median}, ${(bestMedian.share * 100).toFixed(1)} % at or above ${PAR})`);
+
+// --- the word of a round --------------------------------------------------------
+// Size Up's own (22 December 2026). The curve is generous on purpose: twice or half the true area still scores 70.
+// Under the word list Flag Mixer uses ("Close" from 50) a round that was locked without a look read "Close" or better
+// four times in five. "Close" therefore begins at 70 here, and 20 to 69 reads "Off". The points, the tone bands and
+// the share squares are not touched by this: only the word.
+const wordAt = (points: number[]) => points.map(sizeWord).join("|");
+check(wordAt([100, 95]) === "Spot on|Spot on" && wordAt([94, 80]) === "Very close|Very close", `95 and up reads "Spot on", 80 to 94 "Very close" (${wordAt([100, 95, 94, 80])})`);
+check(wordAt([79, 70]) === "Close|Close", `70 to 79 reads "Close" (${wordAt([79, 70])})`);
+check(wordAt([69, 50, 49, 20]) === "Off|Off|Off|Off", `20 to 69 reads "Off": 69 is not "Close" (${wordAt([69, 50, 49, 20])})`);
+check(wordAt([19, 0]) === "Far off|Far off", `under 20 reads "Far off" (${wordAt([19, 0])})`);
+check(sizeWord(pointsFor(2_000_000, 1_000_000)) === "Close" && pointsFor(2_000_000, 1_000_000) === 70, `a size twice the true one scores 70 and is the least that reads "Close" (${pointsFor(2_000_000, 1_000_000)})`);
+check([pointsTone(80), pointsTone(79), pointsTone(50), pointsTone(49)].join() === "good,neutral,neutral,bad", "the tone bands of the points stay at 80 and 50");
+check(NEAR_POINTS === 90, "from 90 points the stage draws the guess as its dashes alone");
+const reads = (word: (points: number) => string, wanted: readonly string[]) => lazyRounds.filter((points) => wanted.includes(word(points))).length / lazyRounds.length;
+const lazyOff = reads(sizeWord, ["Off", "Far off"]);
+const lazyPraised = reads(sizeWord, ["Close", "Very close", "Spot on"]);
+check(lazyRounds.length === SEEDS * ROUNDS && lazyRounds.every((points) => points >= 0), `every untouched round of the ${SEEDS} boards was counted (${lazyRounds.length})`);
+check(lazyOff > 0.7 && lazyPraised < 0.3, `a round locked untouched reads "Off" three times in four (${(lazyOff * 100).toFixed(1)} % "Off" or "Far off", ${(lazyPraised * 100).toFixed(1)} % "Close" or better)`);
+// The control: the same rounds under the word list of Flag Mixer, which is why Size Up does not use it. With pairs of
+// at most four times that list praised four untouched rounds in five; with sixteen times it still praises nearly
+// twice as many as Size Up's own.
+const sharedPraised = reads(roundWord, ["Close", "Very close", "Spot on"]);
+check(sharedPraised > lazyPraised * 1.5 && sharedPraised > lazyPraised + 0.15, `under the word list shared with Flag Mixer the same rounds read "Close" or better far more often (${(sharedPraised * 100).toFixed(1)} % against ${(lazyPraised * 100).toFixed(1)} %)`);
 
 // --- sizes on the wire and in the snapshot ---------------------------------------
 // Every dealable pair, heaviest first: a board's worst cases are computed, not sampled.
-const references = pool.filter((c) => REFERENCE_ISO3.includes(c.iso3));
-const dealable = (r: SizeUpCountry, t: SizeUpCountry): boolean => {
-  const ratio = t.area / r.area;
-  return r.iso3 !== t.iso3 && ratio <= MAX_RATIO && ratio >= 1 / MAX_RATIO && (ratio >= MIN_RATIO || ratio <= 1 / MIN_RATIO);
-};
-const pairs = references.flatMap((r) => pool.filter((t) => dealable(r, t)).map((t) => ({ r, t, weight: r.outline.d.length + t.outline.d.length }))).sort((x, y) => y.weight - x.weight);
+// The dealer's own rule says which pairs those are, some three thousand of them.
+const pairs = everyReference.flatMap((r) => pool.filter((t) => pairable(r, t)).map((t) => ({ r, t, weight: r.outline.d.length + t.outline.d.length }))).sort((x, y) => y.weight - x.weight);
 const boardOf = (chosen: readonly { r: SizeUpCountry; t: SizeUpCountry }[]): SizeUpState => ({ rounds: chosen.map((p) => ({ reference: p.r, target: p.t, guess: null, points: null })), current: 0, phase: "sizing", total: 0 });
 /** The heaviest set of `n` dealable pairs that share no country, by branch and bound over the sorted list. */
 function heaviest(n: number): typeof pairs {
@@ -332,7 +582,8 @@ function heaviest(n: number): typeof pairs {
   walk(0, new Set(), [], 0);
   return best.chosen;
 }
-const worstOpen = bytes(sizeUpView(boardOf(heaviest(1))));
+const heaviestPair = heaviest(1);
+const worstOpen = bytes(sizeUpView(boardOf(heaviestPair)));
 // The heaviest reply is a reveal with its nextView: rounds four and five are the two heaviest pairs, three light rounds give the history.
 const two = heaviest(2);
 const taken = new Set(two.flatMap((p) => [p.r.iso3, p.t.iso3]));
@@ -350,8 +601,11 @@ const worstBoard = boardOf(heaviest(5));
 const worstSolution = bytes(worstBoard);
 const worstSnapshot = worstSolution + bytes(sizeUpView(worstBoard));
 check(pairs.length >= 500 && two.length === 2 && filler.length === 3 && worstBoard.rounds.length === ROUNDS, `the dealer has pairs to choose from (${pairs.length})`);
-// Budgets with a little room over the 1:10m outlines (7,287 B, 16,494 B, 29,710 B and 36,997 B): a rebuild that makes boards heavier shows up here.
-check(worstOpen <= 8 * 1024, `the heaviest open round is at most 8 KB on the wire (${worstOpen} B)`);
+// Budgets with a little room over the 1:10m outlines: a rebuild that makes boards heavier shows up here. The outlines
+// are the ones they were. What grew is the choice: up to four times the heaviest pair, reveal, board and snapshot were
+// 7,287 B, 16,494 B, 29,710 B and 36,997 B; up to sixteen times two heavier outlines may share a round, and they are
+// 8,212 B, 17,747 B, 30,745 B and 38,957 B. Three budgets hold as they were. The open round's moves from 8 to 9 KB.
+check(worstOpen <= 9 * 1024, `the heaviest open round is at most 9 KB on the wire (${worstOpen} B)`);
 check(worstReveal <= 18 * 1024, `the heaviest reveal with its next round is at most 18 KB (${worstReveal} B)`);
 check(worstSolution <= 32 * 1024 && worstSnapshot <= 40 * 1024, `the heaviest dealt board is at most 32 KB, and 40 KB with its first view beside it in the snapshot (${worstSolution} B, ${worstSnapshot} B)`);
 
@@ -378,15 +632,43 @@ check(unclamped(half.state, -40).every((r) => r.points !== null && r.points >= 6
 const enc = codec.enc(twice.log);
 check(enc.length === 27 && JSON.stringify(codec.dec(enc)) === JSON.stringify(twice.log), `codec round trip (${enc})`);
 let refused = 0;
-for (const bad of ["x1", "z1l999", "z1q", "z1l20", `z1${"n".repeat(60)}`]) { try { codec.dec(bad); } catch { refused += 1; } }
-check(refused === 5, "codec refuses malformed logs");
+for (const bad of ["x1", "z2l999", "z2l401", "z2q", "z2l20", `z2${"n".repeat(60)}`]) { try { codec.dec(bad); } catch { refused += 1; } }
+check(refused === 6, "codec refuses malformed logs");
+// A log of the slider that ran from -100 to 100 is refused whole. Its tokens fit today's pattern, and read with today's
+// offset a lock at +40 (`l140`) would be a lock at -60: so the tag changed with the range, and no token of it is read.
+const oldLogs = ["z1", "z1l140", "z1l000nl200", "z1l140nl060nl100nl120nl089n", enc.replace(/^z2/, "z1")];
+const misread = oldLogs.filter((log) => { try { codec.dec(log); return true; } catch (error) { return !(error instanceof Error) || !/another version/.test(error.message); } });
+check(enc.startsWith("z2") && misread.length === 0, `a log written under the old range is refused as a log of another version, never read (${misread.join(", ")})`);
+// What the session layer makes of such a log: the board as it was dealt, with no move on it.
+{
+  const dealt = JSON.stringify(gameModule.create(12, "practice", "2026-12-22"));
+  const resumed = oldLogs.map((log) => replay(gameModule, 12, "practice", "2026-12-22", log));
+  check(resumed.every((r) => r.actions.length === 0 && JSON.stringify(r.state) === dealt), "a board resumed from a log of the old range is the board as it was dealt, with no lock on it");
+  const today = replay(gameModule, 12, "practice", "2026-12-22", enc);
+  check(today.actions.length === twice.log.length && JSON.stringify(today.state) === JSON.stringify(twice.state), "and a log of today's range resumes to the board it was played to");
+}
 // The codec is the session layer's validator: what cannot be written is not a move. The first three were written before the guard
 // (an unknown tag was skipped, `true` became step 1, a fraction a text the decoder then refused).
-const junk: unknown[] = [{ t: "skip" }, { t: "lock", s: true }, { t: "lock", s: 1.5 }, { t: "lock", s: 101 }, { t: "lock", s: -101 }, { t: "lock", s: "40" }, { t: "lock", s: Number.NaN }, { t: "lock" }, null, undefined, "lock", 40, [{ t: "next" }], {}];
+const junk: unknown[] = [{ t: "skip" }, { t: "lock", s: true }, { t: "lock", s: 1.5 }, { t: "lock", s: SLIDER_STEPS + 1 }, { t: "lock", s: -SLIDER_STEPS - 1 }, { t: "lock", s: "40" }, { t: "lock", s: Number.NaN }, { t: "lock" }, null, undefined, "lock", 40, [{ t: "next" }], {}];
 let unwritten = 0;
 for (const action of junk) { try { codec.enc([action as SizeUpAction]); } catch { unwritten += 1; } }
 check(unwritten === junk.length, `the encoder refuses everything that is not a next or a lock of a whole step in range (${unwritten} of ${junk.length})`);
-check(codec.enc([{ t: "lock", s: -100 }, { t: "next" }, { t: "lock", s: 100 }]) === "z1l000nl200" && codec.dec("").length === 0, "the slider's ends are written, and an empty log is no move");
+const written = (actions: SizeUpAction[]): string | null => { try { return codec.enc(actions); } catch { return null; } };
+check(written([{ t: "lock", s: -SLIDER_STEPS }, { t: "next" }, { t: "lock", s: SLIDER_STEPS }]) === "z2l000nl400" && codec.dec("").length === 0, `the slider's ends are written as l000 and l400, and an empty log is no move (${written([{ t: "lock", s: -SLIDER_STEPS }, { t: "next" }, { t: "lock", s: SLIDER_STEPS }])})`);
+// The codec spells the range out instead of importing it: it is held to the rules here, step by step.
+{
+  let wrong = 0;
+  for (let step = -SLIDER_STEPS - 3; step <= SLIDER_STEPS + 3; step += 1) {
+    const inRange = step >= -SLIDER_STEPS && step <= SLIDER_STEPS;
+    let written: string | null = null;
+    try { written = codec.enc([{ t: "lock", s: step }]); } catch { written = null; }
+    const token = `z2l${String(step + SLIDER_STEPS).padStart(3, "0")}`;
+    let back: SizeUpAction[] | null = null;
+    try { back = codec.dec(token); } catch { back = null; }
+    if (inRange ? written !== token || JSON.stringify(back) !== JSON.stringify([{ t: "lock", s: step }]) : written !== null || (step > SLIDER_STEPS && back !== null)) wrong += 1;
+  }
+  check(wrong === 0, `the codec writes and reads exactly the steps of the slider, -${SLIDER_STEPS} to ${SLIDER_STEPS} (${wrong} differ)`);
+}
 const extra: unknown = { t: "lock", s: 12, points: 100, area: 1 };
 check(JSON.stringify(codec.dec(codec.enc([extra as SizeUpAction]))) === JSON.stringify([{ t: "lock", s: 12 }]), "keys a token has no place for are not stored");
 const payload = gameModule.payload(twice.state, { mode: "practice", dateKey: "2026-12-22", startedAt: "2026-12-22T10:00:00.000Z" });
@@ -400,7 +682,8 @@ const version = gameModule.contentVersion;
 check(typeof version === "number" && Number.isSafeInteger(version) && version >= 1, `the module's content version is a whole number a ticket accepts (${version})`);
 const fresh = gameModule.create(5, "practice", "");
 const locked = lock(fresh, 0);
-check(lock(locked, 0) === locked && next(fresh) === fresh && lock(fresh, 101) === fresh && lock(fresh, 1.5) === fresh, "out-of-turn and out-of-range actions change nothing");
+check(lock(locked, 0) === locked && next(fresh) === fresh && lock(fresh, SLIDER_STEPS + 1) === fresh && lock(fresh, -SLIDER_STEPS - 1) === fresh && lock(fresh, 1.5) === fresh, "out-of-turn and out-of-range actions change nothing");
+check(lock(fresh, SLIDER_STEPS).rounds[0].guess === SLIDER_STEPS && lock(fresh, -SLIDER_STEPS).rounds[0].guess === -SLIDER_STEPS, "a lock at either end of the slider is a move");
 check(gameModule.reduce(fresh, { t: "lock", s: 0 }).rounds[0].points === pointsFor(fresh.rounds[0].reference.area, fresh.rounds[0].target.area), "a lock at the opening scores what equal area is worth");
 
 // --- no d3 in app code ---------------------------------------------------------
@@ -426,8 +709,13 @@ const byLength = correlation(logAreas, pathLengths);
 const byPoints = correlation(logAreas, vertexCounts);
 check(Math.abs(byLength) <= 0.6 && Math.abs(byPoints) <= 0.6, `the length of a path says no more about the area than the design accepted (correlation ${byLength.toFixed(2)} by characters, ${byPoints.toFixed(2)} by points)`);
 console.log(`check-size-up: outlines ${Math.min(...vertexCounts)} to ${Math.max(...vertexCounts)} points, median ${median(vertexCounts)}, ${vertexCounts.filter((n) => n < 40).length} under 40; ${Math.min(...unitAreas)} to ${Math.max(...unitAreas)} square units against ${OUTLINE_UNITS ** 2}; correlation of the logarithm of the area with the path length ${byLength.toFixed(2)}, with the points ${byPoints.toFixed(2)}`);
-console.log(`check-size-up: untouched boards median ${median(lazy)}, ${(lazyShare * 100).toFixed(1)} % at or above ${PAR}; heaviest open round ${worstOpen} B, reveal with its next round ${worstReveal} B, dealt board ${worstSolution} B (${worstSnapshot} B in the snapshot)`);
+console.log(`check-size-up: an untouched round reads "Off" in ${(lazyOff * 100).toFixed(1)} % of cases ("Close" or better in ${(sharedPraised * 100).toFixed(1)} % under the shared word list)`);
+console.log(`check-size-up: untouched boards median ${median(lazy)}, ${(lazyShare * 100).toFixed(1)} % at or above ${PAR}; heaviest open round ${worstOpen} B (${heaviestPair.map((p) => `${p.t.iso3} beside ${p.r.iso3}`).join()}), reveal with its next round ${worstReveal} B, dealt board ${worstSolution} B (${worstSnapshot} B in the snapshot); ${pairs.length} dealable pairs`);
+console.log(`check-size-up: the country to size is the smaller one in ${(smallerShare * 100).toFixed(1)} % of rounds; ${(beyondShare * 100).toFixed(1)} % of rounds lie beyond four times; best single size a quarter doubling apart step ${bestQuarter.step} (${guessRelation(bestQuarter.step)}) on ${(bestQuarter.share * 100).toFixed(1)} % of boards, of all steps ${bestShare.step} on ${(bestShare.share * 100).toFixed(1)} %, best median ${bestMedian.median} at step ${bestMedian.step} (${(bestMedian.share * 100).toFixed(1)} %)`);
+console.log(`check-size-up: seen most as reference ${besides.slice(0, 4).map((x) => `${x.iso3} ${(x.share * 100).toFixed(0)} %`).join(", ")} of boards; the usual size beside each reference reaches ${PAR} on ${(byReferenceShare * 100).toFixed(1)} % (median ${median(byReference)}); always right about the bigger one and always ${guessRelation(direction.step)} on ${(direction.share * 100).toFixed(1)} % (median ${direction.median})`);
+console.log(`check-size-up: the floor of ${TRUE_MIN_SIDE} stage units takes ${underFloor.length} of ${byRatio.length} pairs out (${underFloor.filter((pair) => pair.t.area < pair.r.area).length} with the country to size the smaller one, ${underFloor.filter((pair) => pair.t.area > pair.r.area).length} with the reference); smallest dealt ${smallestTrue.toFixed(1)} units; every country keeps ${fewest} references or more; stage held beyond the envelope for ${[...heldPairs].join(", ") || "no pair"} (${longestHold} steps)`);
 
+for (const [family, count] of families) if (count > 3) console.error(`FAIL ${count} times: ${family}`);
 console.log(`check-size-up: ${checks} assertions, ${failures} failure(s)`);
 if (failures) process.exit(1);
 console.log("check-size-up: clean");

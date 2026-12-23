@@ -135,10 +135,33 @@ function directiveOf(file: string): string | null {
   return null;
 }
 
-/** Specifiers of the imports that survive compilation. */
-function valueImports(file: string): string[] {
+/**
+ * An `import()` or `require()` whose argument is not one fixed text. A bundler cannot know the file either: for a
+ * template or a sum that starts with fixed text it packs every file the fixed part can name (`prefix`, and `tail`
+ * after the last hole); with no fixed start nothing bounds it.
+ */
+interface OpenImport { text: string; line: number; prefix: string | null; tail: string }
+
+interface Imports { fixed: string[]; open: OpenImport[] }
+
+/** The fixed start and end of a specifier that is built at run time, or a null prefix when it has no fixed start. */
+function fixedParts(argument: ts.Expression): { prefix: string | null; tail: string } {
+  if (ts.isTemplateExpression(argument)) {
+    return { prefix: argument.head.text, tail: argument.templateSpans[argument.templateSpans.length - 1].literal.text };
+  }
+  if (ts.isBinaryExpression(argument) && argument.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+    const left = ts.isStringLiteralLike(argument.left) ? argument.left.text : fixedParts(argument.left).prefix;
+    const right = ts.isStringLiteralLike(argument.right) ? argument.right.text : "";
+    return { prefix: left, tail: right };
+  }
+  if (ts.isParenthesizedExpression(argument)) return fixedParts(argument.expression);
+  return { prefix: null, tail: "" };
+}
+
+/** The imports of a parsed file that survive compilation: those with a fixed specifier, and those built at run time. */
+function importsIn(source: ts.SourceFile): Imports {
   const found: string[] = [];
-  const source = sourceOf(file);
+  const open: OpenImport[] = [];
   for (const statement of source.statements) {
     if (ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier)) {
       const clause = statement.importClause;
@@ -157,18 +180,63 @@ function valueImports(file: string): string[] {
       if (!erased) found.push(statement.moduleSpecifier.text);
     }
   }
-  // `import("…")` anywhere in the file, and `require("…")` should one ever appear.
+  // `import(…)` anywhere in the file, and `require(…)`, `require.resolve(…)` and `require.context(…)` should one ever
+  // appear. One fixed text is an edge; anything else is recorded as open and followed or refused by the walk.
   const visit = (node: ts.Node) => {
-    if (ts.isCallExpression(node) && node.arguments.length === 1) {
+    if (ts.isCallExpression(node) && node.arguments.length >= 1) {
       const [argument] = node.arguments;
-      const dynamic = node.expression.kind === ts.SyntaxKind.ImportKeyword;
-      const required = ts.isIdentifier(node.expression) && node.expression.text === "require";
-      if ((dynamic || required) && ts.isStringLiteralLike(argument)) found.push(argument.text);
+      const callee = node.expression;
+      const dynamic = callee.kind === ts.SyntaxKind.ImportKeyword;
+      const required = ts.isIdentifier(callee) && callee.text === "require";
+      const member = ts.isPropertyAccessExpression(callee) && ts.isIdentifier(callee.expression) && callee.expression.text === "require" ? callee.name.text : null;
+      const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
+      const text = node.getText(source).replace(/\s+/g, " ").slice(0, 120);
+      if (dynamic || required || member === "resolve") {
+        if (ts.isStringLiteralLike(argument)) found.push(argument.text);
+        else open.push({ text, line, ...fixedParts(argument) });
+      } else if (member === "context") {
+        // A whole directory by its name: every file under it.
+        if (ts.isStringLiteralLike(argument)) open.push({ text, line, prefix: `${argument.text.replace(/\/$/, "")}/`, tail: "" });
+        else open.push({ text, line, prefix: null, tail: "" });
+      }
     }
     ts.forEachChild(node, visit);
   };
   visit(source);
-  return found;
+  return { fixed: found, open };
+}
+
+/** Specifiers of the imports that survive compilation. */
+function valueImports(file: string): string[] {
+  return importsIn(sourceOf(file)).fixed;
+}
+
+const everyPath: string[] = [];
+function everyPathUnder(dir: string): void {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) everyPathUnder(full);
+    else everyPath.push(full);
+  }
+}
+
+/**
+ * The files an open import can name, as a bundler packs them: every file of `src` whose path starts with the fixed
+ * part and ends with the tail (with or without an extension the resolver adds). Null when nothing bounds it: no
+ * fixed start, or one that names a package.
+ */
+function filesOfOpenImport(from: string, open: OpenImport): string[] | null {
+  if (open.prefix === null) return null;
+  let start: string;
+  if (open.prefix.startsWith("@/")) start = path.join(SRC, open.prefix.slice(2));
+  else if (open.prefix.startsWith(".")) start = path.resolve(path.dirname(from), open.prefix);
+  else return null;
+  // A closing slash is kept exactly once: "@/lib/data/" names what is inside the directory, not its neighbours
+  // (`path.resolve` drops the slash, `path.join` keeps it).
+  if (open.prefix.endsWith("/")) start = `${start.replace(/[\\/]+$/, "")}${path.sep}`;
+  if (everyPath.length === 0) everyPathUnder(SRC);
+  const endings = ["", ".ts", ".tsx", ".js", ".mjs", ".json", `${path.sep}index.ts`, `${path.sep}index.tsx`];
+  return everyPath.filter((file) => file.startsWith(start) && endings.some((ending) => file.endsWith(open.tail + ending)));
 }
 
 /** The file a specifier names, or null for a package. Throws when a local import resolves to nothing. */
@@ -186,6 +254,9 @@ function resolve(from: string, specifier: string): string | null {
 
 const isCode = (file: string) => /\.tsx?$/.test(file) && !file.endsWith(".d.ts");
 
+/** Open imports the walk could not bound, by the file and line they stand at. */
+const unbounded = new Map<string, string>();
+
 /** Every file reachable from `start` through value imports, with the file it was first reached from. */
 function reach(start: string, { stopAtServerActions }: { stopAtServerActions: boolean }): Map<string, string | null> {
   const from = new Map<string, string | null>([[start, null]]);
@@ -196,11 +267,22 @@ function reach(start: string, { stopAtServerActions }: { stopAtServerActions: bo
     // Data, styles and images are leaves. A server action file is a stub in the browser.
     if (!isCode(file)) continue;
     if (stopAtServerActions && file !== start && directiveOf(file) === "use server") continue;
-    for (const specifier of valueImports(file)) {
+    const imports = importsIn(sourceOf(file));
+    for (const specifier of imports.fixed) {
       const target = resolve(file, specifier);
       if (target === null || from.has(target)) continue;
       from.set(target, file);
       queue.push(target);
+    }
+    // An import built at run time reaches every file its fixed part can name; one without a fixed part cannot be walked at all.
+    for (const open of imports.open) {
+      const targets = filesOfOpenImport(file, open);
+      if (targets === null) { unbounded.set(`${rel(file)}:${open.line}`, open.text); continue; }
+      for (const target of targets) {
+        if (from.has(target)) continue;
+        from.set(target, file);
+        queue.push(target);
+      }
     }
   }
   return from;
@@ -256,6 +338,8 @@ for (const start of starts) {
   }
 }
 checks += starts.length;
+// Every import of a client path names its file, or a part of the tree the walk has followed in full.
+ok(unbounded.size === 0, `${unbounded.size} import(s) on a client path are built at run time without a fixed start, so neither this walk nor a reader can say what they load:\n  ${[...unbounded].map(([where, text]) => `${where}  ${text}`).join("\n  ")}`);
 if (failures.length) {
   // One chain per target is enough to act on; the count says how wide it is.
   const firstPerTarget = new Map<string, string>();
@@ -288,7 +372,14 @@ if (failures.length) {
   ok(sizeUp.has(path.join(SRC, "games/size-up/board.tsx")) && sizeUp.has(path.join(SRC, "games/size-up/stage.tsx")), "the walk follows the Size Up host to its board and from there to the stage");
   ok(sizeUp.has(path.join(SRC, "lib/game-logic/size-up/rules.ts")), "the walk reaches the Size Up rules from its host");
   const stageImports = valueImports(path.join(SRC, "games/size-up/stage.tsx"));
-  ok(stageImports.length === 1 && stageImports[0] === "@/lib/game-logic/size-up/rules", `the stage imports the rules and nothing else by value (${stageImports.join(", ")})`);
+  // The stage is drawn by a client component and by the form without JavaScript, a server component. By value it knows the
+  // rules, the words and bands of the game and the class helper; each of the three imports nothing by value and has no directive.
+  const plain: Readonly<Record<string, string>> = { "@/lib/game-logic/size-up/rules": "lib/game-logic/size-up/rules.ts", "./format": "games/size-up/format.ts", "@/lib/utils": "lib/utils.ts" };
+  ok(stageImports.length > 0 && stageImports.every((name) => name in plain), `the stage imports the rules, the words and the class helper by value, and nothing else (${stageImports.join(", ")})`);
+  for (const file of Object.values(plain)) {
+    const own = valueImports(path.join(SRC, file));
+    ok(own.length === 0 && directiveOf(path.join(SRC, file)) === null, `${file} imports nothing by value and has no directive (${own.join(", ")})`);
+  }
   ok(sizeUp.has(action) && !sizeUp.has(path.join(SRC, "server/estimate-sessions.ts")), "the walk reaches the action file from the Size Up host and stops there");
   const sizeThrough = reach(path.join(ROOT, "src/games/size-up/host.tsx"), { stopAtServerActions: false });
   ok(sizeThrough.has(path.join(SRC, "data/size-up.json")) && sizeThrough.has(path.join(SRC, "data/size-up-shapes.json")) && sizeThrough.has(path.join(SRC, "lib/game-logic/size-up/engine.ts")),
@@ -297,6 +388,40 @@ if (failures.length) {
   const form = reach(path.join(SRC, "games/size-up/no-script.tsx"), { stopAtServerActions: true });
   ok(form.has(path.join(SRC, "games/size-up/stage.tsx")) && !form.has(path.join(SRC, "games/size-up/board.tsx")), "the Size Up form without JavaScript draws the stage and does not import the board");
   ok(GAMES[1].forbidden.every((file) => !form.has(path.join(ROOT, file))), "and reaches neither the data nor the dealer");
+}
+
+// An import whose specifier is built at run time. No file of `src` has one today; these are the forms a bundler packs
+// by pattern, read from sources written here, and what the walk makes of each.
+{
+  const probe = (code: string): Imports => importsIn(ts.createSourceFile("probe.tsx", code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX));
+  const board = path.join(SRC, "games/size-up/board.tsx");
+  const files = (code: string): string[] | null => {
+    const found = probe(code);
+    ok(found.fixed.length === 0 && found.open.length === 1, `one open import is read from: ${code}`);
+    return filesOfOpenImport(board, found.open[0]);
+  };
+  const data = ["lib/data/size-up.ts", "lib/data/flag-mixer.ts"].map((file) => path.join(SRC, file));
+  const json = ["data/size-up.json", "data/size-up-shapes.json", "data/flag-mixer.json"].map((file) => path.join(SRC, file));
+  // A template with a hole: every file the fixed part can name, here both loaders.
+  const template = files("export const load = (name: string) => import(`@/lib/data/${name}`);");
+  ok(template !== null && data.every((file) => template.includes(file)) && template.every((file) => file.startsWith(path.join(SRC, "lib/data") + path.sep)), "import(`@/lib/data/${name}`) is an edge to every file under src/lib/data, the two loaders included");
+  // The same for a sum, for require() and for a tail after the hole, which narrows the set.
+  const sum = files('export const load = (name: string) => import("@/data/" + name + ".json");');
+  ok(sum !== null && json.every((file) => sum.includes(file)) && sum.every((file) => file.endsWith(".json")), 'import("@/data/" + name + ".json") is an edge to every JSON file under src/data');
+  const required = files("export const load = (name: string) => require(`../../lib/data/${name}`);");
+  ok(required !== null && data.every((file) => required.includes(file)), "require(`../../lib/data/${name}`) from a board is an edge to the loaders");
+  const context = files('export const all = require.context("@/data");');
+  ok(context !== null && json.every((file) => context.includes(file)), 'require.context("@/data") is an edge to every data file');
+  const narrow = files("export const load = (name: string) => import(`./${name}-art`);");
+  ok(narrow !== null && narrow.length === 0, "a pattern that names no file of the board's folder is an edge to nothing");
+  // No fixed start: nothing bounds it, and the walk refuses it.
+  for (const code of ["export const load = (name: string) => import(name);", "export const load = (name: string) => require(name);", "export const load = (a: string, b: string) => import(`${a}/${b}`);", "export const load = (name: string) => import(`some-package/${name}`);", "declare const dir: string; export const all = require.context(dir);"]) {
+    ok(files(code) === null, `nothing bounds this import, so it fails the walk: ${code}`);
+  }
+  // A fixed specifier stays an ordinary edge, and a call of another function is no import.
+  const plain = probe('export const a = () => import("./stage"); export const b = require("./format"); declare function load(name: string): void; load(`@/lib/data/${String(1)}`);');
+  ok(plain.fixed.join() === "./stage,./format" && plain.open.length === 0, "a fixed import() and require() are ordinary edges, and a call of another function is not an import");
+  ok(everyFile.every((file) => importsIn(sourceOf(file)).open.length === 0), "no file of src builds an import at run time today");
 }
 
 // A pending game still plays from a seed: its host reaches its dealer. When that stops, the list must change.

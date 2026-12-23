@@ -36,6 +36,7 @@
   .dr-pips { display: inline-flex; gap: 6px; align-items: center; }
   .dr-pips i { width: 8px; height: 8px; background: var(--color-wait); border-radius: 50%; }
   .dr-pips i.filled { background: var(--color-ink); }
+  @media (forced-colors: active) { .dr-pips i { border: 1px solid CanvasText; } .dr-pips i.filled { background: CanvasText; } }
   .dr-header-score { white-space: nowrap; margin-left: auto; font-size: 24px; line-height: 28px; }
   .dr-header-score small { font: inherit; }
   .dr-mode-label { color: var(--color-mute); margin: 0 0 16px; }

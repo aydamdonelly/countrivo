@@ -121,7 +121,7 @@ const GAME_SEO: Record<string, GameSeo> = {
   "size-up": {
     title: "Size Up: Compare Country Sizes at True Scale | Countrivo",
     description:
-      "How big is Algeria next to Germany? Size a country by eye beside a well-known one, then see its true outline. Five new pairs every day, free, no signup.",
+      "How big is Algeria next to Germany? Size a country by eye beside a well-known one, then see its true outline. Five new countries a day, free, no signup.",
     genre: "Geography Quiz",
     playMode: "SinglePlayer",
     rules: [

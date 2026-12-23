@@ -90,6 +90,7 @@ import { checkFlagMixerShape } from "../src/lib/game-logic/flag-mixer/server-val
 import { gameModule } from "../src/games/flag-mixer/module";
 import { codec, type MixerAction } from "../src/games/flag-mixer/codec";
 import { gradeWord, pointsTone } from "../src/games/flag-mixer/format";
+import { roundWord } from "../src/games/estimate-views";
 import { replay } from "../src/features/play/replay";
 import { getGameCopy } from "../src/lib/seo/game-copy";
 import { buildFlagMixerShare } from "../src/lib/share/flag-mixer";
@@ -131,6 +132,10 @@ ok(Buffer.byteLength(text) <= 128_000, `flag-mixer.json is ${Buffer.byteLength(t
 ok(gzipSync(text).length <= 36_000, `flag-mixer.json is ${gzipSync(text).length} bytes gzipped, budget 36 000`);
 ok(!/#[0-9a-fA-F]{3}/.test(text), "no hex literal in the data file (the theme guard scans it)");
 ok(mixFlags.length >= 140 && CANDIDATES.length >= 250, `the pool did not shrink: ${mixFlags.length} flags, ${CANDIDATES.length} colours`);
+// The state of Honduras flies navy blue again since January 2026, its law says turquoise. While the site's drawing keeps the
+// turquoise of 2022, that is no colour to ask for; once the drawing is replaced the country belongs back in (OUTDATED in the builder).
+const hondurasIsTurquoise = readFileSync(path.join(process.cwd(), "public", "flags", "hn.svg"), "utf8").includes("#18c3df");
+same(mixFlag("HND") === undefined, hondurasIsTurquoise, "Honduras is asked for exactly when its drawing no longer shows the turquoise of 2022");
 
 const BY_ISO3 = new Map(countries.map((c) => [c.iso3, c]));
 const SOVEREIGN = new Set(sovereignIso3);
@@ -265,6 +270,12 @@ same(
 );
 ok([0, 150, 299, 300, 399, 400, 479, 480, 539, 540, 600].every((total) => !/[!\u2014]/.test(gradeWord(total)) && gradeWord(total).endsWith(".")), "a verdict is a plain sentence");
 same([pointsTone(80), pointsTone(79), pointsTone(50), pointsTone(49)], ["good", "neutral", "neutral", "bad"], "the tone bands");
+// The word of a round. Flag Mixer keeps this list as it is; Size Up has one of its own (src/games/size-up/format.ts).
+same(
+  [100, 95, 94, 80, 79, 50, 49, 20, 19, 0].map(roundWord),
+  ["Spot on", "Spot on", "Very close", "Very close", "Close", "Close", "Off", "Off", "Far off", "Far off"],
+  "the word of a round: Spot on from 95, Very close from 80, Close from 50, Off from 20",
+);
 
 // --- 4. every opening colour -----------------------------------------------------------
 

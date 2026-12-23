@@ -8,6 +8,11 @@
   /* the points column keeps one width, so the chips line up when the doubled last row reads "186 of 200" */
   .fm-rowpts { min-width: 84px; }
   .fm-swatch::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--color-edge); }
+  /* Forced colours: the two colours are the answer the row gives, so they stay as mixed; the ring (a shadow) becomes a line. */
+  @media (forced-colors: active) {
+    .fm-swatch i { forced-color-adjust: none; }
+    .fm-swatch { border: 1px solid CanvasText; }
+  }
   /* the review rows of the result: the name wraps instead of being cut, the sentence takes the row under it */
   .rrow.fm-review .nm { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
   .rrow.fm-review .fm-rowdiff { grid-column: 2 / -1; color: var(--color-mute); }

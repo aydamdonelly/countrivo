@@ -83,6 +83,7 @@ export function EstimateRemoteHost<V extends EstimateViewBase & { nextView?: V }
   const lock = useRef(false), started = useRef(false);
   const resultRef = useRef<HTMLDivElement>(null), previousPhase = useRef(view?.phase);
   const closedRef = useRef<HTMLDivElement>(null);
+  const stackRef = useRef<HTMLDivElement>(null), boardGeneration = useRef(generation);
   useEffect(() => {
     const before = previousPhase.current;
     previousPhase.current = view?.phase;
@@ -91,6 +92,15 @@ export function EstimateRemoteHost<V extends EstimateViewBase & { nextView?: V }
       resultRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
     }
   }, [view?.phase]);
+  // A fresh board ("One more", or a practice that was reset under the player) replaces the one that held the focus:
+  // the button that was pressed is gone, and the keyboard would start again at the top of the page. The first slider
+  // of the new board takes it. No scrolling, and no ring for a mouse or a finger: the browser decides that.
+  useEffect(() => {
+    if (boardGeneration.current === generation) return;
+    boardGeneration.current = generation;
+    const first = stackRef.current?.querySelector('input[type="range"]');
+    if (first instanceof HTMLInputElement) first.focus({ preventScroll: true });
+  }, [generation]);
   // The way to today's board sits under the status row, below the first screen of a phone: bring it into view,
   // towards the middle, so the page ends on screen with its padding and the link does not sit on the bottom edge.
   // Focus stays where it is: a key still held from the move that met the closed day must not follow the link.
@@ -193,14 +203,14 @@ export function EstimateRemoteHost<V extends EstimateViewBase & { nextView?: V }
   const shown = preview ?? view;
   const score = `${view.total} ${game.extra}`;
   const label = pendingAction === null ? 'Opening a new board…' : !game.isNext(pendingAction) ? game.pending.lock : preview ? game.pending.next : game.pending.result;
-  return <div className="play-stack" data-phase={finished ? 'settled' : 'live'}>
+  return <div ref={stackRef} className="play-stack" data-phase={finished ? 'settled' : 'live'}>
     <ChallengeResult challenge={challenge} run={run} />
     {!finished ? <>
       <Progress done={view.history.length} total={game.rounds} label="score" value={String(view.total)} extra={game.extra}
         current={shown.phase === 'reveal' || shown.phase === 'results' ? null : shown.history.length} />
       {notice ? <p className="t-meta text-mute" role="status">{notice}</p> : null}
       <game.Board key={generation} view={shown} busy={(busy && !preview) || closed} commitBusy={busy || closed} act={(action) => void commit(action)} />
-    </> : <div ref={resultRef} tabIndex={-1} role="region" aria-label={`${game.title} result`} className="scroll-mt-4">
+    </> : <div ref={resultRef} tabIndex={-1} role="region" aria-label={`${game.title} result`} className="est-result scroll-mt-4">
       <ResultPanel feedback={<ResultFeedback slug={p.slug} />} slug={p.slug} dateKey={p.mode === 'daily' ? p.dateKey : undefined}
         daily={p.mode === 'daily' ? { ...dailyProgress(p, p.slug, run?.scoreDisplay ?? String(view.total)), resetAt: p.resetAt, serverNow: clockOrigin.serverNow, clientStartedAt: clockOrigin.clientNow } : undefined}
         mode={p.mode} game={game.title} rank={runRank(run)}
@@ -209,6 +219,7 @@ export function EstimateRemoteHost<V extends EstimateViewBase & { nextView?: V }
         share={{ text: game.share(view, p.dateKey, p.mode === 'practice'), challengeUrl: run?.challengeUrl, onShare: () => trackPlay('share', p.slug, p.mode) }}
         outcome={game.outcome(view.total)}
         actions={p.mode === 'practice' ? <Button onClick={() => void newBoard()} disabled={busy} pending={busy} pendingLabel="Opening" block>One more</Button> : undefined}
+        actionsFirst={p.mode === 'practice'}
         review={<details className="est-answers" open><summary>{game.reviewSummary}<span className="disclosure-count">{score}</span></summary><game.Review view={view} /></details>}>
         {p.mode === 'daily' ? <details className="result-week"><summary>Your week</summary><DailyHabit dateKey={p.dateKey} activity={p.activity} reminder={false} /></details> : null}
       </ResultPanel>

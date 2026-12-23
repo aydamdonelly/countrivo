@@ -1,7 +1,7 @@
 /*
  * The words and bands Flag Mixer prints. No React and no flag data, so the board, the result,
  * the run detail (a server component) and the module can all import it. The word for one
- * round's points is shared with Size Up: `roundWord` in src/games/estimate-views.ts.
+ * round's points is `roundWord` in src/games/estimate-views.ts.
  */
 
 export type PointsTone = "good" | "neutral" | "bad";

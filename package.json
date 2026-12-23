@@ -12,6 +12,9 @@
     "check:render": "node scripts/check-render.mjs",
     "check:crawlers": "tsx scripts/check-crawler-access.ts",
     "check:draft": "tsx scripts/check-country-draft.ts",
+    "check:estimate": "tsx scripts/check-size-up.ts && tsx scripts/check-flag-mixer.ts && tsx scripts/check-estimate-slide.ts && tsx scripts/check-estimate-sessions.ts && tsx scripts/check-estimate-graph.ts",
+    "check:day-strip": "node --import tsx scripts/check-day-strip.mjs",
+    "check:auto-advance": "node --import tsx scripts/check-auto-advance.mjs",
     "check:ranks": "tsx scripts/check-daily-ranks.ts"
   },
   "dependencies": {

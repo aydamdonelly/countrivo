@@ -4,7 +4,7 @@ import { getGameBySlug } from "@/lib/data/games";
 import { getCountryByIso3 } from "@/lib/data/countries";
 import { getTodayDateKey } from "@/lib/daily-seed";
 import { anonymousBoard, blockedLeaderboardRuns, deviceDailyRows, mapAnonymousRun } from "@/server/anonymous-runs";
-import { getArchivedBoard } from "@/server/board-snapshots";
+import { getArchivedBoard, type ArchivedBoard } from "@/server/board-snapshots";
 import { getEdition } from "@/server/edition";
 import { flagFormat } from "@/server/quick-sessions";
 import { LeaderboardEntryForm } from "@/features/play/leaderboard-entry";
@@ -39,13 +39,20 @@ export async function LeaderboardPage({ slug, date, tab }: LeaderboardPageProps)
   const validDate = date && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(`${date}T12:00:00Z`))
     && new Date(`${date}T12:00:00Z`).toISOString().slice(0, 10) === date;
   const day = validDate && date <= today ? date : today;
-  const past = day < today ? await getArchivedBoard(slug, day) : null;
+  // A closed day's board that cannot be read is not a day without a board: the page then says that the board
+  // could not be opened, with its retry, and not that the game had none.
+  let past: ArchivedBoard | null = null, unread = false;
+  if (day < today) {
+    try { past = await getArchivedBoard(slug, day); }
+    catch { unread = true; }
+  }
   // A day before a game's first daily has no board: say so instead of showing an empty, closed one.
-  const noBoard = day < today && !past;
+  const noBoard = day < today && !past && !unread;
   const edition = day === today ? await getEdition() : past?.edition ?? "";
-  const [board, owned, blocked] = await Promise.all([
+  const [read, owned, blocked] = await Promise.all([
     anonymousBoard(slug, day, { edition }), deviceDailyRows(day, edition), blockedLeaderboardRuns(slug, day, edition),
   ]);
+  const board = unread ? { ...read, available: false } : read;
   const mine = owned.find(row => row.game_slug === slug);
   const ownRun = mine ? await mapAnonymousRun(mine, { includeCrowd: false }) : null;
   const showOwn = day === today && !!mine && !!ownRun;

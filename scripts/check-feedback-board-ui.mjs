@@ -193,7 +193,8 @@ async function refreshTiming() {
   state.feed = 'items';
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await page.locator('[data-feedback-id="103"]').waitFor();
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1));
+  // The page's time runs on until this call arrives, and a stopped clock cannot go back: two seconds of room, far from the 15-second timer.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 2000));
   let count = queries.length;
   await page.clock.fastForward(15000);
   await until(() => queries.length > count, 'The scheduled refresh reaches transport');

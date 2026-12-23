@@ -1,7 +1,8 @@
 # Countrivo
 
-Free geography games: six daily puzzles and Speed Flags for unlimited practice.
-Play GeoWordle, Country Draft, Blind Pick, Higher or Lower, Stat Guesser and Flag Quiz.
+Free geography games: nine daily puzzles and two practice drills.
+Play Country Draft, GeoWordle, Size Up, Flag Mixer, Higher or Lower, Pinpoint, Stat Guesser,
+Blind Pick and Flag Quiz; Speed Flags and Capital Quiz are for unlimited practice.
 Country profiles cover 243 countries and territories.
 
 Live at [countrivo.com](https://countrivo.com).

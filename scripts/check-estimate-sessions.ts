@@ -18,7 +18,7 @@
  *   5. points are the server's: extra keys are dropped, junk is refused, nothing is stored
  *   6. snapshots, archive, closed day (through the actions)
  *   7. practice leaves out today's daily board and is rebuilt from its ticket; a changed
- *      content version restarts it
+ *      content version restarts it, and that version changes with whatever the dealer deals
  *   8. non-interference, pure: the open view does not move when only the answer moves
  *   9. rendered boards: what the real board and the form without JavaScript make of a view;
  *      and that form posted, practice and daily: the fields of the play page's own <noscript>
@@ -33,13 +33,21 @@
  *      yet drops only the events that name Size Up or Flag Mixer; nothing else is lost and no
  *      batch is left for the browser to send again
  *
+ * Since the review of 22 December 2026, in section 6: a read of a closed board that fails is no
+ * day without a board (the reader rejects, the soft reader answers nothing, the list of
+ * yesterday's answers renders without the game), and yesterday's answers are the answers: the
+ * true size of every pair, the true shade of every flag as a chip and in writing. In section 9:
+ * the form without JavaScript asks in a second-level heading in every state, the play page has
+ * its first-level heading in the bar.
+ *
  * Run: npx tsx scripts/check-estimate-sessions.ts
  */
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import Module, { createRequire } from "node:module";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { assertMixerView, assertSizeUpView, outlineUnits, type Phase } from "./estimate-allow-lists";
+import { assertMixerView, assertSizeUpView, fileReferences, flagDirectories, isBoxOfPath, namesFlagFile, outlineUnits, referencedPaths, type Phase } from "./estimate-allow-lists";
 
 process.env.NEXT_PUBLIC_SUPABASE_URL = "http://127.0.0.1:9";
 process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "offline-check";
@@ -53,6 +61,8 @@ const EDITION = "offline-edition";
 const tables: Record<string, Row[]> = { countrivo_runs: [], countrivo_boards: [], countrivo_config: [{ key: "daily_edition", value: EDITION }] };
 let nextId = 1;
 let writes = 0;
+/** A table whose reads fail for a while, as a database does that times out. */
+let failingReads: string | null = null;
 /** What a database does to a value: it comes back as JSON, never as the object that went in. */
 function stored<T>(value: T): T {
   const copy: T = JSON.parse(JSON.stringify(value));
@@ -103,6 +113,7 @@ class Query implements PromiseLike<{ data: unknown; error: unknown; count?: numb
   }
   private run() {
     const rows = this.rows();
+    if (this.op === "select" && failingReads === this.table) return { data: null, error: { message: "offline check: this read failed" } };
     if (this.op === "select") return this.result(rows.filter((r) => this.filters.every((f) => f(r))));
     if (this.op === "insert") {
       const row: Row = { id: nextId++, status: "open", revision: 0, action_log: "", display_name: null, moderation_hidden: false, place_country_code: null, published_at: null,
@@ -217,6 +228,13 @@ const noScriptBlock: typeof import("../src/features/play/no-script-game") = load
 // Section 10: the action every usage batch of a browser goes through, and the rules it sorts them by.
 const usageActions: typeof import("../src/app/actions/usage") = load("../src/app/actions/usage.ts");
 const usageRules: typeof import("../src/lib/usage") = load("../src/lib/usage.ts");
+// The reader behind the page of one finished run (who may see the answers of a daily, and when), and the archive's reader.
+const anonymousRuns: typeof import("../src/server/anonymous-runs") = load("../src/server/anonymous-runs.ts");
+const boardSnapshots: typeof import("../src/server/board-snapshots") = load("../src/server/board-snapshots.ts");
+// The list of yesterday's answers on the home page and on a game's landing: what a closed board answers.
+const yesterdayAnswers: typeof import("../src/features/home/yesterday-answers") = load("../src/features/home/yesterday-answers.tsx");
+// The site's own flag picture: the control of the search for pictures in section 9.
+const flagUi: typeof import("../src/ui/flag") = load("../src/ui/flag.tsx");
 loader._load = realLoad;
 
 type Mode = import("../src/ui/types").Mode;
@@ -287,6 +305,12 @@ interface GameCase<S, A extends Action, V extends EstimateViewBase> {
    * that none of these fields moves with the answer before the lock.
    */
   publicNumber(path: string): boolean;
+  /**
+   * A number of a response that is public because the check derives it itself from a public field beside it
+   * (the box of an outline from its path). Only such a number may equal an answer by coincidence; the same
+   * field holding anything else is searched like every other number.
+   */
+  derivedNumber?(path: string, response: unknown): boolean;
   /** Strings that are checked against the data file instead of being searched (a flag template). */
   opaque(path: string): boolean;
   /** The field-by-field allow-list of one phase. Throws. */
@@ -302,6 +326,8 @@ interface GameCase<S, A extends Action, V extends EstimateViewBase> {
   shapeError(scoreRaw: number, scoreMax: number, resultJson: Record<string, unknown>): string | null;
   /** iso3 of every country on a board, for the practice exclusion. */
   countries(state: S): string[];
+  /** What the list of yesterday's answers has to say of a closed board: its label, its plain items, and (Flag Mixer) the shade of every flag. */
+  answers(state: S): { label: string; items: string[]; shades?: { name: string; family: string; colour: string; hex: string }[] };
   /** The same state with another answer in `round` and nothing else changed. */
   twin(state: S, round: number): S;
   /** Actions that must be refused while a round is open, and while a reveal is up. */
@@ -317,7 +343,7 @@ interface GameCase<S, A extends Action, V extends EstimateViewBase> {
   formLock(state: S, variant: number): { control: string; value: string; lock: A };
   /**
    * True when the form's control can hold every value the board's can (a colour picker against three sliders).
-   * Then the form's best answer is the board's. A select of 21 sizes against a slider of 201 cannot; how close
+   * Then the form's best answer is the board's. A select of 41 sizes against a slider of 401 cannot; how close
    * its best answer comes is asserted with the game.
    */
   formHoldsEveryAnswer: boolean;
@@ -336,6 +362,14 @@ interface GameCase<S, A extends Action, V extends EstimateViewBase> {
    */
   shown(view: V): string[];
   /**
+   * The files the markup of an open view may name, as path prefixes; none when the game has no such list.
+   * A picture of the flag is the answer of a Flag Mixer round, so its board and its form name no file at all.
+   * Size Up shows the flags of the two countries it names, and nothing else.
+   */
+  pictures?(view: V): string[];
+  /** The two-letter code of a country whose flag picture the first open view of a board may not show: the control of that search. */
+  foreignFlag(state: S): string;
+  /**
    * What a game can say of its own about the markup of an open view: that a control and a drawing stand
    * where the view puts them and nowhere else. `pieces` is `render(view)`.
    */
@@ -351,6 +385,18 @@ function leaves(value: unknown, path = "", out: Leaf[] = []): Leaf[] {
   else out.push({ path, value });
   return out;
 }
+
+/** The value at a path as `leaves` writes them (`a.b[0].c`), or undefined. */
+function valueAt(root: unknown, path: string): unknown {
+  let value = root;
+  for (const key of path.split(/\.|\[(\d+)\]/).filter((part) => part !== undefined && part !== "")) {
+    if (value === null || typeof value !== "object") return undefined;
+    value = Array.isArray(value) ? value[Number(key)] : Reflect.get(value, key);
+  }
+  return value;
+}
+const isOutline = (value: unknown): value is { d: string; w: number; h: number } =>
+  !!value && typeof value === "object" && "d" in value && typeof value.d === "string" && "w" in value && typeof value.w === "number" && "h" in value && typeof value.h === "number";
 
 const range = (from: number, to: number): number[] => Array.from({ length: Math.max(0, to - from) }, (_, i) => from + i);
 let coincidences = 0;
@@ -379,7 +425,7 @@ function assertNoTruth<S, A extends Action, V extends EstimateViewBase>(c: GameC
     const truth = c.truth(state, round);
     for (const leaf of all) {
       if (typeof leaf.value !== "number" || !truth.numbers.includes(leaf.value)) continue;
-      if (c.publicNumber(leaf.path)) coincidences++;
+      if (c.publicNumber(leaf.path) || c.derivedNumber?.(leaf.path, response)) coincidences++;
       else assert.fail(`${what}: the answer of round ${round + 1} is at ${leaf.path}`);
     }
     for (const spelling of truth.spellings) {
@@ -721,6 +767,52 @@ async function protocol<S, A extends Action, V extends EstimateViewBase & { next
   same(boardRows(c.slug).length, 1, `${c.slug}: one board row however often the day is prepared`);
   const yesterday = dayBefore(today);
   const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  {
+    // The archive's own readers (src/server/board-snapshots.ts) refuse today and tomorrow whatever is stored. Today's
+    // board is stored, with its solution: the page of yesterday's answers, the archive and a challenge link read through these.
+    const what = `${c.slug}, the archive's readers`;
+    const kept = boardRows(c.slug)[0];
+    check(kept.date_key === today && kept.solution !== undefined, `${what}: today's board is stored with its solution`);
+    for (const dateKey of [today, tomorrow]) {
+      check(await boardSnapshots.getArchivedBoard(c.slug, dateKey) === null, `${what}: getArchivedBoard answers nothing for ${dateKey === today ? "today" : "tomorrow"}`);
+      check(await boardSnapshots.archivedState(c.slug, dateKey, EDITION) === null, `${what}: archivedState answers nothing for ${dateKey === today ? "today" : "tomorrow"}`);
+    }
+    check((await boardSnapshots.listArchivedBoards(c.slug)).length === 0, `${what}: and the list of archived boards does not name today's`);
+    // The control: the same row under yesterday's date is found by all three, so the refusals above are the date test and not a reader that finds nothing.
+    kept.date_key = yesterday;
+    const found = await boardSnapshots.getArchivedBoard(c.slug, yesterday);
+    same(found?.solution, stored(dailyState()), `${what}: the same row dated yesterday is read, solution included`);
+    same(await boardSnapshots.archivedState(c.slug, yesterday, EDITION), stored(dailyState()), `${what}: by archivedState as well`);
+    check((await boardSnapshots.listArchivedBoards(c.slug)).length === 1, `${what}: and it is listed`);
+    // Yesterday's answers are the answers: what the closed board asked for is in its frozen solution, and the list says it.
+    const expected = c.answers(dailyState());
+    const answer = yesterdayAnswers.answerSummary(c.slug, found?.solution);
+    same({ label: answer.label, items: answer.items, shades: answer.shades }, { label: expected.label, items: expected.items, shades: expected.shades }, `${what}: yesterday's answers say what the board asked for (${expected.label})`);
+    check(expected.items.length + (expected.shades?.length ?? 0) === c.rounds, `${what}: one answer a round`);
+    const listed = renderToStaticMarkup(await yesterdayAnswers.YesterdayAnswers({ dateKey: today, slug: c.slug }));
+    const listedText = unescapeHtml(listed).replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    check(listed.includes(`/games/${c.slug}/play?mode=practice&amp;date=${yesterday}`) && listedText.includes(expected.label), `${what}: the list of yesterday's answers shows the board under "${expected.label}"`);
+    // (An area is printed with no-break spaces; the text of the list is compared with every run of white space as one space.)
+    for (const item of expected.items) check(listedText.includes(item.replace(/\s+/g, " ")), `${what}: the list holds "${item}"`);
+    for (const shade of expected.shades ?? []) {
+      // The chip and the same shade as text: a reader who cannot tell the colour reads its code.
+      check(listed.includes(`<i class="yesterday-shade" style="background-color:${shade.colour}" aria-hidden="true"></i>`) && listedText.includes(`${shade.name}: ${shade.family}`) && listedText.includes(shade.hex) && /^#[0-9a-f]{6}$/.test(shade.hex),
+        `${what}: the list shows the shade of ${shade.name} as a chip and as ${shade.hex}`);
+    }
+    // A read that fails is no day without a board. The reader rejects, so the cache around it keeps no "no board" for a
+    // minute and no page prints that the game had none; a page that only adds the board asks the soft reader.
+    failingReads = "countrivo_boards";
+    await rejects(() => boardSnapshots.getArchivedBoard(c.slug, yesterday), "Could not read the archived daily board", `${what}: a failed read of yesterday's board rejects`);
+    check(await boardSnapshots.archivedBoardIfReadable(c.slug, yesterday) === null, `${what}: the soft reader answers nothing for it`);
+    const without = renderToStaticMarkup(await yesterdayAnswers.YesterdayAnswers({ dateKey: today, slug: c.slug }));
+    check(!without.includes("yesterday-list") && without.includes("home-yesterday"), `${what}: and the list of yesterday's answers renders without the board instead of failing`);
+    check(await boardSnapshots.getArchivedBoard(c.slug, today) === null, `${what}: today is still answered with nothing, and without a read`);
+    failingReads = null;
+    same((await boardSnapshots.getArchivedBoard(c.slug, yesterday))?.solution, stored(dailyState()), `${what}: the next read finds the board again`);
+    kept.date_key = tomorrow;
+    check(await boardSnapshots.getArchivedBoard(c.slug, tomorrow) === null && await boardSnapshots.archivedState(c.slug, tomorrow, EDITION) === null, `${what}: a row dated tomorrow is refused although it is stored`);
+    kept.date_key = today;
+  }
   for (const dateKey of [today, tomorrow]) {
     await rejects(async () => gameSessions.prepareGameSession(await c.sessionModule("practice", dateKey, EDITION, true), c.project, { slug: c.slug, mode: "practice", dateKey, edition: EDITION, seed: 1, startedAt: STARTED, archived: true }),
       "Archived board not found", `${c.slug}: an archive of ${dateKey === today ? "today" : "tomorrow"} is refused`);
@@ -833,12 +925,148 @@ async function protocol<S, A extends Action, V extends EstimateViewBase & { next
     check(c.countries(freshState).every((code) => !taken.has(code)), `${what}: and without today's daily countries`);
     assertNoTruth(c, reset, freshState, seedOf(reset.sessionToken), all, all.slice(1), `${what}, the reset reply`);
     check(writes === writesBefore, `${what}: nothing was written`);
+    // The restart is dealt for today whatever day the old ticket names. A ticket of yesterday, sealed for other
+    // content (a deploy changed the game overnight), is answered 200 times: every fresh board is a practice board
+    // of today without a country of today's daily. The session layer alone deals it for the ticket's day, which
+    // leaves out yesterday's daily and not today's: the control counts how often that would have shown one.
+    {
+      const stale = `${c.slug}, an outdated ticket of yesterday`;
+      const old = dayBefore(today);
+      const oldModule = await c.sessionModule("practice", old, EDITION);
+      const outdated = (practiceModule.contentVersion ?? 0) + 1;
+      const ticketOfYesterday = identity.createRunTicket({ slug: c.slug, mode: "practice", dateKey: old, edition: EDITION, seed: 4711, startedAt: STARTED, contentVersion: outdated });
+      const oldState = oldModule.create(4711, "practice", old);
+      const before = writes;
+      let lockWrites = 0;
+      let layerWouldShow = 0;
+      for (let i = 0; i < 200; i += 1) {
+        const answer = await c.commit({ sessionToken: ticketOfYesterday, revision: 0, action: c.lock(oldState, 0) });
+        if (answer.success || answer.reset !== true || answer.revision !== 0 || answer.run !== undefined || answer.error !== "Practice roster updated. A fresh draft is ready.") assert.fail(`${stale}: answer ${i} is not a restart`);
+        const ticket = identity.readRunTicket(answer.sessionToken);
+        if (!ticket || ticket.slug !== c.slug || ticket.mode !== "practice" || ticket.archived || ticket.dateKey !== today || ticket.edition !== EDITION || ticket.contentVersion !== practiceModule.contentVersion) {
+          assert.fail(`${stale}: answer ${i} carries a ticket of ${ticket?.dateKey ?? "nothing"}, not a practice ticket of today with the current content`);
+        }
+        const dealt = practiceModule.create(ticket.seed, "practice", today);
+        assert.deepStrictEqual(answer.view, c.project(dealt), `${stale}: answer ${i} is the board of its ticket, dealt with today's exclusions`);
+        const clash = c.countries(dealt).filter((code) => taken.has(code));
+        if (clash.length) assert.fail(`${stale}: fresh board ${i} holds ${clash.join(", ")} of today's daily board`);
+        const layer = await gameSessions.commitGameSession(oldModule, c.project, { sessionToken: ticketOfYesterday, revision: 0, action: c.lock(oldState, 0) });
+        if (c.countries(oldModule.create(seedOf(layer.sessionToken), "practice", old)).some((code) => taken.has(code))) layerWouldShow++;
+        if (i === 0) {
+          c.assertView(answer.view, "open", `${stale}, the fresh board`);
+          assertNoTruth(c, answer, dealt, ticket.seed, all, all.slice(1), `${stale}, the restart`);
+          // The fresh ticket plays: its first lock is committed against the board of today.
+          const beforeLock = writes;
+          const reveal = await c.commit({ sessionToken: answer.sessionToken, revision: 0, action: c.lock(dealt, 1) });
+          lockWrites = writes - beforeLock;
+          check(reveal.success && reveal.revision === 1 && !reveal.reset && lockWrites >= 1, `${stale}: the fresh ticket is played like any practice board`);
+          same(reveal.view, c.project(c.base.reduce(dealt, c.lock(dealt, 1))), `${stale}: and scored against the board of today`);
+          tables.countrivo_runs.length = 0;
+        }
+      }
+      checks += 200;
+      check(writes === before + lockWrites, `${stale}: no restart wrote a row (the only writes are the lock of the first fresh board, ${lockWrites})`);
+      check(layerWouldShow > 0, `${stale}: the control: left to the session layer, ${layerWouldShow} of 200 fresh boards would hold a country of today's daily`);
+      // The same rule for the page that resumes a run of the form without JavaScript: it asks for the ticket's day unless the ticket is outdated.
+      const read = identity.readRunTicket(ticketOfYesterday);
+      const current = identity.readRunTicket(identity.createRunTicket({ slug: c.slug, mode: "practice", dateKey: old, edition: EDITION, seed: 4711, startedAt: STARTED, contentVersion: practiceModule.contentVersion }));
+      const archive = identity.readRunTicket(identity.createRunTicket({ slug: c.slug, mode: "practice", dateKey: old, edition: EDITION, seed: 4711, startedAt: STARTED, contentVersion: outdated, archived: true }));
+      const dailyTicket = identity.readRunTicket(identity.createRunTicket({ slug: c.slug, mode: "daily", dateKey: old, edition: EDITION, seed: 4711, startedAt: STARTED }));
+      check(!!read && !!current && !!archive && !!dailyTicket, `${stale}: the tickets of the next line read back`);
+      if (read && current && archive && dailyTicket) {
+        check(estimate.outdatedEstimatePractice(read) && !estimate.outdatedEstimatePractice(current) && !estimate.outdatedEstimatePractice(archive) && !estimate.outdatedEstimatePractice(dailyTicket)
+          && !estimate.outdatedEstimatePractice({ ...read, slug: "geo-wordle" }), `${stale}: only a practice ticket of this game with other content counts as outdated, never an archive, a daily or another game`);
+      }
+    }
     // A daily ticket ignores the version: its state is the frozen board.
     const daily = await prepareDaily();
     const dailyModule = await c.sessionModule("daily", today, EDITION);
     const kept = await gameSessions.commitGameSession({ ...dailyModule, contentVersion: (dailyModule.contentVersion ?? 0) + 1 }, c.project, { sessionToken: daily.sessionToken, revision: 0, action: c.lock(dailyState(), 0) });
     check(kept.success && kept.revision === 1 && !kept.reset, `${what}: a daily board is not restarted by a content change`);
   }
+}
+
+// 6, second half. Who may read the answers of a finished daily. The page of one run (`anonymousRunDetail`) is public
+// once its player published a name, and the day is still running then: everyone else plays the same board. So the
+// stored detail of a run, which holds every answer of the board, goes to the device that played it and to nobody
+// else until the day is over; the seed goes to nobody at any time.
+async function runDetailGate<S, A extends Action, V extends EstimateViewBase & { nextView?: V }>(c: GameCase<S, A, V>): Promise<void> {
+  const what = `${c.slug}, the page of a run`;
+  const today = getTodayDateKey();
+  const yesterday = dayBefore(today);
+  const dailySeed = identity.dailyBoardSeed(c.slug, today, EDITION);
+  tables.countrivo_runs.length = 0;
+  tables.countrivo_boards.length = 0;
+  newDevice();
+  const opened = await gameSessions.prepareGameSession(await c.sessionModule("daily", today, EDITION), c.project, { slug: c.slug, mode: "daily", dateKey: today, edition: EDITION, seed: dailySeed, startedAt: STARTED });
+  const board = c.base.create(dailySeed, "daily", today);
+  let token = opened.sessionToken, revision = opened.revision;
+  for (const move of wholeBoard(c, board)) {
+    const answer = await c.commit({ sessionToken: token, revision, action: move });
+    token = answer.sessionToken;
+    revision = answer.revision;
+  }
+  const row = runRows(c.slug)[0];
+  check(runRows(c.slug).length === 1 && row.status === "complete" && row.mode === "daily" && row.date_key === today && row.seed === dailySeed && typeof row.id === "number", `${what}: a finished daily run of today is stored, with its seed`);
+  const id = Number(row.id);
+  const detail = stored(row.result_json);
+  // The control of "withheld": the stored detail does hold the answer of every round.
+  const numbersIn = (value: unknown): unknown[] => leaves(value).filter((leaf) => typeof leaf.value === "number").map((leaf) => leaf.value);
+  const answers = range(0, c.rounds).map((round) => c.truth(board, round).numbers[0]);
+  check(answers.every((answer) => numbersIn(detail).includes(answer)), `${what}: the stored detail holds the answer of every round`);
+  const owner = new Map(jar);
+  const asOwner = (): void => { jar.clear(); for (const [name, value] of owner) jar.set(name, value); };
+  const others: [string, () => void][] = [
+    ["a browser without a cookie", () => jar.clear()],
+    ["another device", () => { jar.clear(); jar.set("cv_device", identity.signValue(randomUUID())); }],
+  ];
+  /** Nothing of the board in what a reader got: no answer as a number of six digits or more or in any spelling, and no seed. */
+  const holdsNothing = (seen: unknown): boolean => {
+    const text = JSON.stringify(seen);
+    const numbers = numbersIn(seen);
+    return range(0, c.rounds).every((round) => {
+      const truth = c.truth(board, round);
+      return truth.spellings.every((spelling) => !text.includes(spelling)) && truth.numbers.every((value) => value < 100_000 || !numbers.includes(value));
+    }) && !numbers.includes(dailySeed) && (dailySeed < 100_000 || !text.includes(String(dailySeed)));
+  };
+
+  const mine = await anonymousRuns.anonymousRunDetail(id);
+  check(mine !== null && mine.isOwn === true && mine.seed === null && mine.scoreRaw === row.score_raw, `${what}: the device that played it opens it, and gets no seed`);
+  same(mine?.resultJson, detail, `${what}: with the detail of its own board`);
+  for (const [who, enter] of others) {
+    enter();
+    check(await anonymousRuns.anonymousRunDetail(id) === null, `${what}, ${who}: a result without a published name is not opened`);
+  }
+  row.display_name = "Mara";
+  for (const [who, enter] of others) {
+    enter();
+    const seen = await anonymousRuns.anonymousRunDetail(id);
+    check(seen !== null && seen.isOwn === false && seen.displayName === "Mara" && seen.scoreRaw === row.score_raw && seen.dailyDate === today, `${what}, ${who}: a published result of today opens with its name and score`);
+    check(seen !== null && seen.resultJson === null && seen.seed === null, `${what}, ${who}: without the detail of the board and without a seed`);
+    check(holdsNothing(seen), `${what}, ${who}: and nothing it gets holds an answer or the seed`);
+  }
+  asOwner();
+  const published = await anonymousRuns.anonymousRunDetail(id);
+  same(published?.resultJson, detail, `${what}: the device that played it still reads its own detail after publishing`);
+  check(published?.seed === null && !numbersIn(published).includes(dailySeed), `${what}: and still no seed`);
+  // The day is over: the same run, dated yesterday. The answers are open to everyone, the seed to nobody.
+  row.date_key = yesterday;
+  for (const [who, enter] of [...others, ["the device that played it", asOwner] as [string, () => void]]) {
+    enter();
+    const seen = await anonymousRuns.anonymousRunDetail(id);
+    same(seen?.resultJson, detail, `${what}, ${who}: yesterday's result shows its detail`);
+    check(seen !== null && seen.seed === null && !numbersIn({ ...seen, resultJson: null }).includes(dailySeed), `${what}, ${who}: and no seed`);
+  }
+  row.date_key = today;
+  // Only finished dailies have such a page.
+  row.mode = "practice";
+  asOwner();
+  check(await anonymousRuns.anonymousRunDetail(id) === null, `${what}: a practice run has no page, not even for its player`);
+  row.mode = "daily";
+  row.status = "open";
+  check(await anonymousRuns.anonymousRunDetail(id) === null, `${what}: nor has a run that is not finished`);
+  row.status = "complete";
+  check(await anonymousRuns.anonymousRunDetail(0) === null && await anonymousRuns.anonymousRunDetail(id + 1000) === null && await anonymousRuns.anonymousRunDetail(Number.NaN) === null, `${what}: an id that names no run opens nothing`);
 }
 
 // ── Flag Mixer ───────────────────────────────────────────────────────────────────────────
@@ -877,6 +1105,8 @@ const mixer: GameCase<FlagMixerState, MixerAction, MixerView> = {
   },
   codes: (state, round) => [state.rounds[round].iso3],
   names: (state, round) => [state.rounds[round].name],
+  // The answer of a round is its shade, not the colour word the board asked with.
+  answers: (state) => ({ label: "True shades", items: [], shades: state.rounds.map((round) => ({ name: round.name, family: round.family, colour: colour.cssRgb(mixerRules.targetOf(round)), hex: colour.cssHex(mixerRules.targetOf(round)) })) }),
   // The other colours of a flag that is on screen and the targets of locked rounds; and the board's own small
   // numbers, which a dark blue can equal (the packed value of rgb(0, 0, 139) is 139, a hue or a total).
   publicNumber: (path) => /(^|\.)round\.palette\[\d+\]$/.test(path) || /(^|\.)history\[\d+\]\.target$/.test(path) || /(^|\.)round\.target$/.test(path)
@@ -940,6 +1170,8 @@ const mixer: GameCase<FlagMixerState, MixerAction, MixerView> = {
   noScriptProps: (view) => ({ mixer: view }),
   // A template with clip paths or gradients names them by id, once per flag on the page.
   bothWriteIds: true,
+  // The flag on screen: its picture is the answer.
+  foreignFlag: (state) => state.rounds[0].iso2,
   shown: (view) => (view.round ? [view.round.art, ...view.round.palette.filter((entry) => entry >= 0).flatMap((entry) => spellingsOf(colour.unpackRgb(entry)))] : []),
 };
 
@@ -960,18 +1192,79 @@ const scaleText = (k: number): string => `scale(${Number(k.toFixed(5))})`;
 /** The sizes the form without JavaScript offers: every tenth step. */
 const nearestTen = (step: number): number => Math.max(-sizeRules.SLIDER_STEPS, Math.min(sizeRules.SLIDER_STEPS, Math.round(step / 10) * 10));
 const exactStep = (state: SizeUpState, round: number): number => sizeRules.truthStep(state.rounds[round].reference.area, state.rounds[round].target.area);
-/** The layout of a round's stage for a slider position: from the first country's area and the two boxes, nothing else. */
-function layoutAt(state: SizeUpState, round: number, fitStep: number) {
+// ── the content version follows the game ───────────────────────────────────────────────────
+/**
+ * A practice ticket is a seed. Whoever holds one replays it against the game as it is now, so a deploy that deals
+ * another board for a seed, or scores a lock otherwise, has to change the version the ticket carries: an open practice
+ * board is then dealt afresh (section 7) and never replayed against another one. Nobody has to think of that: the
+ * version is taken from what the dealer deals and a lock earns. Proven on fresh copies of both modules, each loaded
+ * beside one changed file: a dealer that differs on every ninth seed, and a curve that differs by one point on one lock
+ * in nine.
+ */
+function versionFollowsTheGame(): void {
+  type Changes = Record<string, (real: Record<string, unknown>) => Record<string, unknown>>;
+  const versionOf = (slug: string, changes: Changes): number => {
+    const file = load.resolve(`../src/games/${slug}/module.ts`);
+    const kept = load.cache[file];
+    delete load.cache[file];
+    const used = new Set<string>();
+    loader._load = (request, parent, isMain) => {
+      const real = realLoad(request, parent, isMain);
+      const change = Object.keys(changes).find((end) => request.endsWith(end));
+      if (!change) return real;
+      used.add(change);
+      return changes[change]({ ...(real as Record<string, unknown>) });
+    };
+    try {
+      const version = (load(file) as { gameModule: { contentVersion?: number } }).gameModule.contentVersion;
+      assert.deepStrictEqual([...used], Object.keys(changes), `${slug}: every changed file is one its module loads`);
+      if (typeof version !== "number") throw new Error(`${slug}: a module without a content version`);
+      return version;
+    } finally {
+      loader._load = realLoad;
+      if (kept) load.cache[file] = kept;
+      else delete load.cache[file];
+    }
+  };
+  /** A dealer that deals another opening round on every ninth board, as a small change of a rule does. */
+  const otherDealer = (name: string) => (real: Record<string, unknown>) => {
+    let dealt = 0;
+    const deal = real[name] as (rng: () => number) => { rounds: unknown[] };
+    return { ...real, [name]: (rng: () => number) => {
+      const board = deal(rng);
+      dealt += 1;
+      return dealt % 9 === 0 ? { ...board, rounds: [board.rounds[1], board.rounds[0], ...board.rounds.slice(2)] } : board;
+    } };
+  };
+  /** A curve that is one point lower for one lock in nine. */
+  const otherCurve = (real: Record<string, unknown>) => {
+    let scored = 0;
+    const pointsFor = real.pointsFor as (...input: unknown[]) => number;
+    return { ...real, pointsFor: (...input: unknown[]) => { scored += 1; return pointsFor(...input) - (scored % 9 === 0 ? 1 : 0); } };
+  };
+  for (const { slug, version, dealer, name, curve } of [
+    { slug: "size-up", version: sizeModule.gameModule.contentVersion, dealer: "size-up/engine", name: "createSizeUp", curve: "size-up/rules" },
+    { slug: "flag-mixer", version: mixerModule.gameModule.contentVersion, dealer: "flag-mixer/engine", name: "createFlagMixer", curve: "flag-mixer/colour" },
+  ]) {
+    same(versionOf(slug, {}), version, `${slug}: a fresh copy of its module has the same content version, whichever server answers`);
+    check(versionOf(slug, { [dealer]: otherDealer(name) }) !== version, `${slug}: a dealer that deals another board on every ninth seed changes the content version`);
+    check(versionOf(slug, { [curve]: otherCurve }) !== version, `${slug}: so does a curve that gives one point less on one lock in nine`);
+  }
+}
+
+/** The layout of a round's stage for a slider position, or for the guess and the truth of a reveal: from the first country's area and the two boxes, nothing else. */
+function layoutAt(state: SizeUpState, round: number, from: number, to: number = from) {
   const { reference, target } = state.rounds[round];
-  return sizeRules.stageLayout(reference.area, reference.outline, target.outline, fitStep);
+  return sizeRules.stageLayout(reference.area, reference.outline, target.outline, Math.min(from, to), Math.max(from, to));
 }
 /**
  * The second country drawn at its true size, as the stage would write it: in the layout every round opens
- * with, and in the one a reveal pulls back to when the truth is beyond the envelope.
+ * with, and in the one the stage has when the slider stands at the truth, further back for a far bigger
+ * country and closer for a far smaller one.
  */
 function trueScales(state: SizeUpState, round: number): string[] {
   const k = sizeRules.unitKm(state.rounds[round].target.area);
-  return [...new Set([sizeRules.START_STEP, exactStep(state, round)].map((fit) => scaleText(layoutAt(state, round, fit).scale * k)))];
+  return [...new Set([sizeRules.START_STEP, exactStep(state, round)].map((at) => scaleText(layoutAt(state, round, at).scale * k)))];
 }
 /** The factor both outlines of an open round are drawn at: the first country's, which is equal area. */
 const openScale = (round: { reference: { area: number; outline: { w: number; h: number } }; target: { outline: { w: number; h: number } } }): string =>
@@ -1010,11 +1303,20 @@ const sizeUp: GameCase<SizeUpState, SizeUpAction, SizeUpView> = {
     };
   },
   codes: (state, round) => [state.rounds[round].reference.iso3, state.rounds[round].target.iso3],
+  // The answer of a pair is the true area of the country that was sized.
+  answers: (state) => ({ label: "True sizes", items: state.rounds.map((round) => `${round.target.name}: ${sizeRules.formatArea(round.target.area)}`) }),
   names: (state, round) => [state.rounds[round].reference.name, state.rounds[round].target.name],
-  // The board's own small numbers and the boxes of the normalised outlines, which a km box, a step or a unit can equal.
+  // The board's own small numbers, which a km box, a step or a unit can equal.
   // No area is on this list: no country is on a board twice and no two areas are equal (the preconditions below),
   // so an area of an unlocked round anywhere in a response is that round's answer.
-  publicNumber: (path) => /(^|\.)(index|total|points|weight|guess|revision)$/.test(path) || /\.outline\.[wh]$/.test(path),
+  publicNumber: (path) => /(^|\.)(index|total|points|weight|guess|revision)$/.test(path),
+  // The box of an outline is no public field by its name: it is public where it is the box of the path beside it,
+  // measured here. A km box in the same place is another pair of numbers and is searched like any answer.
+  derivedNumber(path, response) {
+    if (!/\.outline\.[wh]$/.test(path)) return false;
+    const outline = valueAt(response, path.replace(/\.[wh]$/, ""));
+    return isOutline(outline) && isBoxOfPath(outline);
+  },
   opaque: (path) => /\.outline\.d$/.test(path),
   assertView: (view, phase, what) => assertSizeUpView(view, phase, what),
   guessOf: (view) => view.round?.guess ?? null,
@@ -1040,8 +1342,8 @@ const sizeUp: GameCase<SizeUpState, SizeUpAction, SizeUpView> = {
     { what: "a lock of null", action: { t: "lock", s: null } },
     { what: "a lock with NaN", action: { t: "lock", s: Number.NaN } },
     { what: "a lock without end", action: { t: "lock", s: Number.POSITIVE_INFINITY } },
-    { what: "a step of 101", action: { t: "lock", s: 101 } },
-    { what: "a step of -101", action: { t: "lock", s: -101 } },
+    { what: "a step of 201", action: { t: "lock", s: sizeRules.SLIDER_STEPS + 1 } },
+    { what: "a step of -201", action: { t: "lock", s: -sizeRules.SLIDER_STEPS - 1 } },
     { what: "an unknown action", action: { t: "skip" } },
     { what: "a next while sizing", action: { t: "next" } },
     { what: "500 characters", action: "x".repeat(500) },
@@ -1067,6 +1369,14 @@ const sizeUp: GameCase<SizeUpState, SizeUpAction, SizeUpView> = {
   noScriptProps: (view) => ({ size: view }),
   // Neither the stage nor the form writes an id.
   bothWriteIds: false,
+  // Both countries of a round are named, so their flags say nothing more; a flag of a later round would name it early.
+  pictures: (view) => (view.round ? [view.round.reference.iso2, view.round.target.iso2].map((code) => `/clay-flags/${code.toLowerCase()}.`) : []),
+  foreignFlag(state) {
+    const shown = [state.rounds[0].reference.iso2, state.rounds[0].target.iso2];
+    const later = state.rounds.slice(1).flatMap((round) => [round.target.iso2, round.reference.iso2]).find((code) => !shown.includes(code));
+    if (later === undefined) throw new Error("a Size Up board with one pair of countries");
+    return later;
+  },
   // The two outlines are painted as they are; the first country's area is printed, and the opening is drawn at it.
   shown: (view) => (view.round ? [view.round.reference.outline.d, view.round.target.outline.d, sizeRules.formatArea(view.round.reference.area), openScale(view.round)] : []),
   proveOpen(view, pieces, what) {
@@ -1080,19 +1390,23 @@ const sizeUp: GameCase<SizeUpState, SizeUpAction, SizeUpView> = {
     }
     const [board, form] = pieces.map((piece) => unescapeHtml(piece.html));
     const slider = /<input\b[^>]*\btype="range"[^>]*>/.exec(board)?.[0] ?? "";
-    check(new RegExp(`\\svalue="${sizeRules.START_STEP}"`).test(slider) && /\smin="-100"/.test(slider) && /\smax="100"/.test(slider), `${what}: the slider stands at the opening every round has`);
+    check(new RegExp(`\\svalue="${sizeRules.START_STEP}"`).test(slider) && /\smin="-200"/.test(slider) && /\smax="200"/.test(slider) && sizeRules.SLIDER_STEPS === 200, `${what}: the slider runs from -200 to 200 and stands at the opening every round has`);
     // The stated size is two blocks, the relation and the country; its text is the line the rules print for the opening.
     const live = (/<p class="su-live"[^>]*>(.*?)<\/p>/.exec(board)?.[1] ?? "").replace(/<[^>]+>/g, "");
-    check(board.includes(`>about ${sizeRules.formatArea(round.reference.area)}<`) && live === `about the size of ${round.reference.called}` && live === sizeRules.guessLine(round.reference.called, sizeRules.START_STEP) && board.includes(`<span>${round.reference.called}</span>`),
+    check(board.includes(`>about ${sizeRules.formatGuess(round.reference.area)}<`) && live === `about the size of ${round.reference.called}` && live === sizeRules.guessLine(round.reference.called, sizeRules.START_STEP) && board.includes(`<span>${round.reference.called}</span>`),
       `${what}: the size the board states for the second country is the first country's ("${live}")`);
     // The question names both countries, "next to" and each article with the word after it held together: no line of it ends with "next" or "the".
-    check(board.replace(/<!-- -->/g, "").includes(`How big is <b>${sizeRules.heldName(round.target.called)}</b> next\u00a0to <b>${sizeRules.heldName(round.reference.called)}</b>?`), `${what}: the board asks about this pair, "next to" and the articles held together`);
+    // A name of one word with a hyphen in it ("Guinea-Bissau") carries the class that keeps it on one line, and no other name does.
+    const asked = (called: string) => `<b${called.includes("-") && !/\s/.test(called) ? ' class="su-whole"' : ""}>${sizeRules.heldName(called)}</b>`;
+    check(board.replace(/<!-- -->/g, "").includes(`How big is ${asked(round.target.called)} next\u00a0to ${asked(round.reference.called)}?`), `${what}: the board asks about this pair, "next to" and the articles held together, a hyphenated name of one word marked whole`);
     const options = [...form.matchAll(/<option\b[^>]*>/g)].map((match) => match[0]);
     const chosen = options.filter((option) => /\sselected(=""|[\s>])/.test(option));
-    check(options.length === 21 && chosen.length === 1 && chosen[0].includes(`value="${sizeRules.START_STEP}"`), `${what}: the form offers 21 sizes and stands at the opening`);
+    // The board waits for a size to be set; so does the form. It opens on none, and the browser sends it with one only.
+    check(options.length === 42 && chosen.length === 1 && chosen[0] === options[0] && /\svalue=""/.test(options[0]) && /<select\b[^>]*\bname="step"[^>]*\srequired(=""|[\s>])/.test(form) && form.includes(">Choose a size</option>"), `${what}: the form offers 41 sizes, stands on none of them and asks for one`);
     // Every tenth step from one end of the slider to the other, each in the words the board uses for that step.
     const offered = [...form.matchAll(/<option\b[^>]*\svalue="(-?\d+)"[^>]*>([^<]*)<\/option>/g)].map((match) => `${match[1]}: ${match[2]}`);
-    same(offered, range(0, 21).map((i) => `${(i - 10) * 10}: ${sizeRules.guessLine(round.reference.called, (i - 10) * 10)}`), `${what}: the sizes are every tenth step, in the board's words`);
+    same(offered, range(0, 41).map((i) => `${(i - 20) * 10}: ${sizeRules.guessLine(round.reference.called, (i - 20) * 10)}`), `${what}: the sizes are every tenth step, in the board's words`);
+    check(new Set(offered.map((line) => line.replace(/^-?\d+: /, ""))).size === 41, `${what}: no two sizes of the form read the same`);
   },
   finishedLine(state, round) {
     const { reference, target, points } = state.rounds[round];
@@ -1134,8 +1448,8 @@ const sizeUp: GameCase<SizeUpState, SizeUpAction, SizeUpView> = {
  *   - the form's best answer is close to the board's on every board.
  */
 function sizeUpDrawing(boards: number): void {
-  let drawnTrue = 0, pulledBack = 0, worstForm = 100;
-  const sides = [0, 0];
+  let drawnTrue = 0, pulledBack = 0, movedIn = 0, worstForm = 100;
+  const looks = { over: 0, under: 0, near: 0 };
   for (let seed = 1; seed <= boards; seed += 1) {
     let state = sizeUp.base.create(seed, "practice", "2026-12-21");
     for (let round = 0; round < sizeUp.rounds; round += 1) {
@@ -1148,8 +1462,8 @@ function sizeUpDrawing(boards: number): void {
         const own = sizeRules.stageLayout(open.reference.area, open.reference.outline, open.target.outline, step);
         const other = sizeRules.stageLayout(twinOpen.reference.area, twinOpen.reference.outline, twinOpen.target.outline, step);
         if (own.scale !== other.scale || own.ground !== other.ground || own.refX !== other.refX || own.targetX !== other.targetX || own.refShare !== other.refShare) assert.fail(`${where}: the stage at step ${step} moves with the answer`);
-        // Up to the envelope the stage does not move at all, so the slider cannot be read off the first country either.
-        if (step <= sizeRules.STAGE_ENVELOPE_STEP && own.scale !== layoutAt(state, round, sizeRules.START_STEP).scale) assert.fail(`${where}: the stage changes its scale at step ${step}, inside the envelope`);
+        // Inside the envelope the stage does not move at all, so the slider cannot be read off the first country either.
+        if (Math.abs(step) <= sizeRules.STAGE_ENVELOPE_STEP && own.scale !== layoutAt(state, round, sizeRules.START_STEP).scale) assert.fail(`${where}: the stage changes its scale at step ${step}, inside the envelope`);
       }
       const { reference, target } = state.rounds[round];
       const truth = exactStep(state, round);
@@ -1160,23 +1474,34 @@ function sizeUpDrawing(boards: number): void {
       const lock = sizeUp.lock(state, seed + round);
       const locked = sizeUp.base.reduce(state, lock);
       const guess = lock.t === "lock" ? lock.s : 0;
-      const fit = Math.max(guess, truth);
-      const layout = layoutAt(state, round, fit);
+      const layout = layoutAt(state, round, guess, truth);
       const solid = scaleText(layout.scale * sizeRules.unitKm(target.area));
       const ghost = scaleText(layout.scale * sizeRules.unitKm(sizeRules.areaForStep(reference.area, guess)));
       for (const piece of sizeUp.render(sizeUp.project(locked))) {
         const groups = [...piece.html.matchAll(/<g class="([^"]*)"[^>]*style="transform:translate\([^)]*\) (scale\([^)]*\))"/g)].map((match) => `${match[1]} ${match[2]}`);
-        assert.deepStrictEqual(groups, [`su-ref ${scaleText(layout.scale * sizeRules.unitKm(reference.area))}`, `su-ghost su-ghost-wash ${ghost}`, `su-guess ${solid}`, `su-ghost su-ghost-trace ${ghost}`],
-          `${where}, ${piece.what}: the reveal draws the first country, the guess twice and the true size, in the layout that holds the larger of the two`);
-        // The stage says on which side the guess was: the pale copy is painted for a guess over the true size only.
+        // Too big, the guess is a pale shape under the solid one and a trace above it; too small, the trace alone, inside the solid one.
+        assert.deepStrictEqual(groups, [`su-ref ${scaleText(layout.scale * sizeRules.unitKm(reference.area))}`, ...(guess >= truth ? [`su-ghost su-ghost-wash ${ghost}`] : []), `su-guess ${solid}`, `su-ghost su-ghost-trace ${ghost}`],
+          `${where}, ${piece.what}: the reveal draws the first country, the guess and the true size, in the layout that holds both`);
+        // The stage says how the guess stands to the true size, which is how the sheet draws it, and the key under it marks
+        // the guess the same way: a line of dashes on the true outline, a pale shape for a guess further off.
+        const guessArea = sizeRules.areaForStep(reference.area, guess);
+        const look = sizeRules.pointsFor(guessArea, target.area) >= 90 ? "near" : guess >= truth ? "over" : "under";
         const side = /<svg class="su-stage"[^>]*\sdata-guess="([^"]*)"/.exec(piece.html)?.[1];
-        if (side !== (guess < truth ? "under" : "over")) assert.fail(`${where}, ${piece.what}: a guess at step ${guess} against a truth at ${truth} is marked "${side}"`);
-        sides[guess < truth ? 0 : 1] += 1;
+        if (side !== look) assert.fail(`${where}, ${piece.what}: a guess at step ${guess} against a truth at ${truth} is marked "${side}", not "${look}"`);
+        const key = /<p class="su-key t-meta">(.*?)<\/p>/.exec(piece.html)?.[1] ?? "";
+        const keys = [...key.matchAll(/<i class="([^"]*)"/g)].map((match) => match[1]);
+        assert.deepStrictEqual(keys, ["su-key-truth", look === "near" ? "su-key-ghost" : look === "under" ? "su-key-ghost su-key-pale" : "su-key-ghost su-key-pale su-key-over"], `${where}, ${piece.what}: the key marks the guess as the stage draws it`);
+        // The place where the slider stated the size shows the true area now: the key keeps the guess.
+        assert.equal(key.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, ""), `true sizeyour guess, ${sizeRules.formatGuess(guessArea)}`, `${where}, ${piece.what}: and says how big it was`);
+        looks[look] += 1;
       }
-      if (fit <= sizeRules.STAGE_ENVELOPE_STEP || truth >= guess) {
+      // The reveal is laid out as the open stage would be with the slider at some step. Where that is the opening's or the truth's own layout, its true size has to be a spelling the search looks for.
+      const opening = layoutAt(state, round, sizeRules.START_STEP).scale;
+      if (layout.scale === opening || layout.scale === layoutAt(state, round, truth).scale) {
         if (!scales.includes(solid)) assert.fail(`${where}: the reveal's true size is not a spelling the search looks for`);
         drawnTrue += 1;
-        if (truth > sizeRules.STAGE_ENVELOPE_STEP) pulledBack += 1;
+        if (layout.scale < opening) pulledBack += 1;
+        if (layout.scale > opening) movedIn += 1;
       }
       const form = sizeUp.formLock(state, 0).lock;
       worstForm = Math.min(worstForm, sizeRules.pointsFor(sizeRules.areaForStep(reference.area, form.t === "lock" ? form.s : 0), target.area));
@@ -1184,9 +1509,9 @@ function sizeUpDrawing(boards: number): void {
     }
     checks += sizeUp.rounds;
   }
-  check(drawnTrue >= boards && pulledBack >= boards / 20, `size-up: the reveals were drawn at a true factor the search looks for (${drawnTrue} of ${boards * sizeUp.rounds}, ${pulledBack} of them pulled back)`);
-  check(worstForm >= 96, `size-up: the form's 21 sizes come within five steps of every truth (its best answer scored at least ${worstForm})`);
-  check(sides[0] >= boards && sides[1] >= boards, `size-up: reveals were marked on both sides of the true size (${sides[0]} under, ${sides[1]} over)`);
+  check(drawnTrue >= boards && pulledBack >= boards / 20 && movedIn >= boards / 20, `size-up: the reveals were drawn at a true factor the search looks for (${drawnTrue} of ${boards * sizeUp.rounds}, ${pulledBack} of them pulled back, ${movedIn} moved in)`);
+  check(worstForm >= 96, `size-up: the form's 41 sizes come within five steps of every truth (its best answer scored at least ${worstForm})`);
+  check(Math.min(looks.over, looks.under, looks.near) >= boards / 4, `size-up: reveals were marked in all three ways a guess can stand to the true size (${looks.over} over, ${looks.under} under, ${looks.near} near)`);
 }
 
 // 8. non-interference, pure: over dealt boards and every round, the answer does not show in what is sent before the lock.
@@ -1261,12 +1586,26 @@ function assertNoTruthInMarkup<S, A extends Action, V extends EstimateViewBase>(
       }
     }
     if (seed >= 100_000 && wholeNumber(html, seed)) assert.fail(`${where}: the seed is in the markup`);
-    // No picture of the flag or the country by its code: the open round is drawn from the view alone.
-    if (/\/flags\//.test(html)) assert.fail(`${where}: the markup points at a flag file`);
+    // No file but the ones the game accounts for: an open round is drawn from the view alone, and a picture of a
+    // flag is the answer of a Flag Mixer round whatever directory it comes from.
+    const foreign = foreignFiles(c, view, html);
+    if (foreign.length) assert.fail(`${where}: the markup names a file the view does not account for (${foreign.slice(0, 3).join(", ")})`);
     checks++;
   }
   c.proveOpen?.(view, c.render(view), what);
 }
+
+/** The file references of a piece of markup that the game does not list for this view. */
+function foreignFiles<S, A extends Action, V extends EstimateViewBase>(c: GameCase<S, A, V>, view: V, html: string): string[] {
+  const allowed = c.pictures?.(view) ?? [];
+  return fileReferences(html).filter((reference) => {
+    const paths = referencedPaths(reference);
+    // An element that only says that it loads (an <img>) is accounted for by the paths it names, which are references of their own.
+    if (paths.length === 0) return allowed.length === 0;
+    return !paths.every((named) => allowed.some((prefix) => named.startsWith(prefix)));
+  });
+}
+const flagDirs = flagDirectories();
 
 const idsOf = (html: string): string[] => [...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
 let idPairs = 0;
@@ -1289,6 +1628,21 @@ function assertSeparateIds<S, A extends Action, V extends EstimateViewBase>(c: G
 function renderedBoards<S, A extends Action, V extends EstimateViewBase & { nextView?: V }>(c: GameCase<S, A, V>, boards: number): void {
   let found = 0;
   const pairsBefore = idPairs;
+  {
+    // The control of the search for pictures: the site's own flag picture, set beside the first board, is found.
+    // (The mutation this stands for: a board that looks the country's code up by its name and draws <Flag>.)
+    const state = c.base.create(100_001, "practice", "2026-12-21");
+    const view = c.project(state);
+    const code = c.foreignFlag(state);
+    const picture = renderToStaticMarkup(createElement(flagUi.Flag, { iso2: code, alt: "" }));
+    check(flagDirs.includes("clay-flags") && flagDirs.includes("flags"), `${c.slug}: the flag pictures of the site are found on disk (${flagDirs.join(", ")})`);
+    check(fileReferences(picture).length >= 2 && namesFlagFile(picture, code, flagDirs), `${c.slug}: the site's flag picture is a file reference under a flag directory (${fileReferences(picture).join(" ")})`);
+    for (const piece of c.render(view)) {
+      const html = unescapeHtml(piece.html);
+      check(foreignFiles(c, view, html).length === 0, `${c.slug}, ${piece.what}: the first view names no file it does not account for`);
+      check(foreignFiles(c, view, html + picture).length > 0, `${c.slug}, ${piece.what}: with the site's picture of ${code} beside it, the search fails it`);
+    }
+  }
   for (let seed = 100_001; seed < 100_001 + boards; seed += 1) {
     let state = c.base.create(seed, "practice", "2026-12-21");
     assertNoTruthInMarkup(c, c.project(state), state, seed, 0, `${c.slug} seed ${seed}, the first view`);
@@ -1372,6 +1726,8 @@ async function postedForms<S, A extends Action, V extends EstimateViewBase & { n
     const all = formControls(html);
     check(forms.length === 1 && Object.keys(all.inputs).length === Object.keys(forms[0].inputs).length && all.buttons.length === forms[0].buttons.length && !html.includes("needs JavaScript"),
       `${what}: the block is one form around every control, and it does not send the player to another game`);
+    // The play page has its first-level heading in the bar (the game's name): the form asks in one of the second level, open or revealed.
+    check(!/<h1\b/.test(html) && (html.match(/<h2\b/g) ?? []).length === 1, `${what}: the form has one heading, of the second level (${(html.match(/<h[1-6]\b/g) ?? []).join(" ")})`);
     return forms[0];
   };
   /**
@@ -1381,7 +1737,7 @@ async function postedForms<S, A extends Action, V extends EstimateViewBase & { n
   const practicePage = async (resume: boolean, seed = 424_242): Promise<Reply> => {
     const token = resume ? jar.get(cookie) : undefined;
     const ticket = token === undefined ? null : identity.readRunTicket(token);
-    const kept = ticket && ticket.slug === c.slug && ticket.mode === "practice" ? ticket : null;
+    const kept = ticket && ticket.slug === c.slug && ticket.mode === "practice" && !estimate.outdatedEstimatePractice(ticket) ? ticket : null;
     const dateKey = kept?.dateKey ?? today;
     const edition = kept?.edition ?? EDITION;
     return gameSessions.prepareGameSession(await c.sessionModule("practice", dateKey, edition), c.project,
@@ -1445,6 +1801,7 @@ async function postedForms<S, A extends Action, V extends EstimateViewBase & { n
     const text = unescapeHtml(done).replace(/<!-- -->/g, "");
     const left = formsOf(done);
     check(text.includes(`Your result: ${run.scoreDisplay}`) && !text.includes("needs JavaScript"), `${label}: the finished block says the result`);
+    check(!/<h1\b/.test(done) && /<h2\b[^>]*>Your result: /.test(done.replace(/<!-- -->/g, "")), `${label}: in a second-level heading, the page has its first-level one in the bar`);
     if (mode === "practice") {
       check(left.length === 0 && Object.keys(formControls(done).inputs).length === 0 && formControls(done).buttons.length === 0 && text.includes("Practice result. It never goes on the daily leaderboard."),
         `${label}: a finished practice board has no form, and says that it is not ranked`);
@@ -1492,8 +1849,10 @@ async function postedForms<S, A extends Action, V extends EstimateViewBase & { n
   const startForm = formOf(start, `${label}, a board nobody moved on`);
   const startLock = c.formLock(await practiceBoard(start.sessionToken), 1);
   same(await post(start.sessionToken, 0, { ...startForm.inputs, [startLock.control]: "not a value", move: "lock" }), back, `${label}: a value the control cannot hold sends the browser back`);
+  // What a form sends that was locked without a choice, by a browser that lets it.
+  same(await post(start.sessionToken, 0, { ...startForm.inputs, [startLock.control]: "", move: "lock" }), back, `${label}: a lock with nothing chosen too`);
   same(await post(start.sessionToken, 0, {}), back, `${label}: an empty post as well`);
-  check(runRows(c.slug).length === 0 && writes === untouched, `${label}: and neither stores anything`);
+  check(runRows(c.slug).length === 0 && writes === untouched, `${label}: and none of them stores anything`);
   const unmoved = await practicePage(true);
   check(unmoved.revision === 0 && seedOf(unmoved.sessionToken) === 424_244 && writes === untouched, `${label}: the page after them is the same board, read from the cookie's ticket alone`);
   same(unmoved.view, start.view, `${label}: with the same first view`);
@@ -1507,6 +1866,34 @@ async function postedForms<S, A extends Action, V extends EstimateViewBase & { n
   const beforeForged = writes;
   same(await post("v1.not.a.ticket", 0, { move: "lock" }), "/", `${label}: a form whose ticket the server cannot read is sent home`);
   check(!jar.has(cookie) && writes === beforeForged, `${label}: without a cookie and without a write`);
+
+  // An outdated practice ticket of yesterday, posted: the action restarts it, remembers the old ticket in the cookie and
+  // sends the browser back; the page then meets that ticket. It is restarted for today there as well, 100 times over.
+  {
+    const what = `${label}, an outdated ticket of yesterday`;
+    const old = dayBefore(today);
+    const practiceModule = await c.sessionModule("practice", today, EDITION);
+    const taken = new Set(c.countries(c.base.create(dailySeed, "daily", today)));
+    const outdated = identity.createRunTicket({ slug: c.slug, mode: "practice", dateKey: old, edition: EDITION, seed: 4712, startedAt: STARTED, contentVersion: (practiceModule.contentVersion ?? 0) + 1 });
+    tables.countrivo_runs.length = 0;
+    newDevice();
+    const settled = writes;
+    same(await post(outdated, 0, { move: "next" }), back, `${what}: a post with it sends the browser back to its page`);
+    check(jar.get(cookie) === outdated && writes === settled, `${what}: the cookie holds the ticket that was posted, and nothing was written`);
+    for (let i = 0; i < 100; i += 1) {
+      const page = await practicePage(true);
+      const ticket = identity.readRunTicket(page.sessionToken);
+      if (!page.success || page.reset !== true || page.revision !== 0 || !ticket || ticket.dateKey !== today || ticket.edition !== EDITION || ticket.contentVersion !== practiceModule.contentVersion) {
+        assert.fail(`${what}: page ${i} is not a restart with a practice ticket of today (${ticket?.dateKey ?? "no ticket"})`);
+      }
+      const dealt = practiceModule.create(ticket.seed, "practice", today);
+      assert.deepStrictEqual(page.view, c.project(dealt), `${what}: page ${i} shows the board of its ticket`);
+      const clash = c.countries(dealt).filter((code) => taken.has(code));
+      if (clash.length) assert.fail(`${what}: the page's fresh board ${i} holds ${clash.join(", ")} of today's daily board`);
+    }
+    checks += 100;
+    check(writes === settled, `${what}: the page wrote nothing`);
+  }
 }
 
 // 10. Usage without the migration. Runs and boards carry no slug check and save either way (sections 1 to 7 ran
@@ -1572,11 +1959,14 @@ async function usageWithoutMigration(): Promise<void> {
 
 async function main(): Promise<void> {
   const today = getTodayDateKey();
+  versionFollowsTheGame();
   await protocol(mixer);
+  await runDetailGate(mixer);
   nonInterference(mixer, 2000);
   renderedBoards(mixer, 300);
   await postedForms(mixer);
   await protocol(sizeUp);
+  await runDetailGate(sizeUp);
   nonInterference(sizeUp, 2000);
   sizeUpDrawing(2000);
   renderedBoards(sizeUp, 300);

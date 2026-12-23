@@ -10,23 +10,38 @@
 import { dateSeed } from "@/lib/daily-seed";
 import { mulberry32 } from "@/lib/seeded-random";
 import { mixFlags } from "@/lib/data/flag-mixer";
-import { hslToRgb, packRgb } from "@/lib/game-logic/flag-mixer/colour";
+import { distance, hslToRgb, packRgb, pointsFor } from "@/lib/game-logic/flag-mixer/colour";
 import { createFlagMixer } from "@/lib/game-logic/flag-mixer/engine";
-import { MAX_SCORE, ROUND_WEIGHTS, lockMix, nextRound, targetOf, totalOf, type FlagMixerState } from "@/lib/game-logic/flag-mixer/rules";
+import { FAMILY_CENTRE, MAX_SCORE, ROUND_WEIGHTS, lockMix, nextRound, targetOf, totalOf, type FlagMixerState } from "@/lib/game-logic/flag-mixer/rules";
 import { buildFlagMixerShare } from "@/lib/share/flag-mixer";
 import type { GameModule } from "@/games/types";
 import { codec, type MixerAction } from "./codec";
 import { pointsTone } from "./format";
 
-/** Bump when rules.ts or the dealer changes what a seed deals or how a lock scores. */
-const RULES_VERSION = 2;
+/** Bump when the meaning of a logged action changes. What a seed deals and how a lock scores is read off the game itself (dealtText). */
+const RULES_VERSION = 3;
+/** Boards enough to notice a dealer that changed, each flag answered with one plain shade to notice a changed curve. */
+const SAMPLE_BOARDS = 48;
+
+/** What the dealer deals and a lock earns, over a few dozen seeds. */
+function dealtText(): string {
+  return Array.from({ length: SAMPLE_BOARDS }, (_, i) =>
+    createFlagMixer(mulberry32(i + 1)).rounds.map((r) => `${r.iso3}${r.slot}:${r.start.h},${r.start.s},${r.start.l}:${pointsFor(distance(hslToRgb({ h: FAMILY_CENTRE[r.family], s: 80, l: 45 }), targetOf(r)))}`).join(),
+  ).join(";");
+}
+
+let contentVersion: number | null = null;
 /**
- * The version of everything a practice ticket is replayed against: the rules and the flag
- * data. A deploy that changes either gives an open practice board a fresh deal instead of a
- * replay against other data. A safe integer of at least 1, which is what a ticket accepts;
- * daily and archived boards ignore it, their state is the frozen snapshot.
+ * The version of everything a practice ticket is replayed against: the rules as they play and
+ * the flag data. A deploy that changes either gives an open practice board a fresh deal
+ * instead of a replay against another one. A safe integer of at least 1, which is what a
+ * ticket accepts; daily and archived boards ignore it, their state is the frozen snapshot.
+ * Taken once, when the first practice ticket asks for it.
  */
-const CONTENT_VERSION = 1 + (dateSeed(`${RULES_VERSION}:${JSON.stringify(mixFlags)}`) % 2147483646);
+function versionOfContent(): number {
+  contentVersion ??= 1 + (dateSeed(`${RULES_VERSION}:${JSON.stringify(mixFlags)}:${dealtText()}`) % 2147483646);
+  return contentVersion;
+}
 
 export function totalScore(s: FlagMixerState): number {
   return totalOf(s.points);
@@ -34,7 +49,9 @@ export function totalScore(s: FlagMixerState): number {
 
 export const gameModule: GameModule<FlagMixerState, MixerAction> = {
   slug: "flag-mixer",
-  contentVersion: CONTENT_VERSION,
+  get contentVersion() {
+    return versionOfContent();
+  },
   create(seed) {
     return createFlagMixer(mulberry32(seed));
   },

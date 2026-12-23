@@ -6,10 +6,16 @@
  * check without knowing the answer, because the session check proves that every field the open
  * phase allows is independent of it.
  *
+ * It also holds what both checks search a piece of markup with: `fileReferences`, every file a
+ * browser would fetch to draw it. An open Flag Mixer round may name none (a picture of the flag
+ * is the answer), an open Size Up round only the flags of the two countries it names.
+ *
  * Pure: reads the generated data files and the rules, opens no network, writes nothing.
  * This file is a library of the two checks and no check of its own.
  */
 import assert from "node:assert/strict";
+import { readdirSync } from "node:fs";
+import path from "node:path";
 import { mixFlags } from "../src/lib/data/flag-mixer";
 import { isHsl, isMixFamily, type Hsl } from "../src/lib/game-logic/flag-mixer/colour";
 import { MAX_SCORE, ROUNDS, ROUND_WEIGHTS, START_L, START_S } from "../src/lib/game-logic/flag-mixer/rules";
@@ -22,6 +28,58 @@ import type { SizeUpView } from "../src/lib/game-logic/size-up/view";
 export type Phase = "open" | "reveal" | "results";
 
 const keysOf = (value: object): string[] => Object.keys(value).sort();
+
+// ── the files a piece of markup names ──────────────────────────────────────────────────────
+
+/** Elements that exist to load a file. */
+const LOADING_ELEMENTS = new Set(["img", "image", "picture", "source", "video", "audio", "object", "embed", "iframe", "feimage"]);
+
+/**
+ * Every reference to a file in a piece of markup, as short descriptions: an element that loads one, an
+ * attribute that names one (`src`, `srcset`, `poster`, `data`, `background`, and `href` on anything but a
+ * link) and a `url()` that is not a reference to an id of the same document. Fragments (`#id`) are no files.
+ * The site's own `Flag` component is three of them: an `img`, its `src` and its `srcset`.
+ */
+export function fileReferences(markup: string): string[] {
+  const text = markup.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, "&");
+  const found: string[] = [];
+  for (const [tag, name] of text.matchAll(/<([A-Za-z][\w:-]*)\b[^>]*>/g)) {
+    const element = name.toLowerCase();
+    if (LOADING_ELEMENTS.has(element)) found.push(`<${name}>`);
+    for (const [, attribute, , value] of tag.matchAll(/\s(src|srcset|poster|data|background|href|xlink:href)\s*=\s*(["'])(.*?)\2/gi)) {
+      if (value === "" || value.startsWith("#") || (element === "a" && attribute.toLowerCase() === "href")) continue;
+      found.push(`${attribute}="${value}"`);
+    }
+  }
+  for (const [, target] of text.matchAll(/url\(\s*["']?([^"')]*)/gi)) if (!target.trim().startsWith("#")) found.push(`url(${target.trim()})`);
+  return found;
+}
+
+/** The paths a file reference names: one for a `src`, several for a `srcset`, none for an element that only says that it loads. */
+export function referencedPaths(reference: string): string[] {
+  const value = /^[\w:]+="([\s\S]*)"$/.exec(reference)?.[1] ?? /^url\(([\s\S]*)\)$/.exec(reference)?.[1];
+  if (value === undefined) return [];
+  return value.split(",").map((part) => part.trim().split(/\s+/)[0]).filter(Boolean);
+}
+
+/** True when a text names a file of `code` (a country code of two letters, any case) under one of the directories that hold flag pictures. */
+export function namesFlagFile(text: string, code: string, directories: readonly string[]): boolean {
+  return directories.some((directory) => new RegExp(`/${directory}/[^"'\\s)]*\\b${code}\\b`, "i").test(text));
+}
+
+/**
+ * The directories under public/ that hold one picture per country code: every place a flag file can be named
+ * from. Read from the file system, so a new set of flag pictures is searched from the day it is added.
+ * (public/quiz-flags holds the same pictures under keyed names; a page of these games names nothing there.)
+ */
+export function flagDirectories(): string[] {
+  const root = path.resolve(__dirname, "..", "public");
+  const codes = mixFlags.map((flag) => flag.iso2.toLowerCase());
+  return readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).filter((name) => {
+    const files = new Set(readdirSync(path.join(root, name)).map((file) => file.split(".")[0].toLowerCase()));
+    return codes.filter((code) => files.has(code)).length * 2 > codes.length;
+  }).sort();
+}
 
 // ── Flag Mixer ───────────────────────────────────────────────────────────────────────────
 
@@ -122,10 +180,46 @@ export function outlineUnits(d: string): number {
   return Math.abs(total);
 }
 
+/** The width and height a path covers, in its own units: the bounding box over every ring, or null for a path of another kind. */
+export function outlineBox(d: string): { w: number; h: number } | null {
+  if (!/^[Mlz\d\s-]+$/.test(d)) return null;
+  let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+  for (const ring of d.split("z").filter(Boolean)) {
+    const parts = /^M(-?\d+) (-?\d+)l(.*)$/.exec(ring);
+    if (!parts) return null;
+    let x = Number(parts[1]);
+    let y = Number(parts[2]);
+    const see = () => { left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y); };
+    see();
+    const steps = (parts[3].match(/-?\d+/g) ?? []).map(Number);
+    for (let i = 0; i + 1 < steps.length; i += 2) { x += steps[i]; y += steps[i + 1]; see(); }
+  }
+  return Number.isFinite(left) ? { w: right - left, h: bottom - top } : null;
+}
+
+/**
+ * How far the stated box of an outline may stand out beyond its path. scripts/build-size-up.mjs states the box of
+ * the outline before it is simplified, rounded up, and the simplified path lies inside it: by 3 units at most over
+ * the whole pool, and never the other way round.
+ */
+export const OUTLINE_BOX_SLACK = 3;
+
+/**
+ * Is `w` x `h` the box of the path `d`? A box that is the path's own says what the path says, a shape and no
+ * size. A box in km (the index entry's, which never leaves the server) is another pair of numbers, and with the
+ * unit box beside it would say the size.
+ */
+export function isBoxOfPath(outline: { d: string; w: number; h: number }): boolean {
+  const box = outlineBox(outline.d);
+  if (!box || !Number.isInteger(outline.w) || !Number.isInteger(outline.h)) return false;
+  return outline.w >= box.w && outline.w - box.w <= OUTLINE_BOX_SLACK && outline.h >= box.h && outline.h - box.h <= OUTLINE_BOX_SLACK;
+}
+
 /**
  * The pool by display name. An outline of the pool says a shape and no size: it is a plain
  * relative path that covers OUTLINE_UNITS squared whatever the country (within 1 %, which is
- * the rounding to whole units). A view may carry such an outline and no other.
+ * the rounding to whole units), in a box that is the path's own. A view may carry such an
+ * outline and no other.
  */
 const sizeByName = new Map(sizeUpPool().map((country) => [country.name, { country, normalised: Math.abs(outlineUnits(country.outline.d) / size.OUTLINE_UNITS ** 2 - 1) <= 0.01 }]));
 
@@ -174,6 +268,8 @@ export function assertSizeUpView(view: SizeUpView, phase: Phase, what: string, n
   for (const [shown, own] of [[round.reference.outline, reference], [round.target.outline, target]] as const) {
     if (shown.d !== own.country.outline.d || shown.w !== own.country.outline.w || shown.h !== own.country.outline.h) fail(`an outline is not the one of ${own.country.name}`);
     if (!own.normalised) fail(`the outline of ${own.country.name} does not cover ${size.OUTLINE_UNITS} squared units: its path would say a size`);
+    // The box is measured on the path that travels with it, not taken from the pool: a box in km would pass a comparison with a pool that deals km.
+    if (!isBoxOfPath(shown)) fail(`the box of ${own.country.name} is ${shown.w} x ${shown.h}, which is not the box of its path (${JSON.stringify(outlineBox(shown.d))}): it would say a size`);
   }
   if (phase === "open") {
     for (const key of ["guess", "points", "truth"] as const) if (round[key] !== null) fail(`${key} is ${JSON.stringify(round[key])} before the lock`);

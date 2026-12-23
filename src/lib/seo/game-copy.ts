@@ -103,12 +103,12 @@ export const GAME_COPY: Record<string, GameCopy> = {
   },
   "size-up": {
     about: [
-      "Size Up is a free country size comparison game. A well-known country stands at its true size, and beside it a second country starts at exactly the same size. Slide until it is as big as it really is, lock in, and the true outline appears over yours with the real area. Five pairs make a board, new every day and the same for everyone.",
+      "Size Up is a free country size comparison game. A well-known country stands at its true size, and beside it a second country starts at exactly the same size. Slide until it is as big as it really is, lock in, and the true outline appears over yours with the real area. Five countries make a board, new every day and the same for everyone.",
       "Every outline is drawn in an equal-area projection centred on its own country, all at one scale, so Greenland-style map distortion plays no part: what you see is the real size. Areas come from the same country data as the country pages.",
     ],
     faq: [
       { q: "How is Size Up scored?", a: "Up to 100 points a round, by how close your area is to the real one. Twice or half the real area still scores 70, ten times off scores 0. The fifth round counts double, so 600 is the maximum." },
-      { q: "Why do countries look different from a world map?", a: "Most world maps stretch countries far from the equator. Size Up draws each country in an equal-area projection centred on itself, so Canada, Russia and Greenland's neighbours appear at their true size beside the others." },
+      { q: "Why do countries look different from a world map?", a: "Most world maps stretch countries far from the equator. Size Up draws each country in an equal-area projection centred on itself, so the countries of the far north, such as Canada and Russia, appear at their true size beside the others." },
       { q: "Which countries are in Size Up?", a: "Sovereign states large enough to read as a shape: at least 10,000 km², not scattered over many small islands, and with an outline that matches the official area. That leaves 155 countries. The reference beside them is always a widely known one." },
     ],
   },
@@ -124,14 +124,14 @@ export const GAME_COPY: Record<string, GameCopy> = {
     ],
   },
   "flag-mixer": {
-    subline: "A flag has lost one of its colours. Mix it back from memory.",
+    subline: "One colour of a flag is wrong. Mix it back by eye, from memory.",
     about: [
       "Flag Mixer is a free flag colour game. Each round shows a real flag with one of its colours swapped for a wrong one. Three sliders, hue, vividness and lightness, mix it back. Lock in and your flag sits beside the real one, with points for how close the two shades look and one line on how yours differs.",
       "A board is five flags, new every day and the same for everyone, from well-known flags in everyday reds and blues to unusual shades at the end. The answer is always the shade in our flag set, the open-source flag-icons collection, and never a claim about an official colour standard.",
     ],
     faq: [
       { q: "How is Flag Mixer scored?", a: "Each flag scores 0 to 100 by how different your mix looks from the shade in our flag set. A difference too small to see scores 100, a clearly recognisable but imperfect match scores about 70, and a clearly different colour scores little or nothing. The last flag counts double, so 600 is the maximum and par is 400." },
-      { q: "Which flags and colours can come up?", a: "148 flags of sovereign states. A colour is only asked for when it is a flat red, orange, yellow, green or blue that covers at least 15 percent of the flag. White, black and small details are never asked for." },
+      { q: "Which flags and colours can come up?", a: "147 flags of sovereign states. A colour is only asked for when it is a flat red, orange, yellow, green or blue that covers at least 15 percent of the flag. White, black and small details are never asked for." },
       { q: "Are these the official flag colours?", a: "No. The target is the shade in our flag set. Many countries define their colours in law or in a colour standard, and printed and screen versions differ, so a mix that looks a little different from ours is not wrong about the real flag." },
     ],
   },

@@ -10,6 +10,7 @@ import { commitFlagMixerSession, commitSizeUpSession } from './estimate-session'
 import { publishAnonymousRun } from './anonymous-games';
 import { guessableCountries } from '@/lib/game-logic/geo-wordle/engine';
 import { mixFromHex } from '@/lib/game-logic/flag-mixer/colour';
+import { SLIDER_STEPS } from '@/lib/game-logic/size-up/rules';
 import type { PoolIdx, SeatIdx } from '@/lib/game-logic/country-draft/types';
 
 function poolIndex(value: FormDataEntryValue|null):PoolIdx|null { return value==='0'?0:value==='1'?1:value==='2'?2:null; }
@@ -52,7 +53,7 @@ export async function noScriptMove(token:string,revision:number,form:FormData):P
     const raw=form.get('step');
     const step=typeof raw==='string'&&/^-?\d{1,3}$/.test(raw)?Number(raw):NaN;
     if(kind==='next')await commitSizeUpSession({sessionToken:token,revision,action:{t:'next'}});
-    else if(Number.isInteger(step)&&step>=-100&&step<=100)await commitSizeUpSession({sessionToken:token,revision,action:{t:'lock',s:step}});
+    else if(Number.isInteger(step)&&step>=-SLIDER_STEPS&&step<=SLIDER_STEPS)await commitSizeUpSession({sessionToken:token,revision,action:{t:'lock',s:step}});
   }
   if(ticket.mode==='practice') {
     (await cookies()).set(`cv_nojs_${ticket.slug}`,token,{httpOnly:true,sameSite:'lax',secure:process.env.NODE_ENV==='production',path:'/',maxAge:3600});

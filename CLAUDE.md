@@ -1,6 +1,6 @@
 # Countrivo
 
-Seven daily geography games and one practice game. The October 2026 Table redesign
+Nine daily geography games and two practice drills. The October 2026 Table redesign
 replaces the August K3 interface and the account-based play flow.
 
 @AGENTS.md
@@ -22,12 +22,15 @@ No new dependencies without approval.
 |---|---|---|
 | country-draft | yes | Five rounds: choose one of three countries, then a person and a free cabinet job. Points revealed only after seating. Maximum 195. |
 | geo-wordle | yes | Six country guesses with distance/bearing, an optional costed outline clue, then neighbour/capital discovery. |
+| size-up | yes | Five pairs: one country stands at its true size, slide the second to the size it really has. Last pair double, maximum 600, target 420. |
+| flag-mixer | yes | Five flags with one colour off: mix it back with hue, vividness and lightness. Last flag double, maximum 600, target 400. |
 | pinpoint | yes | Place five countries on a map. Fifth round double, maximum 1,200. |
 | flag-quiz | yes | Twenty-second sprint: as many flags as you can name, four names each, a wrong answer costs 2 s. Server clock, score = flags named, target 8. Days frozen under the old ten-flag quiz keep it. |
 | higher-or-lower | yes | Ten calls, final three double, maximum 13. Practice remains a streak. |
 | stat-guesser | yes | Five rulers with reference countries. Final round double, maximum 600. |
-| blind-pick | no | Six countries into six statistics. Lower excess over the optimal assignment wins. |
+| blind-pick | yes | Eight countries into eight world rankings. Lower excess over the optimal assignment wins. |
 | speed-flags | no | Thirty seconds, two answers, incorrect answers cost three seconds. |
+| capital-quiz | no | Ten countries, four cities each, optionally one continent. Practice only. |
 
 Use scripts to regenerate registry/data JSON. Do not revive retired game slugs.
 
@@ -36,12 +39,15 @@ Use scripts to regenerate registry/data JSON. Do not revive retired game slugs.
 Pure deterministic engines: `src/lib/game-logic/{slug}`. Inject RNG.
 Per-game UI: `src/games/{slug}`; host is the client boundary.
 Shared remote host orchestrates the three quick games; their renderers stay per slug.
+Size Up and Flag Mixer share the estimate session family: `src/server/estimate-sessions.ts`,
+`src/app/actions/estimate-session.ts`, `src/features/play/estimate-remote-host.tsx`,
+`src/games/estimate-slide.ts` (how both games' sliders follow a finger).
 
-The seven dailies send decisions to server actions; Flag Quiz moves are stamped with the server receipt time. The server owns the
+The nine dailies send decisions to server actions; Flag Quiz moves are stamped with the server receipt time. The server owns the
 full solution, commits an action exactly once at the expected revision, and returns
 only a sanitized view. Stale requests return the already committed result. Never
 serialize future countries, fits, answers, map targets or engine seeds to the client.
-Speed Flags is timed local practice, replay-validated on save.
+Speed Flags and Capital Quiz are local practice, replay-validated on save.
 
 A signed HttpOnly device cookie replaces player accounts. Results save automatically.
 Publishing a name is optional after a daily game. No player sign-in, profile or Friends
@@ -71,9 +77,11 @@ grids are the exception. Real counts and ranks exclude labelled simulated rivals
 ## Verification and release
 
 Run `npm run lint`, `npm run check:theme`, `npm run check:contracts`,
-`npm run check:draft`, geography/discovery checks and `npm run build`.
-`npm run check:render` takes `PLAYWRIGHT_MODULE` pointing to an already installed
-playwright-core module. Use it for regression, and Chrome extension Computer Use
+`npm run check:draft`, `npm run check:estimate` (Size Up and Flag Mixer: engines, sessions,
+sliders, import graph), geography/discovery checks and `npm run build`.
+`npm run check:render`, `npm run check:day-strip` and `npm run check:auto-advance` take
+`PLAYWRIGHT_MODULE` pointing to an already installed playwright-core module; the last two
+also read `COUNTRIVO_QA_BASE` and answer or abort every POST themselves. Use them for regression, and Chrome extension Computer Use
 for visual walkthroughs. Inspect screenshots, not just HTTP/DOM assertions.
 
 Deploy with `vercel --prod --yes`, verify Ready and countrivo.com, then push main

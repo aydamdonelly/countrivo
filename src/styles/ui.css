@@ -223,6 +223,15 @@
   .pip.miss { background: none; box-shadow: inset 0 0 0 2px var(--color-ember); }
   .prog .bar { flex: 1; max-width: 160px; height: 3px; border-radius: 1.5px; background: var(--color-line); overflow: hidden; }
   .prog .bar i { display: block; height: 100%; border-radius: 1.5px; background: var(--color-ink); transition: width 320ms var(--ease-out); }
+  /* A contrast theme takes every background away, and with it the dots and the bar: a line of their own keeps them. */
+  @media (forced-colors: active) {
+    .pip { width: 8px; height: 8px; border: 1px solid CanvasText; }
+    .pip.done { background: CanvasText; }
+    .pip.cur { border-color: Highlight; background: Highlight; }
+    .pip.miss { border: 2px solid Highlight; }
+    .prog .bar { height: 5px; border: 1px solid CanvasText; }
+    .prog .bar i { background: CanvasText; }
+  }
   .prog .score { margin-left: auto; display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
   .prog .score .lbl, .prog .score .extra { color: var(--color-mute); }
 

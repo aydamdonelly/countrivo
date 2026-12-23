@@ -85,11 +85,12 @@ export function artProblems(art: string, paletteSize: number): string[] {
         if (slot) used.add(Number(slot[1]));
         else if (value !== "none") problems.push(`paint ${value}`);
       } else if (key === "id") {
-        if (!/^\{p\}[\w.-]+$/.test(value)) problems.push(`id ${value}`);
+        // A number and nothing else: the builder renames the ids of its source, which spell the country.
+        if (!/^\{p\}n\d+$/.test(value)) problems.push(`id ${value}`);
       } else if (key === "href") {
-        if (!/^#\{p\}[\w.-]+$/.test(value)) problems.push(`href ${value}`);
+        if (!/^#\{p\}n\d+$/.test(value)) problems.push(`href ${value}`);
       } else if (REFERENCES.has(key)) {
-        if (!/^url\(#\{p\}[\w.-]+\)$/.test(value)) problems.push(`${key} ${value}`);
+        if (!/^url\(#\{p\}n\d+\)$/.test(value)) problems.push(`${key} ${value}`);
       } else if (/[{}<>&\\]/.test(value) || /url\(|:/.test(value)) problems.push(`value of ${key}`);
     }
     if (!selfClosing) open.push(name);

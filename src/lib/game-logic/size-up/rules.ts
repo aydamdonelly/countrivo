@@ -10,7 +10,12 @@
  *   Maximum 4 x 100 + 200 = 600.
  * - Pairs: the target-to-reference ratio lies within [1/MAX_RATIO, MAX_RATIO] and not within
  *   [1/MIN_RATIO, MIN_RATIO], so the equal-area opening is never the answer and the truth is
- *   never beyond step 80 either way.
+ *   never beyond step 160 either way: sixteen times is four doublings, and the slider has five,
+ *   so 40 steps of room lie past any answer and its ends say nothing. The spread is what the
+ *   soft curve needs: with pairs of at most four times the opening itself was worth 40 to 90
+ *   points a round, and a board nobody touched could not be told from a mediocre one.
+ * - A pair whose smaller country would be too small to judge when both stand at their true
+ *   sizes is not dealt at all (TRUE_MIN_SIDE, and trueSide in engine.ts).
  *
  * Data-free on purpose: this file imports nothing, so a client file may import it without
  * pulling the areas (src/data/size-up.json) or the outlines (src/data/size-up-shapes.json)
@@ -25,21 +30,37 @@ export const ROUNDS = 5;
 export const ROUND_WEIGHTS: readonly number[] = [1, 1, 1, 1, 2];
 export const MAX_SCORE = 600;
 export const STEPS_PER_DOUBLING = 40;
-/** The slider runs from -SLIDER_STEPS to +SLIDER_STEPS: 2.5 doublings, 5.66 x, either way. */
-export const SLIDER_STEPS = 100;
-export const MAX_RATIO = 4;
+/** The slider runs from -SLIDER_STEPS to +SLIDER_STEPS: 401 positions, five doublings either way, from about 3 percent to 32 times the first country. */
+export const SLIDER_STEPS = 200;
+/** The two areas of a pair differ by at most sixteen times (four doublings, step 160) and by at least a quarter. */
+export const MAX_RATIO = 16;
 export const MIN_RATIO = 1.25;
 /** Every round opens at equal area. */
 export const START_STEP = 0;
 /** Every outline is drawn in units in which it covers OUTLINE_UNITS squared, whatever the country. */
 export const OUTLINE_UNITS = 240;
-/** Up to this step the stage keeps one scale; beyond it the view pulls back. */
+/** Between this many steps under and over the reference's size the stage keeps one scale; beyond them the view moves: back for a larger country, in for a smaller one (viewStep). */
 export const STAGE_ENVELOPE_STEP = 50;
 /** The stage in its own units: the board's SVG viewBox. */
 export const STAGE_W = 360;
 export const STAGE_H = 280;
 const STAGE_PAD = 6;
 const STAGE_GAP = 22;
+/**
+ * A pair whose two outline boxes cover less of the stage than this at the opening is drawn small: a long, thin
+ * country sets the scale and the one beside it shrinks with it (Chile next to Egypt covers 7 percent, the median pair
+ * 31). Such a pair is never the round that counts double (the dealer, engine.ts).
+ */
+export const DOUBLED_MIN_SHARE = 0.15;
+/**
+ * Its sibling for the true sizes. With both countries of a pair at their true sizes, in the layout a lock at the true
+ * size settles in, the longer side of the smaller one's box is at least this many stage units. 31 units are 14 px on
+ * the smallest stage a phone gives the board (162 px wide at 320 by 568); under it the country to size is a speck
+ * whose size a finger cannot set and an eye cannot read, or the country it is measured by is one. A pair that falls
+ * short is not dealt at all (the dealer, engine.ts: trueSide). The measure needs the true area, so it is taken where
+ * the truth is known, and nothing of it is in a view.
+ */
+export const TRUE_MIN_SIDE = 31;
 
 /** An outline in normalised units: an SVG path around the centre of its `w` x `h` box. It says a shape, never a size. */
 export interface SizeUpOutline {
@@ -137,11 +158,18 @@ export function roundPoints(state: SizeUpState): number[] {
 }
 
 /**
- * `2.38 million km²`, `357,114 km²`. Deterministic: no locale. The number and its unit are held
- * together by no-break spaces, so no line of a sentence starts with the unit.
+ * `2.38 million km²`, `17.1 million km²`, `357,114 km²`. Millions carry three digits that count: at the slider's upper
+ * end a size runs to hundreds of millions, and `547.14 million km²` would claim a care nobody has and run off a small
+ * phone. Deterministic: no locale. The number and its unit are held together by no-break spaces, so no line of a
+ * sentence starts with the unit.
  */
 export function formatArea(km2: number): string {
-  if (km2 >= 1_000_000) return `${(km2 / 1_000_000).toFixed(2).replace(/\.?0+$/, "")}\u00a0million\u00a0km²`;
+  if (km2 >= 1_000_000) {
+    const millions = km2 / 1_000_000;
+    const digits = millions >= 100 ? 0 : millions >= 10 ? 1 : 2;
+    const written = millions.toFixed(digits);
+    return `${digits ? written.replace(/\.?0+$/, "") : written}\u00a0million\u00a0km²`;
+  }
   return `${String(Math.round(km2)).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}\u00a0km²`;
 }
 
@@ -150,12 +178,27 @@ export function formatTimes(ratio: number): string {
   return ratio >= 10 ? String(Math.round(ratio)) : ratio.toFixed(1).replace(/\.0$/, "");
 }
 
-/** What a slider step says of the first country, without naming it: `about 2.4 times`, `about 35% of`, `about the size of`. */
+/**
+ * A size the slider states, `755,000 km²` for 755,087: three digits that count, as in the millions. It is a guess, and
+ * six digits would claim to know it to the kilometre. An official area keeps all of its digits (formatArea).
+ */
+export function formatGuess(km2: number): string {
+  if (!(km2 >= 1000)) return formatArea(km2);
+  const unit = 10 ** (Math.floor(Math.log10(km2)) - 2);
+  return formatArea(Math.round(km2 / unit) * unit);
+}
+
+/**
+ * What a slider step says of the first country, without naming it: `about 2.4 times`, `about 35% of`, `about the size
+ * of`. A share is written like a number of times, with two digits that count: whole from ten percent, one decimal
+ * under it (`about 6.3% of`). Written whole, the last doubling of the slider would read `about 4% of` for fifteen
+ * steps in a row, and two sizes of the form without JavaScript would carry the same words.
+ */
 export function guessRelation(step: number): string {
   const ratio = 2 ** (step / STEPS_PER_DOUBLING);
   if (ratio >= 0.95 && ratio <= 1.05) return "about the size of";
   if (ratio > 1) return `about ${formatTimes(ratio)} times`;
-  return `about ${Math.round(ratio * 100)}% of`;
+  return `about ${formatTimes(ratio * 100)}% of`;
 }
 
 /** The live line under the slider: `about 2.4 times Germany`, `about 35% of Germany`. */
@@ -213,15 +256,25 @@ export interface StageLayout {
 }
 
 /**
- * One scale for both outlines: the reference at its true size and the target at the largest
- * size that must fit, which is the envelope (step STAGE_ENVELOPE_STEP) or `fitStep` when that
- * is beyond it. Every input is public before the lock: the reference's area and box, the
- * target's box in normalised units (its proportions, nothing else) and a slider position.
- * The target's true area is no argument, so the layout gives nothing away.
+ * The size the view makes room for, as a slider step, when the sizes from `smallest` to `largest` are on the stage. While
+ * they stay near the reference's size it is always the envelope, so nothing but the country itself changes under the
+ * slider. A larger one makes the view pull back, by as much as it needs. A smaller one makes it move in, or a country a
+ * tenth of the reference would be a few pixels in the corner of a stage that is kept free for a large one: from step
+ * -STAGE_ENVELOPE_STEP on, the free room follows the slider down.
  */
-export function stageLayout(referenceArea: number, reference: { w: number; h: number }, target: { w: number; h: number }, fitStep: number): StageLayout {
+export function viewStep(smallest: number, largest: number): number {
+  return Math.max(largest, Math.min(STAGE_ENVELOPE_STEP, smallest + 2 * STAGE_ENVELOPE_STEP));
+}
+
+/**
+ * One scale for both outlines: the reference at its true size and the target with the room viewStep gives the sizes from
+ * `smallest` to `largest`: one size while the slider moves, the guess and the truth in a reveal. Every input is public
+ * before the lock: the reference's area and box, the target's box in normalised units (its proportions, nothing else)
+ * and a slider position. The target's true area is no argument, so the layout gives nothing away.
+ */
+export function stageLayout(referenceArea: number, reference: { w: number; h: number }, target: { w: number; h: number }, smallest: number, largest: number = smallest): StageLayout {
   const refU = unitKm(referenceArea);
-  const fitU = unitKm(areaForStep(referenceArea, Math.max(STAGE_ENVELOPE_STEP, fitStep)));
+  const fitU = unitKm(areaForStep(referenceArea, viewStep(smallest, largest)));
   // The reference's box in km, and the target's at the largest size that must fit.
   const rw = reference.w * refU;
   const rh = reference.h * refU;
@@ -238,4 +291,15 @@ export function stageLayout(referenceArea: number, reference: { w: number; h: nu
     targetX: left + refWidth + STAGE_GAP + (tw * scale) / 2,
     refShare: (left + refWidth + STAGE_GAP / 2) / STAGE_W,
   };
+}
+
+/**
+ * How large a pair is drawn: the share of the stage its two outline boxes cover at the opening, where both stand at
+ * the reference's area. From the reference's area and the two boxes alone, as the layout: it says nothing about the
+ * size to find.
+ */
+export function openingShare(reference: { area: number; outline: { w: number; h: number } }, target: { outline: { w: number; h: number } }): number {
+  const layout = stageLayout(reference.area, reference.outline, target.outline, START_STEP);
+  const unit = layout.scale * unitKm(areaForStep(reference.area, START_STEP));
+  return ((reference.outline.w * reference.outline.h + target.outline.w * target.outline.h) * unit * unit) / (STAGE_W * STAGE_H);
 }

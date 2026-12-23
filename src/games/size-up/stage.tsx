@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import { STAGE_H, STAGE_W, areaForStep, stageLayout, truthStep, unitKm, type SizeUpOutline } from "@/lib/game-logic/size-up/rules";
+import { STAGE_H, STAGE_W, areaForStep, formatGuess, stageLayout, truthStep, unitKm, type SizeUpOutline } from "@/lib/game-logic/size-up/rules";
+import { cn } from "@/lib/utils";
+import { guessLook } from "./format";
 
 /*
  * The Size Up stage: the reference and the second country standing on one ground line, drawn
@@ -20,6 +22,8 @@ export interface StageProps {
   truthArea: number | null;
   /** In a reveal: false draws the first frame (the sizing layout, the solid shape still at the guess), true the final one. Ignored while sizing. */
   settled: boolean;
+  /** The points of the lock, in a reveal: from 90 on the guess lies on the true outline and is drawn as a trace alone (format.ts, guessLook). */
+  points?: number;
   label: string;
 }
 
@@ -33,7 +37,7 @@ interface OutlineProps {
   /** Stage units per outline unit. */
   k: number;
   className: string;
-  /** The trace of the guess is drawn twice: a paper line under the ember dashes, so it reads on paper and on the solid shape alike. */
+  /** The trace of the guess is drawn twice: paper under ember, so its line and its pale tone read on the page and on the solid shape alike. */
   twice?: boolean;
 }
 
@@ -48,25 +52,42 @@ function Outline({ shape, x, ground, k, className, twice }: OutlineProps) {
   );
 }
 
-export function Stage({ reference, target, step, truthArea, settled, label }: StageProps): ReactNode {
+export function Stage({ reference, target, step, truthArea, settled, points = 0, label }: StageProps): ReactNode {
   const reveal = truthArea !== null;
   const final = reveal && settled;
   // While sizing the stage follows the slider; the settled reveal holds the guess and the truth.
-  const layout = stageLayout(reference.area, reference.outline, target.outline, final ? Math.max(step, truthStep(reference.area, truthArea)) : step);
+  const truth = final ? truthStep(reference.area, truthArea) : step;
+  const layout = stageLayout(reference.area, reference.outline, target.outline, Math.min(step, truth), Math.max(step, truth));
   const guessK = layout.scale * unitKm(areaForStep(reference.area, step));
   const solidK = final ? layout.scale * unitKm(truthArea) : guessK;
-  // A guess under the true size lies inside the solid shape: its pale copy would show only in the gaps of an archipelago, as noise.
-  const under = reveal && step < truthStep(reference.area, truthArea);
+  const guessArea = areaForStep(reference.area, step);
+  const look = reveal ? guessLook(guessArea, truthArea, points) : undefined;
+  // Under the true size the guess lies inside the solid shape: a pale copy below that shape would show only in the straits of an archipelago, as noise.
+  const over = reveal && guessArea >= truthArea;
   return (
-    <svg className="su-stage" viewBox={`0 0 ${STAGE_W} ${STAGE_H}`} role="img" aria-label={label} data-guess={reveal ? (under ? "under" : "over") : undefined}>
+    <svg className="su-stage" viewBox={`0 0 ${STAGE_W} ${STAGE_H}`} role="img" aria-label={label} data-guess={look}>
       <line className="su-ground" x1={0} x2={STAGE_W} y1={layout.ground} y2={layout.ground} />
       <Outline key="ref" shape={reference.outline} x={layout.refX} ground={layout.ground} k={layout.scale * unitKm(reference.area)} className="su-ref" />
-      {/* The guess stays behind twice: as a pale shape under the solid one, which shows where a guess was too big, */}
-      {reveal ? <Outline key="wash" shape={target.outline} x={layout.targetX} ground={layout.ground} k={guessK} className="su-ghost su-ghost-wash" /> : null}
+      {/* The guess stays behind. Too big, it is a pale shape under the solid one, which shows by how much. */}
+      {over ? <Outline key="wash" shape={target.outline} x={layout.targetX} ground={layout.ground} k={guessK} className="su-ghost su-ghost-wash" /> : null}
       {/* The solid shape is one element before and after the lock: only its transform changes, which is what lets it travel from the guess to the true size. */}
       <Outline key="guess" shape={target.outline} x={layout.targetX} ground={layout.ground} k={solidK} className="su-guess" />
-      {/* and as a dashed trace above it, so a guess that was too small still shows inside the solid shape. */}
+      {/* And above both a trace of it: dashes, or the whole pale shape where the guess was too small and lies inside the solid one (size-up.css). */}
       {reveal ? <Outline key="ghost" shape={target.outline} x={layout.targetX} ground={layout.ground} k={guessK} className="su-ghost su-ghost-trace" twice /> : null}
     </svg>
+  );
+}
+
+/**
+ * The key under a reveal: what the two marks on the stage are, the guess marked as the stage draws it. It also says how
+ * big the guess was: the place where the slider stated it shows the true area from the lock on.
+ */
+export function StageKey({ guessArea, truthArea, points }: { guessArea: number; truthArea: number; points: number }): ReactNode {
+  const look = guessLook(guessArea, truthArea, points);
+  return (
+    <p className="su-key t-meta">
+      <i className="su-key-truth" aria-hidden="true" /><span>true size</span>
+      <i className={cn("su-key-ghost", look !== "near" && "su-key-pale", look === "over" && "su-key-over")} aria-hidden="true" /><span>your guess, <span className="num">{formatGuess(guessArea)}</span></span>
+    </p>
   );
 }

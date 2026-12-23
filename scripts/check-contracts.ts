@@ -47,7 +47,7 @@ import { gameModule as pinpoint } from "../src/games/pinpoint/module";
 import type { PinpointState } from "../src/lib/game-logic/pinpoint/engine";
 import { gameModule as speedFlags } from "../src/games/speed-flags/module";
 import { gameModule as sizeUp } from "../src/games/size-up/module";
-import { START_STEP, sizeUpShapeError, type SizeUpState } from "../src/lib/game-logic/size-up/rules";
+import { SLIDER_STEPS, START_STEP, sizeUpShapeError, type SizeUpState } from "../src/lib/game-logic/size-up/rules";
 import { gameModule as capitalQuiz, type CapitalState } from "../src/games/capital-quiz/module";
 import { gameModule as flagMixer } from "../src/games/flag-mixer/module";
 import { distance, hslToRgb, pointsFor, rgbToHsl } from "../src/lib/game-logic/flag-mixer/colour";
@@ -451,7 +451,7 @@ const sizeUpDriver: Driver<SizeUpState> = {
     let s = state;
     let n = 0;
     while (!m.done(s) && n < 20) {
-      s = step(m, s, (s.phase === "sizing" ? { t: "lock", s: Math.max(-100, Math.min(100, START_STEP + s.current * 7)) } : { t: "next" }) as Action, push);
+      s = step(m, s, (s.phase === "sizing" ? { t: "lock", s: Math.max(-SLIDER_STEPS, Math.min(SLIDER_STEPS, START_STEP + s.current * 7)) } : { t: "next" }) as Action, push);
       n += 1;
     }
     return s;
@@ -737,6 +737,24 @@ function checkRoster(): void {
   eq(dailies, ["country-draft", "geo-wordle", "size-up", "flag-mixer", "higher-or-lower", "pinpoint", "stat-guesser", "blind-pick", "flag-quiz"], "nine daily games in order, Size Up and Flag Mixer after GeoWordle");
   const practiceOnly = list.filter((g) => !(g as { availableModes?: string[] }).availableModes?.includes("daily")).map((g) => g.slug);
   eq(practiceOnly, ["speed-flags", "capital-quiz"], "Speed Flags and Capital Quiz are the practice-only drills, never dailies");
+
+  // The proxy (src/proxy.ts) stays off the static landing of every game. Its matcher has to be a literal, Next reads
+  // it at build time, so the slugs in it are written by hand: a game that is missing there is the one landing that
+  // runs the proxy and hands a crawler a device cookie. The play page under a landing must still run it.
+  const proxySource = readFileSync(path.join(process.cwd(), "src/proxy.ts"), "utf8");
+  const landings = /games\/\(\?:([a-z0-9|-]+)\)\$/.exec(proxySource)?.[1]?.split("|") ?? [];
+  eq(landings.slice().sort(), slugs.slice().sort(), "the proxy matcher names the landing of every registry game, and no other slug");
+  const matcherLiteral = /matcher:\s*\[("(?:[^"\\]|\\.)*")\]/.exec(proxySource)?.[1];
+  const matcherPattern: unknown = matcherLiteral ? JSON.parse(matcherLiteral) : null;
+  check(typeof matcherPattern === "string", "the proxy matcher is one string literal");
+  if (typeof matcherPattern === "string") {
+    const runsOn = new RegExp(`^${matcherPattern}$`);
+    for (const slug of slugs) {
+      check(!runsOn.test(`/games/${slug}`), `the proxy does not run on /games/${slug}`);
+      check(runsOn.test(`/games/${slug}/play`), `the proxy runs on /games/${slug}/play, where the device cookie is set`);
+    }
+    check(runsOn.test("/") && runsOn.test("/games/no-such-game") && !runsOn.test("/games"), "the matcher still runs on the home page and on an unknown game path, and not on the games index");
+  }
 
   // A daily never ships with the globe on its share card: every one has its own clay object in the card data.
   const cards: Record<string, unknown> = JSON.parse(readFileSync(path.join(process.cwd(), "src/data/clay-og.json"), "utf8"));

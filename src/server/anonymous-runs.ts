@@ -149,7 +149,14 @@ export const blockedLeaderboardRuns = cache(async (slug: string, dateKey: string
   return { ids: (Array.isArray(data) ? data : []).map(row => row.run_id), enabled: true };
 });
 
-export interface RunProjectionOptions { includeLeaderboard?: boolean; includeChallenge?: boolean; includeCrowd?: boolean }
+export interface RunProjectionOptions {
+  includeLeaderboard?: boolean; includeChallenge?: boolean; includeCrowd?: boolean;
+  /**
+   * False for a reader that shows a run's rank and none of the rows around it (the page of one run). The rows
+   * are the only part a viewer's block list changes, so that list is then not read at all.
+   */
+  includeStandingRows?: boolean;
+}
 
 /**
  * The crowd standing gives up before the leaderboard budget does. A missing cache entry can hold a
@@ -195,7 +202,9 @@ interface RunResultContext {
   challengeUrl?: string;
 }
 
-async function resultStanding(row: AnonymousRunRow, slug: string, day: string, budget: ResultContextBudget, fallback: RunResultContext): Promise<RunResultContext> {
+const NO_BLOCKS: { ids: number[]; enabled: boolean } = { ids: [], enabled: false };
+
+async function resultStanding(row: AnonymousRunRow, slug: string, day: string, budget: ResultContextBudget, fallback: RunResultContext, rows = true): Promise<RunResultContext> {
   const edition = row.mode === "practice" ? await getEdition() : row.edition;
   if (!budget.active()) return fallback;
   const [loaded, blocked] = await Promise.all([
@@ -209,10 +218,11 @@ async function resultStanding(row: AnonymousRunRow, slug: string, day: string, b
       const rankPreview = await privateRankPreview(row, board, budget);
       return { board, rankPreview };
     })(),
-    blockedLeaderboardRuns(slug, day, edition, budget),
+    rows ? blockedLeaderboardRuns(slug, day, edition, budget) : NO_BLOCKS,
   ]);
   if (!loaded || !budget.active()) return fallback;
   const board = loaded.board;
+  if (!rows) return { ...fallback, board, mine: board.entries.find(entry => entry.runId === row.id), rankPreview: loaded.rankPreview };
   const visible = board.entries.filter(entry => !blocked.ids.includes(entry.runId));
   const window = row.mode === "daily" ? resultLeaderboardWindow(visible, row.id, Number(row.score_sort_value ?? 0), board.playerCount) : {
     entries: visible.slice(0, 3).map(entry => ({ runId: entry.runId, displayName: entry.displayName, scoreDisplay: entry.scoreDisplay, scoreSortValue: entry.scoreSortValue, rank: entry.rankDaily, countryCode: entry.countryCode ?? null })), gapBeforeYou: false,
@@ -232,7 +242,7 @@ export async function mapAnonymousRun(row: AnonymousRunRow, options: RunProjecti
   const [context, crowd] = await Promise.all([
     optionalResultContext(async budget => {
       const [standing, challengeUrl] = await Promise.all([
-        options.includeLeaderboard === false ? Promise.resolve(fallback) : resultStanding(row, standingSlug, standingDay, budget, fallback),
+        options.includeLeaderboard === false ? Promise.resolve(fallback) : resultStanding(row, standingSlug, standingDay, budget, fallback, options.includeStandingRows !== false),
         options.includeChallenge === false ? undefined : challengeUrlForRun(row).catch(() => undefined),
       ]);
       return { ...standing, challengeUrl };
@@ -296,7 +306,9 @@ export async function anonymousRunDetail(runId: number): Promise<RunDetail | nul
     .eq("status", "complete").maybeSingle<AnonymousRunRow>();
   if (!row || ((!row.display_name || row.moderation_hidden) && row.device_id !== device)) return null;
   if (row.device_id !== device && (await blockedLeaderboardRuns(row.game_slug, row.date_key, row.edition)).ids.includes(row.id)) return null;
-  const run = await mapAnonymousRun(row, { includeCrowd: false });
+  // The page of one run shows its rank and no rows of other players: nothing here depends on the viewer's block list,
+  // which was read above when it decides whether this run may be opened at all.
+  const run = await mapAnonymousRun(row, { includeCrowd: false, includeStandingRows: false });
   const maySeeAnswers = row.device_id === device || row.date_key < getTodayDateKey();
   return {runId:row.id,isOwn:row.device_id===device,userId:`run-${row.id}`,username:row.display_name??"Anonymous",displayName:row.display_name??"Anonymous",avatarUrl:null,
     gameSlug:row.game_slug,dailyDate:row.date_key,scoreRaw:run.scoreRaw,scoreMax:run.scoreMax,scoreDisplay:run.scoreDisplay,scoreSortValue:run.scoreSortValue,

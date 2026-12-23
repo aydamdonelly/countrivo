@@ -4,7 +4,11 @@
 -- code that is live before the deploy is unaffected.
 -- Runs and boards need nothing here: countrivo_runs.game_slug and countrivo_boards.game_slug
 -- carry no check constraint, and the run usage trigger swallows its own errors.
+-- Every statement below needs an exclusive lock on its table, and every game move writes a usage
+-- row. With the lock timeout the file gives up after three seconds instead of queueing those
+-- writes behind it; nothing is changed then, and it can simply be run again.
 begin;
+set local lock_timeout = '3s';
 
 alter table public.countrivo_usage_events drop constraint if exists countrivo_usage_events_game_check;
 alter table public.countrivo_usage_events add constraint countrivo_usage_events_game_check

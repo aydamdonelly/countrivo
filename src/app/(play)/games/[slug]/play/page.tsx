@@ -8,7 +8,7 @@ import { gameModule as higherCore } from "@/games/higher-or-lower/module";
 import { higherView, statView, quickProject, statSessionModule, higherSessionModule, prepareFlagSession } from "@/server/quick-sessions";
 import { preserveGenericBoard } from "@/server/replay-submission";
 import { prepareGameSession } from "@/server/game-sessions";
-import { flagMixerSessionModule, flagMixerSessionView, sizeUpSessionModule, sizeUpSessionView } from "@/server/estimate-sessions";
+import { flagMixerSessionModule, flagMixerSessionView, outdatedEstimatePractice, sizeUpSessionModule, sizeUpSessionView } from "@/server/estimate-sessions";
 import { getClock } from "@/server/clock";
 import { getEdition } from "@/server/edition";
 import { readProgress, readDone } from "@/server/progress";
@@ -62,8 +62,9 @@ export default async function PlayPage({ params, searchParams }: Props) {
     const board = await getArchivedBoard(slug, requestedDate);
     if (!board) notFound();
     dateKey = board.date_key; edition = board.edition; seed = board.seed; mode = "practice"; archived = true;
-  } else if (resumed?.slug === slug && resumed.mode === "practice") {
+  } else if (resumed?.slug === slug && resumed.mode === "practice" && !outdatedEstimatePractice(resumed)) {
     dateKey = resumed.dateKey; edition = resumed.edition; seed = resumed.seed; mode = "practice";
+  // An outdated practice ticket of Flag Mixer or Size Up is restarted by the session layer: the fresh board is asked for today, not for the ticket's day.
   } else seed = mode === "daily" ? dailyBoardSeed(slug, dateKey, edition) : await practiceSeedFor(slug, dateKey, edition);
   const practiceCountry = query.country && /^[A-Z]{3}$/.test(query.country) ? query.country : resumed?.practiceCountry;
   const practiceStat = query.stat && /^[a-z0-9-]{1,48}$/.test(query.stat) ? query.stat : resumed?.practiceStat;

@@ -12,22 +12,37 @@ import { dateSeed } from "@/lib/daily-seed";
 import { mulberry32 } from "@/lib/seeded-random";
 import { shapesFingerprint, sizeUpEntries } from "@/lib/data/size-up";
 import { REFERENCE_ISO3, createSizeUp } from "@/lib/game-logic/size-up/engine";
-import { MAX_SCORE, ROUND_WEIGHTS, lock, next, roundPoints, type SizeUpState } from "@/lib/game-logic/size-up/rules";
+import { MAX_SCORE, ROUND_WEIGHTS, areaForStep, lock, next, pointsFor, roundPoints, type SizeUpState } from "@/lib/game-logic/size-up/rules";
 import { buildSizeUpShare } from "@/lib/share/size-up";
 import type { GameModule } from "@/games/types";
 import { codec, type SizeUpAction } from "./codec";
 import { pointsTone } from "./format";
 
-/** Bump when rules.ts or the dealer changes what a seed deals or how a lock scores. */
-const RULES_VERSION = 2;
+/** Bump when the meaning of a logged action changes. What a seed deals and how a lock scores is read off the game itself (dealtText). */
+const RULES_VERSION = 5;
+/** Boards and locks enough to notice a dealer or a curve that changed: the smallest change of a rule tried so far moves one board in nine. */
+const SAMPLE_BOARDS = 48;
+const SAMPLE_STEP = 37;
+
+/** What the dealer deals and a lock earns, over a few dozen seeds. */
+function dealtText(): string {
+  return Array.from({ length: SAMPLE_BOARDS }, (_, i) =>
+    createSizeUp(mulberry32(i + 1)).rounds.map((r) => `${r.reference.iso3}${r.target.iso3}${pointsFor(areaForStep(r.reference.area, SAMPLE_STEP), r.target.area)}`).join(),
+  ).join(";");
+}
+
+let contentVersion: number | null = null;
 /**
- * The version of everything a practice ticket is replayed against: the rules, the areas, the
- * reference list and the outlines. A deploy that changes any of them gives an open practice
- * board a fresh deal instead of a replay against other data. A safe integer of at least 1,
- * which is what a ticket accepts; daily and archived boards ignore it, their state is the
- * frozen snapshot.
+ * The version of everything a practice ticket is replayed against: the rules as they play, the
+ * areas, the reference list and the outlines. A deploy that changes any of them gives an open
+ * practice board a fresh deal instead of a replay against another one. A safe integer of at
+ * least 1, which is what a ticket accepts; daily and archived boards ignore it, their state is
+ * the frozen snapshot. Taken once, when the first practice ticket asks for it.
  */
-const CONTENT_VERSION = 1 + (dateSeed(`${RULES_VERSION}:${JSON.stringify(sizeUpEntries)}:${JSON.stringify(REFERENCE_ISO3)}:${shapesFingerprint}`) % 2147483646);
+function versionOfContent(): number {
+  contentVersion ??= 1 + (dateSeed(`${RULES_VERSION}:${JSON.stringify(sizeUpEntries)}:${JSON.stringify(REFERENCE_ISO3)}:${shapesFingerprint}:${dealtText()}`) % 2147483646);
+  return contentVersion;
+}
 
 /** Round indices that scored under 50 (an ember pip). */
 function misses(s: SizeUpState): number[] {
@@ -36,7 +51,9 @@ function misses(s: SizeUpState): number[] {
 
 export const gameModule: GameModule<SizeUpState, SizeUpAction> = {
   slug: "size-up",
-  contentVersion: CONTENT_VERSION,
+  get contentVersion() {
+    return versionOfContent();
+  },
 
   create(seed) {
     return createSizeUp(mulberry32(seed));
@@ -102,7 +119,7 @@ export const gameModule: GameModule<SizeUpState, SizeUpAction> = {
   share: (s, ctx) => buildSizeUpShare({ total: s.total, max: MAX_SCORE, practice: ctx.mode === "practice", points: roundPoints(s) }, ctx.dateKey),
 
   // The board binds Enter itself and prints this line under its button on desktop.
-  keyHint: "Arrows size, Page keys for steps of ten, Enter locks",
+  keyHint: "Arrows size, Shift for steps of ten, Enter locks",
   keepBoardOnResult: false,
   submits: true,
 };

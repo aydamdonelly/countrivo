@@ -29,7 +29,7 @@ export interface EstimateResponse<V> {
   closed?: boolean;
 }
 
-/** The word for one round's points, the same in both games. */
+/** The word for one round's points in Flag Mixer. Size Up has a list of its own for its curve: `sizeWord` in src/games/size-up/format.ts. */
 export function roundWord(points: number): string {
   return points >= 95 ? "Spot on" : points >= 80 ? "Very close" : points >= 50 ? "Close" : points >= 20 ? "Off" : "Far off";
 }

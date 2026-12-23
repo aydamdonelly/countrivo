@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T13:02:57.542Z",
+  "generatedAt": "2026-12-23T00:16:08.923Z",
   "entries": {
     "category:arable-land-pct": {
       "hash": "a7c59c68f53a5320",
@@ -1062,8 +1062,8 @@
       "lastModified": "2026-12-10T13:53:15.018Z"
     },
     "game:flag-mixer": {
-      "hash": "0c66efd5e62d8635",
-      "lastModified": "2026-12-22T13:02:57.542Z"
+      "hash": "8f38f1feb840b161",
+      "lastModified": "2026-12-22T23:38:55.097Z"
     },
     "game:flag-quiz": {
       "hash": "8f96e7693d97ecc8",
@@ -1082,8 +1082,8 @@
       "lastModified": "2026-12-22T13:02:57.542Z"
     },
     "game:size-up": {
-      "hash": "c0b830c76bccfd8d",
-      "lastModified": "2026-12-22T13:02:57.542Z"
+      "hash": "18f22bd7ff2007f6",
+      "lastModified": "2026-12-23T00:16:08.923Z"
     },
     "game:speed-flags": {
       "hash": "f83d2afda8d56969",

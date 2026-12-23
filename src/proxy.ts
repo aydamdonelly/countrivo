@@ -26,5 +26,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/|flags/|clay/|figures/|fonts/|robots\\.txt$|(?:.*/)?sitemap\\.xml$|manifest\\.webmanifest$|(?:.*/)?opengraph-image(?:-[a-z0-9]+)?$|icon$|apple-icon$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2|txt|xml)$|countries(?:/.*)?$|categories(?:/.*)?$|lists(?:/.*)?$|privacy$|terms$|support$|games$|games/(?:country-draft|blind-pick|higher-or-lower|geo-wordle|pinpoint|stat-guesser|flag-quiz|speed-flags)$).*)"],
+  matcher: ["/((?!_next/|flags/|clay/|figures/|fonts/|robots\\.txt$|(?:.*/)?sitemap\\.xml$|manifest\\.webmanifest$|(?:.*/)?opengraph-image(?:-[a-z0-9]+)?$|icon$|apple-icon$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2|txt|xml)$|countries(?:/.*)?$|categories(?:/.*)?$|lists(?:/.*)?$|privacy$|terms$|support$|games$|games/(?:country-draft|blind-pick|higher-or-lower|geo-wordle|pinpoint|stat-guesser|flag-quiz|speed-flags|size-up|capital-quiz|flag-mixer)$).*)"],
 };

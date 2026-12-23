@@ -22,6 +22,9 @@
   .play-stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   .play-stack > * { min-width: 0; }
   .play-stack > .subj, .play-stack > .subj-pair { margin: 4px 0 8px; }
+  /* The result of an estimation game (Flag Mixer, Size Up) takes the focus when it opens, so a keyboard and a screen
+     reader go on from there. It is a region and no control: it wears no ring, as the results of the other hosts. */
+  .est-result:focus { outline: none; box-shadow: none; }
   .play-actions { display: flex; align-items: center; gap: 16px; }
   .play-actions.end { justify-content: flex-end; }
   .play-line { color: var(--color-mute); }

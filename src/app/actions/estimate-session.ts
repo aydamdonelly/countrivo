@@ -27,6 +27,19 @@ async function closedDay(ticket: { mode: string; dateKey: string; edition: strin
   return ticket.mode === "daily" && (ticket.dateKey !== getTodayDateKey() || ticket.edition !== await getEdition());
 }
 
+/**
+ * The session layer restarts a practice board whose content changed since its ticket was sealed, and deals the
+ * fresh one for the day in that ticket. Practice leaves out the countries of that day's daily board, so a ticket
+ * of yesterday would get a board that may hold one of today's. A restart therefore answers with the board
+ * "One more" deals: today's date and edition, today's daily countries left out. It stays a restart
+ * (`reset`, its line, `success: false`); only the board and its ticket are the fresh ones.
+ */
+async function restartedToday<V>(reply: EstimateResponse<V>, ticket: { mode: string; archived?: boolean }, start: () => Promise<EstimateResponse<V>>): Promise<EstimateResponse<V>> {
+  if (!reply.reset || ticket.mode !== "practice" || ticket.archived) return reply;
+  const fresh = await start();
+  return { ...reply, view: fresh.view, sessionToken: fresh.sessionToken, revision: fresh.revision };
+}
+
 /** A request is typed by the caller, not by the wire: the ticket of a well-formed one, or nothing. */
 function ticketOf(input: { sessionToken: string; revision: number } | null | undefined, slug: string) {
   if (!input || typeof input.sessionToken !== "string" || !Number.isSafeInteger(input.revision) || input.revision < 0) return null;
@@ -37,7 +50,7 @@ function ticketOf(input: { sessionToken: string; revision: number } | null | und
 export async function commitFlagMixerSession(input: { sessionToken: string; revision: number; action: MixerAction }): Promise<EstimateResponse<MixerView>> {
   const ticket = ticketOf(input, "flag-mixer");
   if (!ticket) throw new Error("Invalid session");
-  const reply = await commitGameSession(await flagMixerSessionModule(ticket.mode, ticket.dateKey, ticket.edition, ticket.archived), flagMixerSessionView, input);
+  const reply = await restartedToday(await commitGameSession(await flagMixerSessionModule(ticket.mode, ticket.dateKey, ticket.edition, ticket.archived), flagMixerSessionView, input), ticket, startFlagMixerPractice);
   return !reply.success && await closedDay(ticket) ? { ...reply, closed: true } : reply;
 }
 
@@ -50,7 +63,7 @@ export async function startFlagMixerPractice(): Promise<EstimateResponse<MixerVi
 export async function commitSizeUpSession(input: { sessionToken: string; revision: number; action: SizeUpAction }): Promise<EstimateResponse<SizeUpView>> {
   const ticket = ticketOf(input, "size-up");
   if (!ticket) throw new Error("Invalid session");
-  const reply = await commitGameSession(await sizeUpSessionModule(ticket.mode, ticket.dateKey, ticket.edition, ticket.archived), sizeUpSessionView, input);
+  const reply = await restartedToday(await commitGameSession(await sizeUpSessionModule(ticket.mode, ticket.dateKey, ticket.edition, ticket.archived), sizeUpSessionView, input), ticket, startSizeUpPractice);
   return !reply.success && await closedDay(ticket) ? { ...reply, closed: true } : reply;
 }
 

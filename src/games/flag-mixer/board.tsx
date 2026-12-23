@@ -4,6 +4,7 @@ import type { MixerPhase } from "@/lib/game-logic/flag-mixer/rules";
 import type { MixerRoundView, MixerView } from "@/lib/game-logic/flag-mixer/view";
 import type { EstimateBoardProps } from "@/features/play/estimate-remote-host";
 import { isGameHelpOpen } from "@/features/play/keys";
+import { useSlide, type Track } from "@/games/estimate-slide";
 import { roundWord } from "@/games/estimate-views";
 import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
@@ -20,7 +21,8 @@ const THUMB = 28;
 const ARM_MS = 350;
 /** The stripes are taken out of the page this long after they began to fade, whether or not the fade reported its end. */
 const STRIPES_OUT_MS = 600;
-
+/** A press counts in the lower part of a row, this high: the track with room for a finger around it. */
+const PRESS_BAND = 44;
 interface SliderProps {
   label: string;
   /** The value in words, shown at the right of the caption. */
@@ -38,37 +40,43 @@ interface SliderProps {
 }
 
 /**
- * One slider row: a caption line (the label, and the value in words) over the track. The whole
- * row owns the pointer (press or drag anywhere on it, and the page does not scroll under the
- * finger); a native range input inside it owns the keyboard and the screen reader. Arrows move
- * by one, Shift with an arrow or Page Up and Page Down by ten.
+ * One slider row: a caption line (the label, and the value in words) over the track. The row
+ * draws the slider and takes the pointer; a native range input inside it owns the keyboard and
+ * the screen reader. Arrows move by one, Shift with an arrow or Page Up and Page Down by ten.
+ *
+ * A press counts where the slider is: in the lower 44 px of the row, and never on the words of
+ * the caption. How the thumb follows a finger, a mouse or a pen: src/games/estimate-slide.ts.
  */
 function Slider({ label, caption, min, max, value, valueText, track, className, disabled, onChange }: SliderProps) {
   const id = useId();
-  const dragging = useRef(false);
   const ratio = (value - min) / (max - min);
 
-  /** The value under the pointer, from the box of the track picture: the thumb's centre runs along it. */
-  function valueAt(clientX: number, row: HTMLElement): number {
+  /** The thumb's centre runs along the track picture. */
+  function trackOf(row: HTMLElement): Track {
     const box = (row.querySelector(".fm-track") ?? row).getBoundingClientRect();
-    const at = box.width > 0 ? Math.max(0, Math.min(1, (clientX - box.left) / box.width)) : 0;
-    return Math.round(min + at * (max - min));
+    return { left: box.left, width: box.width };
   }
-  function start(event: ReactPointerEvent<HTMLDivElement>) {
-    if (disabled || (event.pointerType === "mouse" && event.button !== 0)) return;
-    event.preventDefault();
-    event.currentTarget.setPointerCapture(event.pointerId);
-    dragging.current = true;
-    event.currentTarget.querySelector("input")?.focus({ preventScroll: true });
-    onChange(valueAt(event.clientX, event.currentTarget));
+  /** True where the slider is: the lower part of the row, off the words of the caption. */
+  function onSlider(event: ReactPointerEvent<HTMLElement>): boolean {
+    const row = event.currentTarget;
+    if (event.clientY < row.getBoundingClientRect().bottom - PRESS_BAND) return false;
+    for (const word of row.querySelectorAll(".fm-cap > *")) {
+      const box = word.getBoundingClientRect();
+      if (event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom) return false;
+    }
+    return true;
   }
-  function move(event: ReactPointerEvent<HTMLDivElement>) {
-    if (dragging.current && !disabled) onChange(valueAt(event.clientX, event.currentTarget));
-  }
-  function end(event: ReactPointerEvent<HTMLDivElement>) {
-    dragging.current = false;
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
-  }
+  const slide = useSlide({
+    disabled,
+    at: ratio,
+    track: trackOf,
+    takes: onSlider,
+    onSlide(at) {
+      // A thumb that was only taken hold of has mixed nothing.
+      const to = Math.round(min + at * (max - min));
+      if (to !== value) onChange(to);
+    },
+  });
   function key(event: ReactKeyboardEvent<HTMLInputElement>) {
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     const up = event.key === "PageUp" || (event.shiftKey && (event.key === "ArrowRight" || event.key === "ArrowUp"));
@@ -79,7 +87,7 @@ function Slider({ label, caption, min, max, value, valueText, track, className, 
   }
 
   return (
-    <div className={cn("fm-row", className)} onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
+    <div className={cn("fm-row", className)} {...slide}>
       <div className="fm-cap t-meta">
         <label htmlFor={id}>{label}</label>
         <span className="num" aria-hidden="true">{caption}</span>
@@ -113,6 +121,8 @@ function Round({ round, phase, busy, commitBusy, act, keyboardRef }: RoundProps)
   /** The stripes over the part to mix: on until a slider moves, then fading out, then gone. */
   const [stripes, setStripes] = useState<"on" | "out" | "off">("on");
   const [nudge, setNudge] = useState(false);
+  /** The waiting button was pressed: the hue thumb wears the ring, whatever the pointer was, until a slider moves. */
+  const [asked, setAsked] = useState(false);
   const hintId = useId();
   const revealedAt = useRef(0);
   const controls = useRef<HTMLDivElement>(null);
@@ -131,9 +141,11 @@ function Round({ round, phase, busy, commitBusy, act, keyboardRef }: RoundProps)
   function remind() {
     controls.current?.querySelector("input")?.focus({ preventScroll: true });
     setNudge(true);
+    setAsked(true);
   }
   function change(part: Partial<Hsl>) {
     setMix((current) => ({ ...current, ...part }));
+    setAsked(false);
     if (touched) return;
     setTouched(true);
     setStripes(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "off" : "out");
@@ -197,8 +209,11 @@ function Round({ round, phase, busy, commitBusy, act, keyboardRef }: RoundProps)
   return (
     <div className="fm" data-phase={reveal ? "reveal" : "mixing"}>
       <div className="fm-head">
-        {round.doubled ? <p className="fm-double t-meta">Last flag, counts double</p> : null}
-        <p className="fm-lead t-body">{reveal ? "The flag of" : <>Mix the <b>{round.family}</b> in the flag of</>}</p>
+        {/* the same mark as on the other dailies: it stands beside the task and adds no line, so the last flag sits where the others sat */}
+        <div className="fm-task">
+          <p className="fm-lead t-body">{reveal ? "The flag of" : <>Mix the <b>{round.family}</b> in the flag of</>}</p>
+          {round.doubled ? <span className="fm-multiplier t-meta" aria-label="This round counts double">×2</span> : null}
+        </div>
         <h2 className="fm-country t-h2">{round.name}</h2>
       </div>
 
@@ -243,6 +258,7 @@ function Round({ round, phase, busy, commitBusy, act, keyboardRef }: RoundProps)
             className={cn("fm-controls", nudge && "fm-nudge")}
             role="group"
             aria-label={`Mix the ${round.family}`}
+            data-asked={asked ? "" : undefined}
             ref={controls}
             onAnimationEnd={(event) => {
               if (event.animationName === "fm-nudge") setNudge(false);

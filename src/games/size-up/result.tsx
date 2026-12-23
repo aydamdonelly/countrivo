@@ -23,9 +23,9 @@ export function Review({ view }: { view: SizeUpView }) {
               </span>
               <span className="su-review-fact t-meta">You said {guessLine(heldName(row.reference.called), row.guess)}. {row.fact}</span>
             </span>
-            <span className="su-review-points" data-tone={pointsTone(row.points)}>
-              {row.points * row.weight}
-              <small>of {100 * row.weight}</small>
+            {/* the points as the review rows of Flag Mixer and of the other dailies print them: one quiet line, ember when the round went wrong */}
+            <span className="su-review-points t-meta num" data-tone={pointsTone(row.points)}>
+              {row.points * row.weight} of {100 * row.weight}
             </span>
           </Link>
         </li>
