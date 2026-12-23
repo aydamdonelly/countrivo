@@ -14,6 +14,7 @@ import { AppReviewLink } from './app-review-link';
 import { AppReviewPrompt } from './app-review-prompt';
 import { ArrowRightIcon } from './icons/arrow-right';
 import { NavigationLink } from './navigation-link';
+import { NextDock } from '@/ui/next-dock';
 import { boardDate, numberWord, shortDuration, stripScore } from './result-format';
 import './daily-next.css';
 
@@ -38,7 +39,8 @@ function Clock({ resetAt, serverNow, clientStartedAt }: Pick<DailyNextProps, 're
 /**
  * The primary block under a daily's score (build contract: directly after the card). Before
  * the last daily: the progress row, the ink next-game card (the view's only primary) and the
- * countdown row. After the last daily: the day-complete card, which owns the only share.
+ * countdown row. Below 1024 px the same card follows the reader as a sticky bar while the inline
+ * one is off screen. After the last daily: the day-complete card, which owns the only share.
  */
 export function DailyNext(props: DailyNextProps) {
   const { next, done, total, dayShare, dateKey, resetAt, serverNow, clientStartedAt, activity } = props;
@@ -47,14 +49,25 @@ export function DailyNext(props: DailyNextProps) {
   const game = next ? gamePresentation(next.slug) : undefined;
   const frame = game ? gameClayFrame(game.clay, game.done) : undefined;
   if (!next && dayShare) return <div className="daily-result-next is-complete"><DayComplete {...props} dayShare={dayShare} /><AppReviewLink /><AppReviewPrompt dateKey={dateKey} done={done} /></div>;
-  return <div className="daily-result-next">
-    <p className="daily-count"><span className="daily-dots" aria-hidden="true">{Array.from({ length: total }, (_, index) => <i key={index} className={index < done ? 'done' : undefined} />)}</span>{done} of {total} done today</p>
-    <StreakBadge days={reached} source="result" />
-    {next && game ? <GamePlayLink slug={next.slug} className="next-card next-game-link" href={`/games/${next.slug}/play?mode=daily`} prefetch warmOnRender ariaLabel={`Play next: ${next.title}`} pendingLabel="Opening">
+  // One body for the inline card and the sticky bar, so the two can never drift apart.
+  const offer = next && game ? {
+    slug: next.slug,
+    href: `/games/${next.slug}/play?mode=daily`,
+    label: `Play next: ${next.title}`,
+    body: <>
       <span className="next-plate" data-game={next.slug}>{frame ? <Clay object={game.clay} state={frame.state} tone={frame.tone} sizes="44px" loading="eager" /> : null}</span>
       <span className="next-copy"><small>Up next</small><b>{next.title}</b><span>{nextLine(next.slug)}</span></span>
       <span className="next-go" aria-hidden="true"><ArrowRightIcon size={20} /></span>
-    </GamePlayLink> : <Button href="/">Back to today</Button>}
+    </>,
+  } : undefined;
+  return <div className="daily-result-next">
+    <p className="daily-count"><span className="daily-dots" aria-hidden="true">{Array.from({ length: total }, (_, index) => <i key={index} className={index < done ? 'done' : undefined} />)}</span>{done} of {total} done today</p>
+    <StreakBadge days={reached} source="result" />
+    {offer ? <>
+      <GamePlayLink slug={offer.slug} className="next-card next-game-link" href={offer.href} prefetch warmOnRender ariaLabel={offer.label} pendingLabel="Opening">{offer.body}</GamePlayLink>
+      {/* Keep the bar right after the inline card: it finds the card as its previous sibling. */}
+      <NextDock slug={offer.slug} href={offer.href} label={offer.label}>{offer.body}</NextDock>
+    </> : <Button href="/">Back to today</Button>}
     <Clock resetAt={resetAt} serverNow={serverNow} clientStartedAt={clientStartedAt} />
     <AppReviewPrompt dateKey={dateKey} done={done} />
   </div>;

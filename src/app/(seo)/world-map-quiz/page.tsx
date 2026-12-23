@@ -7,6 +7,7 @@ export const metadata: Metadata = buildTopicMetadata({
   title: 'World Map Quiz: Find Countries on a Blank Map, Free | Countrivo',
   description: 'Free world map quiz: see a country name, pin it on a blank map and score by how close you land. Five countries a round, unlimited rounds, no account.',
   ogTitle: 'World Map Quiz: can you find them on a blank map?',
+  image: 'own',
 });
 
 export default function WorldMapQuizPage() {

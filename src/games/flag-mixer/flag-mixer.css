@@ -1,0 +1,87 @@
+/* Flag Mixer board. All chrome uses tokens. The colour a player mixes, the flag paints and
+   the two live slider tracks are content and arrive inline from the engine; the hue track
+   below is the one fixed colour picture in this file. The result chip lives in swatch.css.
+   scripts/postcss-legacy.cjs appends a Safari 15 copy of this sheet, so: one layer, no
+   nesting, no container queries, no :has, no color-mix. */
+@layer components {
+  .fm { display: flex; flex-direction: column; gap: 12px; }
+
+  /* the question */
+  .fm-head { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .fm-lead { color: var(--color-mute); }
+  .fm-double { color: var(--color-ember); font-weight: 600; }
+  .fm-country { max-width: 100%; overflow-wrap: anywhere; }
+
+  /* the flag: inline SVG, the mixed colour is currentColor */
+  .fm-art { display: block; }
+  /* the drawing is cropped to the 4:3 box whatever shape the element has */
+  .fm-art-box { overflow: hidden; }
+  .fm-art-edge { fill: none; stroke: var(--color-edge); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+  /* while mixing the flag is the hero and takes every pixel the controls leave */
+  .fm-stage { position: relative; flex: 1 1 0; min-height: 150px; }
+  .fm-stage .fm-art { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+
+  /* three slider rows, each a 44 px target */
+  .fm-controls { display: flex; flex-direction: column; gap: 4px; }
+  .fm-row { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; column-gap: 8px; }
+  .fm-label { color: var(--color-mute); }
+  .fm-slider { position: relative; height: 44px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .fm-track { position: absolute; top: 16px; right: 14px; left: 14px; height: 12px; border-radius: var(--radius-ctl); background-color: var(--color-line); box-shadow: inset 0 0 0 1px var(--color-edge); }
+  .fm-hue .fm-track { background-image: linear-gradient(to right, hsl(300, 100%, 50%), hsl(0, 100%, 50%) 16.67%, hsl(60, 100%, 50%) 33.33%, hsl(120, 100%, 50%) 50%, hsl(180, 100%, 50%) 66.67%, hsl(240, 100%, 50%) 83.33%, hsl(300, 100%, 50%)); }
+  /* the native input keeps the keyboard and the screen reader; the row draws and takes the pointer */
+  .fm-range { position: absolute; top: 0; left: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+  .fm-thumb { position: absolute; top: 8px; width: 28px; height: 28px; border: 2px solid var(--color-ink); border-radius: 50%; background: var(--color-paper); pointer-events: none; }
+  .fm-range:focus-visible + .fm-thumb { box-shadow: 0 0 0 2px var(--color-paper), 0 0 0 4px var(--color-focus); }
+  .fm-range:disabled + .fm-thumb { border-color: var(--color-wait); }
+
+  /* the reveal: both flags, the two colours touching, the points, the sentence */
+  .fm-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
+  .fm-fig { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+  .fm-fig .fm-art { width: 100%; height: auto; aspect-ratio: 4 / 3; }
+  .fm-fig figcaption { color: var(--color-mute); text-align: center; }
+  .fm-out { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+  .fm-seam { position: relative; display: flex; width: 100%; height: 40px; margin-bottom: 8px; overflow: hidden; border-radius: var(--radius-ctl); }
+  .fm-seam i { flex: 1 1 0; }
+  /* the same faint ring the flags wear, above the two colours */
+  .fm-seam::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--color-edge); }
+  .fm-pts { display: inline-flex; align-items: baseline; gap: 8px; }
+  .fm-of { color: var(--color-mute); }
+  .fm-diff { margin: 0; color: var(--color-ink); }
+
+  /* one action in reach of the thumb */
+  .fm-act { position: sticky; bottom: 12px; z-index: 4; margin-top: auto; }
+  .fm-cta.btn { width: 100%; min-height: 56px; }
+
+  @media (max-width: 1023px) {
+    /* 190 px is the play chrome above and below a board (bar, progress, verdict line, frame padding) */
+    .fm { min-height: max(420px, calc(100vh - 190px)); min-height: max(420px, calc(100svh - 190px)); }
+  }
+  /* a narrow window driven by a mouse also shows the key hint line under the board (ui.css):
+     38 px more chrome, so the play screen still fits without scrolling */
+  @media (max-width: 1023px) and (hover: hover) and (pointer: fine) {
+    .fm { min-height: max(420px, calc(100vh - 228px)); min-height: max(420px, calc(100svh - 228px)); }
+  }
+  /* a tall phone has room for a bigger look at the two colours */
+  @media (max-width: 1023px) and (min-height: 780px) {
+    .fm-seam { height: 72px; }
+  }
+
+  @media (min-width: 1024px) {
+    .fm { gap: 16px; }
+    .fm[data-phase="mixing"] { display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: "head head" "stage controls" "stage act"; column-gap: 32px; row-gap: 16px; }
+    .fm[data-phase="mixing"] .fm-head { grid-area: head; }
+    .fm[data-phase="mixing"] .fm-stage { grid-area: stage; min-height: 0; aspect-ratio: 4 / 3; }
+    .fm[data-phase="mixing"] .fm-controls { grid-area: controls; align-self: end; }
+    .fm[data-phase="mixing"] .fm-act { grid-area: act; align-self: start; }
+    .fm-act { position: static; margin-top: 0; }
+    /* two flags of 274 by 205: the reveal with its button fits a 720p laptop window */
+    .fm-pair { align-self: center; width: 100%; max-width: 560px; }
+    .fm[data-phase="reveal"] .fm-act { align-self: center; width: 100%; max-width: 320px; }
+    .fm-seam { max-width: 320px; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .fm-real, .fm-seam i + i { animation: fm-arrive var(--dur-base) var(--ease-out); }
+  }
+  @keyframes fm-arrive { 0% { opacity: 0; transform: translateY(4px); } 100% { opacity: 1; transform: none; } }
+}

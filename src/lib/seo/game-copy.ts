@@ -101,6 +101,17 @@ export const GAME_COPY: Record<string, GameCopy> = {
       { q: "Which statistics appear in Stat Guesser?", a: "Population, area, GDP, GDP per person, the share of people living in cities, the share of people online and forest cover, from public sources such as the World Bank." },
     ],
   },
+  "size-up": {
+    about: [
+      "Size Up is a free country size comparison game. A well-known country stands at its true size, and beside it a second country starts too big or too small. Slide until the two sizes look right, lock in, and the true outline appears over yours with the real area.",
+      "Every outline is drawn in an equal-area projection centred on its own country, all at one scale, so Greenland-style map distortion plays no part: what you see is the real size. Areas come from the same country data as the country pages.",
+    ],
+    faq: [
+      { q: "How is Size Up scored?", a: "Up to 100 points a round, by how close your area is to the real one. Twice or half the real area still scores 70, ten times off scores 0. The fifth round counts double, so 600 is the maximum." },
+      { q: "Why do countries look different from a world map?", a: "Most world maps stretch countries far from the equator. Size Up draws each country in an equal-area projection centred on itself, so Canada, Russia and Greenland's neighbours appear at their true size beside the others." },
+      { q: "Which countries are in Size Up?", a: "Sovereign states large enough to read as a shape: at least 10,000 km², not scattered over many small islands, and with an outline that matches the official area. That leaves 155 countries. The reference beside them is always a widely known one." },
+    ],
+  },
   "capital-quiz": {
     about: [
       "Capital Quiz is a free capital cities quiz. Each round names a sovereign country and offers four cities. The three wrong ones are capitals of countries in the same part of the world, so knowing the continent is not enough. After every pick the right capital is shown, with one line of explanation where a country splits the capital role.",
@@ -110,6 +121,18 @@ export const GAME_COPY: Record<string, GameCopy> = {
       { q: "Which countries are in Capital Quiz?", a: "Sovereign states only, no territories. Countries whose capital is disputed are left out, and so are countries whose name gives the capital away, such as Monaco, Mexico or Tunisia. That leaves 180 countries. Their capitals can still appear as wrong options." },
       { q: "What about countries with more than one capital?", a: "South Africa and Bolivia split the capital role between cities. Only one of their capitals is offered among the four cities, so there is always exactly one right answer, and the answer line explains the split." },
       { q: "Can I quiz one continent?", a: "Yes. Before the first pick, choose Africa, the Americas, Asia, Europe or Oceania. Each continent deals ten of its own countries." },
+    ],
+  },
+  "flag-mixer": {
+    subline: "A flag has lost one of its colours. Mix it back from memory.",
+    about: [
+      "Flag Mixer is a free flag colour game. Each round shows a real flag with one of its colours swapped for a wrong one. Three sliders, hue, vividness and lightness, mix it back. Lock in and your flag sits beside the real one, with points for how close the two shades look and one line on how yours differs.",
+      "A round is five flags, from well-known flags in everyday reds and blues to unusual shades at the end. The answer is always the shade in our flag set, the open-source flag-icons collection, and never a claim about an official colour standard.",
+    ],
+    faq: [
+      { q: "How is Flag Mixer scored?", a: "Each flag scores 0 to 100 by how different your mix looks from the shade in our flag set. A difference too small to see scores 100, a clearly recognisable but imperfect match scores about 70, and a clearly different colour scores little or nothing. The last flag counts double, so 600 is the maximum and par is 400." },
+      { q: "Which flags and colours can come up?", a: "148 flags of sovereign states. A colour is only asked for when it is a flat red, orange, yellow, green or blue that covers at least 15 percent of the flag. White, black and small details are never asked for." },
+      { q: "Are these the official flag colours?", a: "No. The target is the shade in our flag set. Many countries define their colours in law or in a colour standard, and printed and screen versions differ, so a mix that looks a little different from ours is not wrong about the real flag." },
     ],
   },
   "speed-flags": {

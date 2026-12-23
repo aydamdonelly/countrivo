@@ -32,8 +32,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...TOPIC_PAGES.map(slug => ({ url: `${BASE_URL}/${slug}`, lastModified: lastModifiedFor(`topic:${slug}`) })),
   ];
 
-  // Category detail pages live here rather than in a shard: there are only 21
-  // of them and /app/categories has no sitemap.ts of its own.
+  // Category detail pages live here rather than in a shard: there are only 19
+  // published ones and /categories has no sitemap.ts of its own.
   const categoryPages: MetadataRoute.Sitemap = getAllCategories().map((cat) => ({
     url: `${BASE_URL}/categories/${cat.slug}`,
     lastModified: lastModifiedFor(`category:${cat.slug}`),

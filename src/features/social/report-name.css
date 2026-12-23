@@ -2,7 +2,8 @@
   /* Player options: a quiet three-dot icon button (44 x 44), no border, no paper box. */
   .lb-report { display:inline-flex; justify-content:center; align-items:center; width:44px; min-width:44px; height:44px; min-height:44px; padding:0; border:0; border-radius:var(--radius-btn); background:none; color:var(--color-faint); cursor:pointer; }
   .lb-report[aria-expanded="true"] { color:var(--color-ink); }
-  .lb-report-form { grid-column: 1 / -1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:4px 8px 8px 0; padding:12px; font-size:14px; background:var(--color-surface-sunk); color:var(--color-ink); border-radius:var(--radius-card); }
+  /* The form is scrolled into view when it opens; the scroll margin keeps its own bottom margin between it and the screen edge or a bar fixed there. */
+  .lb-report-form { grid-column: 1 / -1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:4px 8px 8px 0; padding:12px; font-size:14px; background:var(--color-surface-sunk); color:var(--color-ink); border-radius:var(--radius-card); scroll-margin-block:8px; }
   .lb-report-form :is(label,select,.lb-report-name,.lb-report-message,.lb-report-primary) { grid-column:1/-1; width:100%; }
   .lb-report-form label { font-weight:600; }
   .lb-report-name { overflow-wrap:anywhere; line-height:1.5; }

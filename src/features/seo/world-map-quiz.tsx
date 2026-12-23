@@ -13,7 +13,8 @@ import { Table } from '@/ui/table';
 import { GlobeIcon } from '@/ui/icons/globe';
 import { PinIcon } from '@/ui/icons/pin';
 import { TargetIcon } from '@/ui/icons/target';
-import { breadcrumbList, faqPage, graph, jsonLdProps } from './breadcrumbs';
+import { dateModifiedFor } from '@/lib/seo/last-modified';
+import { breadcrumbList, faqPage, graph, jsonLdProps, webPage } from './breadcrumbs';
 import { WorldMap } from './world-map';
 import './game-landing.css';
 import './world-map-quiz.css';
@@ -59,7 +60,7 @@ export function WorldMapQuiz() {
     { Icon: TargetIcon, text: 'See where it really is and how far off you were.' },
   ];
   return <>
-    <script {...jsonLdProps(graph([breadcrumbList([{ name: 'Home', path: '' }, { name: 'World Map Quiz', path: '/world-map-quiz' }]), faqPage(faq)]))} />
+    <script {...jsonLdProps(graph([breadcrumbList([{ name: 'Home', path: '' }, { name: 'World Map Quiz', path: '/world-map-quiz' }]), webPage({ path: '/world-map-quiz', name: 'World Map Quiz', dateModified: dateModifiedFor('topic:world-map-quiz') }), faqPage(faq)]))} />
     <div className="game-landing-compact map-quiz">
       <header className="landing-hero">
         {pinpoint && hero ? <span className="landing-plate" data-game="pinpoint"><Clay object={pinpoint.clay} state={hero.state} tone={hero.tone} alternate={hero.tone === 'original' ? pinpoint.idle : undefined} sizes="160px" loading="eager" /></span> : null}

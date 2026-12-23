@@ -4,8 +4,10 @@ import { createClient } from "@/lib/supabase/server";
 import { anonymousLeaderboard, anonymousSummary, anonymousRunDetail } from "@/server/anonymous-runs";
 import { dateSeed, getTodayDateKey } from "@/lib/daily-seed";
 import { blindPickShapeError, validateBlindPickResult } from "@/lib/game-logic/blind-pick/server-validate";
+import { sizeUpShapeError } from "@/lib/game-logic/size-up/engine";
 import { validateCountryDraftResult } from "@/lib/game-logic/country-draft/server-validate";
 import { checkStatGuesserShape, validateStatGuesserResult } from "@/lib/game-logic/stat-guesser/server-validate";
+import { checkFlagMixerShape } from "@/lib/game-logic/flag-mixer/server-validate";
 import { validateHigherOrLowerResult } from "@/lib/game-logic/higher-or-lower/server-validate";
 import { validateFlagQuizResult } from "@/lib/game-logic/flag-quiz/server-validate";
 import { getDailyEdition } from "@/lib/daily-edition";
@@ -99,7 +101,9 @@ export async function submitGameRun(input: SubmitGameRunInput): Promise<SubmitGa
     case "country-draft":
     case "flag-quiz":
     case "speed-flags":
+    case "size-up":
     case "capital-quiz":
+    case "flag-mixer":
     case "stat-guesser":
     case "higher-or-lower":
     case "pinpoint":
@@ -528,6 +532,7 @@ function validateGameResult(
         if (resultJson.streak !== scoreRaw) return "score_mismatch";
         break;
       }
+      case "size-up": { const e = sizeUpShapeError(scoreRaw, scoreMax, resultJson); if (e) return e; break; }
       case "capital-quiz": {
         // Practice only: ten countries, one point per right capital.
         const hits = resultJson.hits;
@@ -548,6 +553,11 @@ function validateGameResult(
       }
       case "stat-guesser": {
         const err = checkStatGuesserShape(scoreRaw, scoreMax, resultJson);
+        if (err) return err;
+        break;
+      }
+      case "flag-mixer": {
+        const err = checkFlagMixerShape(scoreRaw, scoreMax, resultJson);
         if (err) return err;
         break;
       }

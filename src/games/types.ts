@@ -15,6 +15,7 @@ import type { PinpointView } from "@/lib/game-logic/pinpoint/engine";
 import type { QuickView } from "./quick-views";
 import type { BlindPickState } from "./blind-pick/module";
 import type { DailyActivity } from '@/lib/daily-activity';
+import type { SizeUpShape } from '@/lib/data/size-up';
 
 /** The slugs with a play route. Every game in the roster now has a board. */
 export type PlayableSlug = GameSlug;
@@ -198,6 +199,8 @@ export interface HostProps {
   pinpointView?: PinpointView;
   quickView?: QuickView;
   blindPickView?: BlindPickState;
+  /** Size Up: the outlines of the first board, so its first HTML is complete. */
+  sizeUpShapes?: Readonly<Record<string, SizeUpShape>>;
   showDraftRules?: boolean;
   savedRun?: ServerGameRun;
   publishedName?: string | null;

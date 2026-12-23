@@ -40,7 +40,7 @@ export function PlayBar({ slug, title, mode, className }: PlayBarProps) {
       <span className={cn("mode t-meta", mode)}>
         {mode === "daily" ? "Daily" : "Practice"}
       </span>
-      {["geo-wordle", "pinpoint", "blind-pick", "speed-flags", "capital-quiz"].includes(slug) ? <GameHelp slug={slug} title={title} /> : null}
+      {["geo-wordle", "pinpoint", "blind-pick", "speed-flags", "size-up", "capital-quiz", "flag-mixer"].includes(slug) ? <GameHelp slug={slug} title={title} /> : null}
     </div>
   );
 }

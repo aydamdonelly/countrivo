@@ -27,7 +27,9 @@ const GAME_PRESENTATIONS: readonly GamePresentation[] = [
   { slug: "higher-or-lower", action: "Compare countries", title: "Higher or Lower", promise: "Ten calls on one number.", steps: ["Is the next country higher or lower?", "A wrong call doesn't end it.", "The last three count double."], minutes: "About 90 seconds", par: "9", clay: "cl-04", idle: "lean", done: "level", rounds: 10, length: "10 calls" },
   { slug: "stat-guesser", action: "Guess a number", title: "Stat Guesser", promise: "Guess five numbers about the world.", steps: ["Slide the pin to your guess.", "Two countries give you a sense of scale.", "Twice too high or low still scores 70 of 100. The last counts double."], minutes: "About 2 minutes", par: "300", clay: "cl-06", idle: "slide", done: "slide", rounds: 5, length: "5 numbers" },
   { slug: "flag-quiz", action: "Name flags fast", title: "Flag Quiz", promise: "Twenty seconds. Name as many flags as you can.", steps: ["Four names per flag. The clock starts when you press Start.", "A wrong answer costs two seconds.", "Everyone gets the same flags today. Most flags wins."], minutes: "20 seconds", par: "8 flags", clay: "cl-05", idle: "wave1", done: "rosette", rounds: 0, length: "One sprint", newUntil: "2026-12-09" },
+  { slug: "size-up", action: "Size a country", title: "Size Up", promise: "Five countries. Size each one by eye.", steps: ["A well-known country stands at its true size.", "Slide to grow or shrink the country beside it.", "Lock in to see its true outline. The last counts double."], minutes: "About 2 minutes", par: "420", clay: "cl-25", idle: "rest", done: "rest", rounds: 5, length: "5 countries", newUntil: "2027-01-18" },
   { slug: "capital-quiz", action: "Name the capital", title: "Capital Quiz", promise: "Ten countries. Pick each capital from four cities.", steps: ["A country is named. Pick its capital from four cities.", "The right answer shows after every pick.", "Play the whole world or one continent."], minutes: "About 2 minutes", par: "7 of 10", clay: "cl-24", idle: "afreu", done: "asia", rounds: 10, length: "10 capitals" },
+  { slug: "flag-mixer", action: "Mix a flag colour", title: "Flag Mixer", promise: "One colour is off. Mix it back by eye.", steps: ["One colour of a flag is swapped for a wrong one.", "Mix it back with three sliders, then lock in.", "The closer the shade, the more points. The last flag counts double."], minutes: "About 2 minutes", par: "400", clay: "cl-05", idle: "wave1", done: "wave2", rounds: 5, length: "5 flags", newUntil: "2027-01-19" },
   { slug: "speed-flags", action: "30-second sprint", title: "Speed Flags", promise: "Thirty seconds. How many flags do you know?", steps: ["Pick between two country names.", "A wrong answer costs three seconds.", "Go again and beat your own score."], minutes: "30 seconds", par: "10 flags", clay: "cl-08", idle: "t2", done: "empty", rounds: 0, length: "One sprint" },
 ];
 
@@ -58,7 +60,7 @@ export function outcomeClay(game: string, score: string): string {
   const value = Number(score.match(/^[+]?(\d+)/)?.[1]);
   if (game === 'GeoWordle') return !Number.isFinite(value) ? 'cl-22' : value <= 3 ? 'cl-20' : 'cl-21';
   if (game === 'Blind Pick') return score === 'Perfect' || value === 0 ? 'cl-20' : value <= 15 ? 'cl-21' : 'cl-22';
-  const bands: Record<string, readonly [number, number]> = {'Country Draft':[160,80],Pinpoint:[1000,600],'Flag Quiz':/flag/.test(score)?[12,8]:[13,9],'Higher or Lower':[13,9],'Stat Guesser':[480,300],'Speed Flags':[25,15],'Capital Quiz':[9,7]};
+  const bands: Record<string, readonly [number, number]> = {'Country Draft':[160,80],Pinpoint:[1000,600],'Flag Quiz':/flag/.test(score)?[12,8]:[13,9],'Higher or Lower':[13,9],'Stat Guesser':[480,300],'Speed Flags':[25,15],'Size Up':[500,420],'Capital Quiz':[9,7],'Flag Mixer':[500,400]};
   const band=bands[game];
   return !band || !Number.isFinite(value) ? 'cl-22' : value >= band[0] ? 'cl-20' : value >= band[1] ? 'cl-21' : 'cl-22';
 }
@@ -67,7 +69,7 @@ export function outcomeClay(game: string, score: string): string {
  * Step pictures for "How to play" (26 November 2026): one crop of the real screen per step, built by
  * scripts/build-howto-images.mjs into public/howto/{slug}-{n}.webp (600 x 450).
  */
-const STEP_PICTURE_GAMES: ReadonlySet<string> = new Set(["country-draft", "geo-wordle", "pinpoint", "flag-quiz", "higher-or-lower", "stat-guesser", "blind-pick", "speed-flags", "capital-quiz"]);
+const STEP_PICTURE_GAMES: ReadonlySet<string> = new Set(["country-draft", "geo-wordle", "pinpoint", "flag-quiz", "higher-or-lower", "stat-guesser", "blind-pick", "speed-flags", "size-up", "capital-quiz", "flag-mixer"]);
 
 export function stepPicture(slug: string, index: number): string | null {
   return STEP_PICTURE_GAMES.has(slug) && index >= 0 && index < 3 ? `/howto/${slug}-${index + 1}.webp` : null;

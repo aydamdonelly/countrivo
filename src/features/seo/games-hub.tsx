@@ -27,7 +27,7 @@ export async function GamesHub() {
     <section className="hub-section" aria-labelledby="hub-daily"><h2 id="hub-daily" className="sr-only">Daily games</h2><p className="hub-lead">New boards every day at midnight Berlin time. Everyone gets the same puzzles.</p>
       <div className="game-index">{daily.map((game, i)=><GameCard key={game.slug} game={game} score={done[game.slug]} active={i < 4} isNew={Boolean(game.newUntil && clock.dateKey <= game.newUntil && !done[game.slug])} />)}</div></section>
     <section className="hub-section" aria-labelledby="hub-practice"><h2 id="hub-practice" className="t-h2">Practice only</h2><p className="hub-lead">Fresh boards whenever you like. No leaderboard.</p>
-      <div className="game-index">{practice.map((game)=><GameCard key={game.slug} game={game} active={false} practice />)}</div></section>
+      <div className="game-index">{practice.map((game)=><GameCard key={game.slug} game={game} active={false} practice isNew={Boolean(game.newUntil && clock.dateKey <= game.newUntil)} />)}</div></section>
     <section className="hub-section ls" aria-labelledby="hub-more"><h2 id="hub-more" className="t-h2">More ways to play</h2>
       <GameRow href="/world-map-quiz" title="World Map Quiz" meta="Find countries on a blank map, unlimited rounds" lead={<PinIcon size={24} />} />
       <GameRow href="/quiz" title="Geography quizzes" meta="Flags and capitals by continent, with answer keys" lead={<GlobeIcon size={24} />} />

@@ -1,11 +1,12 @@
 import { TABLE_GAMES, gamePresentation } from "@/content/table";
 import { Clay } from "@/ui/clay";
 import type { ReactNode } from "react";
-import type { ServerGameRun } from "@/types/server";
+import type { CrowdStanding, ServerGameRun } from "@/types/server";
 import { NavigationLink as Link } from "@/ui/navigation-link";
 import { cn } from "@/lib/utils";
 import { Countdown } from "@/ui/countdown";
 import { CountUp } from "@/ui/count-up";
+import { CrowdStandingBlock, crowdSentence } from "@/ui/crowd-standing";
 import { DailyNext, type DailyNextProps } from "@/ui/daily-next";
 import { JoinNudge } from "@/ui/join-nudge";
 import { ShareButton } from "@/ui/share-button";
@@ -23,12 +24,15 @@ export interface ResultRanks {
   best?: string | null;
 }
 
-/** Your place today, published or as a private preview. */
+/** Your place today, published or as a private preview, and your standing among all runs of the game. */
 export interface ResultRank {
-  rank: number;
+  /** Null when today's place is unknown and only the crowd standing is. */
+  rank: number | null;
   of: number;
   /** False while the run is saved under a guest name, so the card invites you onto the board. */
   named?: boolean;
+  /** Where this run stands among every real run of the game. */
+  crowd?: CrowdStanding;
 }
 
 /** The one share action of a result screen. */
@@ -103,13 +107,17 @@ export function failReasonText(code: string): string {
   return "something went wrong";
 }
 
-/** Today's place from a saved run: published rank, else the private preview. */
+/** Today's place from a saved run (published rank, else the private preview) and its standing among all runs. */
 export function runRank(run: ServerGameRun | null | undefined): ResultRank | null {
-  if (!run || run.moderationHidden || run.mode !== "daily") return null;
-  const named = !!run.displayName && !run.displayName.startsWith("guest-");
-  if (run.rankDaily) return { rank: run.rankDaily, of: Math.max(run.rankDaily, run.dailyNameCount ?? 0, run.leaderboard?.playerCount ?? 0), named };
-  if (run.rankPreview) return { rank: run.rankPreview.rank, of: Math.max(run.rankPreview.rank, run.rankPreview.playerCount), named };
-  return null;
+  if (!run || run.mode !== "daily") return null;
+  const crowd = run.crowd;
+  if (!run.moderationHidden) {
+    const named = !!run.displayName && !run.displayName.startsWith("guest-");
+    if (run.rankDaily) return { rank: run.rankDaily, of: Math.max(run.rankDaily, run.dailyNameCount ?? 0, run.leaderboard?.playerCount ?? 0), named, crowd };
+    if (run.rankPreview) return { rank: run.rankPreview.rank, of: Math.max(run.rankPreview.rank, run.rankPreview.playerCount), named, crowd };
+  }
+  // No place today (board unreachable, or the name is under review): the score still has its standing.
+  return crowd ? { rank: null, of: 0, crowd } : null;
 }
 
 /** Splits `1 280 pts` into its leading number and the rest, or null when the score does not start with one. */
@@ -135,6 +143,11 @@ export interface ResultCardProps {
   note?: string;
   clay: { object: string; state?: string; tone?: "original" | "color" };
   answer?: ReactNode;
+  /**
+   * Where this run stands among every real run of the game. It closes the card, after the share
+   * button, so it never pushes a control down; the day-complete card shows its sentence only.
+   */
+  crowd?: CrowdStanding;
   /** Under the facts: the invitation to put your name on today's board. */
   join?: ReactNode;
   share?: ResultShare;
@@ -146,15 +159,17 @@ export interface ResultCardProps {
 }
 
 /** The result card: clay plate, kicker, verdict, score, facts and the single share. */
-export function ResultCard({ slug, kicker, verdict, value, max, unit, facts, note, clay, answer, join, share, compact, animate, label, srScore }: ResultCardProps) {
+export function ResultCard({ slug, kicker, verdict, value, max, unit, facts, note, clay, answer, crowd, join, share, compact, animate, label, srScore }: ResultCardProps) {
   const plate = <span className="rc-plate" data-game={slug} aria-hidden="true"><Clay object={clay.object} state={clay.state} tone={clay.tone ?? "color"} className="result-clay" sizes="64px" loading="eager" /></span>;
   if (compact) {
+    const standing = crowd ? crowdSentence(crowd) : null;
     return <section className={cn("rp a-card rc compact", animate && "rp-arrived")} aria-label={label}>
       {plate}
       <div className="rc-compact-copy">
         <p className="rc-kicker">{compact.kicker}</p>
         <p className="score num"><span className="sr-only">{srScore}</span><span className="rp-score-content" aria-hidden="true"><b>{value}</b>{max ? <span className="score-fraction">{max}</span> : null}</span></p>
         <p className="rc-line">{compact.line}</p>
+        {standing ? <p className="rc-crowd-compact num">{standing}</p> : null}
       </div>
     </section>;
   }
@@ -172,6 +187,7 @@ export function ResultCard({ slug, kicker, verdict, value, max, unit, facts, not
     {note ? <p className="pb-line">{note}</p> : null}
     {join}
     {share ? <div className="rc-foot"><ShareButton block text={share.text} challengeUrl={share.challengeUrl} onShare={share.onShare} label={share.label ?? "Share result"} source="result" /></div> : null}
+    {crowd ? <CrowdStandingBlock crowd={crowd} /> : null}
   </section>;
 }
 
@@ -197,6 +213,8 @@ export function targetFacts(game: string, value: number | undefined, par: number
  * 6 tertiary links, 7 feedback line. At 1024 and wider the leaderboard moves to
  * a 440 px right column. Exactly one share per screen: the card's secondary "Share result",
  * or the day-complete card's primary "Share your day".
+ * The crowd standing is in the HTML twice and shown once: after the share button in the card,
+ * and from 1024 px under the leaderboard instead, where it cannot push the next game down.
  */
 export function ResultPanel({ mode, game, slug: slugProp, score, outcome, kicker, dateKey, counter, ranks, rank, personalBest, failReason, practiceHref, clock, actions, daily, share, primaryAction, feedback, answer, review, clay: clayProp, children, animateScore, className }: ResultPanelProps) {
   const presentation = slugProp ? gamePresentation(slugProp) : TABLE_GAMES.find((item) => item.title === game);
@@ -208,11 +226,12 @@ export function ResultPanel({ mode, game, slug: slugProp, score, outcome, kicker
   const flagSprint = game === "Flag Quiz" && /^flags?$/.test(rest);
   const parByGame: Record<string, number> = { "Country Draft": 140, GeoWordle: 4, Pinpoint: 720, "Flag Quiz": flagSprint ? 8 : 9, "Higher or Lower": 9, "Stat Guesser": 300, "Blind Pick": 10 };
   const par = mode === "practice" && game === "Higher or Lower" ? undefined : parByGame[game];
-  const unitByGame: Record<string, string> = { "Flag Quiz": "points", "Higher or Lower": mode === "practice" ? "correct calls" : "points", "Stat Guesser": "points", Pinpoint: "points", "Country Draft": "points", GeoWordle: "guesses", "Blind Pick": "rank places over the best fit", "Capital Quiz": "capitals" };
+  const unitByGame: Record<string, string> = { "Flag Quiz": "points", "Higher or Lower": mode === "practice" ? "correct calls" : "points", "Stat Guesser": "points", Pinpoint: "points", "Country Draft": "points", GeoWordle: "guesses", "Blind Pick": "rank places over the best fit", "Size Up": "points", "Capital Quiz": "capitals", "Flag Mixer": "points" };
   // A GeoWordle loss (`X/6`) has no number to measure against the target.
   const lost = game === "GeoWordle" && !parts;
   const unit = lost ? "not found in 6 guesses" : !parts ? undefined : fraction || !rest ? unitByGame[game] : rest;
-  const finalRank = rank ?? (ranks?.globalRank ? { rank: ranks.globalRank, of: Math.max(ranks.globalRank, ranks.globalShots) } : null);
+  const finalRank = rank && rank.rank !== null ? { rank: rank.rank, of: rank.of }
+    : ranks?.globalRank ? { rank: ranks.globalRank, of: Math.max(ranks.globalRank, ranks.globalShots) } : null;
   const facts: ResultFact[] = lost ? [] : [...targetFacts(game, parts?.n, par)];
   if (mode === "practice" && ranks?.best) facts.push({ value: ranks.best, label: "Your best" });
   else if (finalRank && mode !== "practice") facts.push({ value: ordinal(finalRank.rank), label: `of ${finalRank.of} today` });
@@ -229,12 +248,12 @@ export function ResultPanel({ mode, game, slug: slugProp, score, outcome, kicker
   return (
     <div className={cn("rp-wrap a-page", !!primaryAction && "a-split", className)}>
       <ResultCard slug={slug} kicker={kickerLine} verdict={outcome} value={value} max={fraction} unit={unit} facts={facts}
-        note={personalBest ? "New personal best" : undefined} clay={plate} answer={answer}
+        note={personalBest ? "New personal best" : undefined} clay={plate} answer={answer} crowd={rank?.crowd}
         join={mode === "daily" && rank && rank.named === false && primaryAction ? <JoinNudge /> : undefined}
         share={share && !dayComplete ? share : undefined} compact={dayComplete ? { kicker: `${game} · today`, line: compactLine } : undefined}
         animate={animateScore} label={`${game} result`} srScore={`${game} result: ${score}`} />
       {failReason ? <p className="rp-fail t-meta" role="alert">Not saved: {failReason}.</p> : null}
-      {primaryAction ? <div className="a-lb rp-primary">{primaryAction}</div> : null}
+      {primaryAction ? <div className="a-lb rp-primary">{primaryAction}{rank?.crowd && !dayComplete ? <CrowdStandingBlock crowd={rank.crowd} /> : null}</div> : null}
       {daily || actions || (mode === "lockout" && clock) ? <div className="a-next">
         {daily ? <DailyNext {...daily} onShareDay={daily.onShareDay ?? share?.onShare} /> : null}
         {actions ? <div className="rp-actions">{actions}</div> : null}

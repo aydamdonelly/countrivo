@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const topic = getQuizTopic(slug);
   if (!topic) return {};
   const { title, description } = quizSeoText(topic);
-  const metadata = buildTopicMetadata({ path: `/quiz/${slug}`, title, description, ogTitle: topic.name });
+  const metadata = buildTopicMetadata({ path: `/quiz/${slug}`, title, description, ogTitle: topic.name, image: 'own' });
   return isQuizPublished(topic, getTodayDateKey()) ? metadata : { ...metadata, robots: { index: false, follow: true } };
 }
 

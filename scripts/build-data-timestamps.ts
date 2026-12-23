@@ -7,21 +7,34 @@
  * pattern that makes Google discard it, so instead we hash the data behind
  * each page and only move the date when the hash moves.
  *
- * Re-run after data, game copy or metadata changes:
- *   npx tsx scripts/build-data-timestamps.ts
+ * Re-run after data, game copy or metadata changes. Look first, then say what the change was:
+ *   ./node_modules/.bin/tsx scripts/build-data-timestamps.ts --dry-run
+ *   ./node_modules/.bin/tsx scripts/build-data-timestamps.ts --date <prefix>=keep|now|<git revision>
  *
- * `--rebaseline` re-fingerprints the data WITHOUT moving a single date. Use it
- * after a change that alters the JSON but not what any page renders, so the dates
- * stay verifiable: the rebuild's emoji strip (the `emoji` / `flagEmoji` keys the UI
- * no longer reads) moved 281 of 297 fingerprints, and a plain run would stamp all
- * 281 URLs with the same day, which is exactly the unverifiable lastmod this file
- * exists to prevent. Run it once after such a change, never as routine.
+ * A moved fingerprint is never dated by guessing. A fingerprint moves when a page changed for
+ * its readers, and also when only the fingerprint did (its own code, a regenerated data file,
+ * a rounding change); the script cannot tell the two apart, so every moved key needs a rule,
+ * `--date <prefix>=keep|now|<git revision>`, repeatable; the longest prefix wins:
+ * - `now`: the page changes with this release. `--date =now` says so for every moved key.
+ * - `keep`: the page did not change for a reader, only the fingerprint is corrected.
+ *   `--rebaseline` is shorthand for `--date =keep`. Example: the rebuild's emoji strip
+ *   moved 281 of 297 fingerprints without changing a page; stamping them would have put
+ *   the same day on all 281 URLs, the unverifiable lastmod this file exists to prevent.
+ * - a git revision: the page changed with that commit and its date was never moved.
+ *   The commit date moves a claim forward only, and never past the present.
+ * A run that leaves one moved key without a rule writes nothing and exits 1. A key seen for
+ * the first time needs no rule (see `seedDateFor`), nor does a dropped one.
+ *
+ * Every run prints its decisions. A run with nothing to decide writes nothing, so the file's
+ * `generatedAt` is the last run that changed it. `--dry-run` writes nothing. `--check` writes
+ * nothing and exits 1 while any key would move, appear or be dropped. `--file <path>` reads
+ * and writes another file; scripts/check-data-timestamps.ts tries these rules on a copy.
  */
 
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "fs";
-import { join } from "path";
+import { join, resolve } from "path";
 import { LISTS } from "../src/content/lists";
 import { ENTITY_COPY } from "../src/content/entity";
 import { getGameContent } from "../src/content/games";
@@ -33,12 +46,29 @@ import { TABLE_GAMES } from '../src/content/table';
 import { worldStandings } from '../src/lib/data/world';
 import { QUIZ_TOPICS } from '../src/content/quiz-topics';
 import { quizFacts } from '../src/lib/data/quiz';
+import { getAllCategories, getCategoryBySlug } from "../src/lib/data/categories";
+import { getCountryByIso3 } from "../src/lib/data/countries";
+import { listedIso3 } from "../src/lib/data/loader";
+import { getStatValue } from "../src/lib/data/ranks";
+import { surprisingPositions } from "../src/lib/data/surprising";
+import { isGuessStat } from "../src/lib/game-logic/stat-guesser/engine";
+import { isHoLStat } from "../src/lib/game-logic/higher-or-lower/stats";
+import { sovereignRanking } from "../src/features/seo/ranking-data";
+import { continentListData, statListData } from "../src/features/seo/list-data";
 
-const REBASELINE = process.argv.includes("--rebaseline");
+const args = process.argv.slice(2);
+/** Print every decision and write nothing. */
+const DRY_RUN = args.includes("--dry-run");
+/** Exit 1 when the file is not up to date; write nothing. */
+const CHECK = args.includes("--check");
+
+/** Another file to read and write instead of the real one. */
+const FILE = args.includes("--file") ? args[args.indexOf("--file") + 1] : undefined;
+if (args.includes("--file") && !FILE) throw new Error("--file takes a path");
 
 const REPO_ROOT = join(__dirname, "..");
 const DATA_DIR = join(__dirname, "../src/data");
-const OUTPUT_PATH = join(DATA_DIR, "data-timestamps.json");
+const OUTPUT_PATH = FILE ? resolve(FILE) : join(DATA_DIR, "data-timestamps.json");
 
 interface CountryRecord {
   iso3: string;
@@ -67,42 +97,6 @@ interface TimestampFile {
 }
 
 type StatTable = Record<string, Record<string, number | null>>;
-
-// Each list page is a deterministic view over stats.json, so its fingerprint
-// is the slice of data it actually renders, not the whole dataset.
-type ListSource =
-  | { kind: "stat"; stat: string; limit: number }
-  | { kind: "continent"; continent: string; stats: string[] }
-  | { kind: "editorial" };
-
-/** A stat list renders the top 50 of one category (blueprint 7.13, "The ranking"). */
-const statList = (stat: string): ListSource => ({ kind: "stat", stat, limit: 50 });
-
-/** A continent list renders every country of the continent with population and area. */
-const continentList = (continent: string): ListSource => ({
-  kind: "continent",
-  continent,
-  stats: ["population", "area-km2"],
-});
-
-/**
- * The 15 list pages, keyed by slug, derived from src/content/lists.ts: the one source
- * the hub, the 15 pages and lists/sitemap.ts read too (blueprint 7.12). A list added
- * there gets a fingerprint here on the next run with no second edit, and no slug can
- * drift between the sitemap and the timestamps.
- *
- * The two helpers above are the mapping rule: a stat list is fingerprinted by the top
- * 50 rows it prints, a continent list by every country it prints with the two values
- * its table shows.
- */
-const LIST_SOURCES: Record<string, ListSource> = Object.fromEntries(
-  LISTS.map((list) => [
-    list.slug,
-    list.source.kind === "stat"
-      ? statList(list.source.category)
-      : list.source.kind === "continent" ? continentList(list.source.continent) : {kind:"editorial"},
-  ])
-);
 
 // --------------- load ---------------
 
@@ -143,20 +137,6 @@ function hash(value: unknown): string {
   return createHash("sha256").update(stableStringify(value)).digest("hex").slice(0, 16);
 }
 
-/** Top-N iso3 codes for a stat, ranked highest value first: mirrors
- *  getTopCountries() so the fingerprint tracks what the page renders. */
-function topForStat(stat: string, limit: number): { iso3: string; value: number }[] {
-  const entries: { iso3: string; value: number }[] = [];
-  for (const [iso3, countryStats] of Object.entries(stats)) {
-    const value = countryStats[stat];
-    if (value !== undefined && value !== null) {
-      entries.push({ iso3, value });
-    }
-  }
-  entries.sort((a, b) => b.value - a.value || a.iso3.localeCompare(b.iso3));
-  return entries.slice(0, limit);
-}
-
 // --------------- build fingerprints ---------------
 
 const hashes: Record<string, string> = {};
@@ -171,34 +151,53 @@ for (const country of countries) {
   });
 }
 
-for (const category of categories) {
+for (const category of getAllCategories()) {
+  const others = getAllCategories().filter((other) => other.slug !== category.slug).slice(0, 12);
   hashes[`category:${category.slug}`] = hash({
     category,
-    // The category page ranks every country on this one stat.
-    values: Object.entries(stats)
-      .map(([iso3, countryStats]) => ({ iso3, value: countryStats[category.slug] ?? null }))
-      .sort((a, b) => a.iso3.localeCompare(b.iso3)),
+    // What the page prints (src/features/seo/category-page.tsx), not the raw table: the ranked
+    // listed countries, how many are listed, the surprising positions, the practice block and
+    // the twelve other rankings it links to.
+    listed: listedIso3.length,
+    rows: sovereignRanking(category.slug).map(({ iso3, rank }) => {
+      const country = getCountryByIso3(iso3);
+      return [rank, iso3, country?.displayName, country?.slug, country?.iso2, getStatValue(iso3, category.slug)];
+    }),
+    surprising: surprisingPositions(category.slug),
+    practice: [isGuessStat(category.slug), isHoLStat(category.slug)],
+    others: others.map((other) => [other.slug, other.label, other.source, other.sourceYear]),
   });
 }
 
-for (const [slug, source] of Object.entries(LIST_SOURCES)) {
-  // The list's own copy (intro, FAQ, facts) renders on the page too.
-  const content = LISTS.find((list) => list.slug === slug);
+for (const list of LISTS) {
+  const source = list.source;
   if (source.kind === "stat") {
-    hashes[`list:${slug}`] = hash({ rows: topForStat(source.stat, source.limit), content });
-  } else if(source.kind === "editorial") {
-    hashes[`list:${slug}`] = hash({content:LISTS.find(list=>list.slug===slug),borders:JSON.parse(readFileSync(join(DATA_DIR,"borders.json"),"utf8")),primaryCopy:readFileSync(join(REPO_ROOT,"src/content/discovery.ts"),"utf8")});
+    const category = getCategoryBySlug(source.category);
+    const { covered, ranked } = statListData(source.category);
+    hashes[`list:${list.slug}`] = hash({
+      content: list,
+      category: category ? [category.label, category.unit, category.source, category.sourceYear] : null,
+      // The page states how many listed countries have a value and prints the top 50 of them.
+      covered: covered.length,
+      rows: ranked.map(({ iso3, rank, value }) => {
+        const country = getCountryByIso3(iso3);
+        return [rank, iso3, country?.displayName, country?.slug, country?.iso2, value];
+      }),
+    });
+  } else if (source.kind === "continent") {
+    const { countries: listed, others } = continentListData(source.continent);
+    const population = getCategoryBySlug("population");
+    const area = getCategoryBySlug("area-km2");
+    hashes[`list:${list.slug}`] = hash({
+      content: list,
+      listed: listedIso3.length,
+      sources: [population?.unit, population?.source, population?.sourceYear, area?.unit, area?.source, area?.sourceYear],
+      rows: listed.map(({ country, pop, area: size }) => [country.iso3, country.displayName, country.slug, country.iso2, country.capital, pop, size]),
+      others: others.map((country) => [country.iso3, country.displayName, country.slug, country.iso2, country.capital]),
+    });
   } else {
-    const rows = countries
-      .filter((country) => country.continent === source.continent)
-      .map((country) => ({
-        iso3: country.iso3,
-        name: country.name,
-        slug: country.slug,
-        values: source.stats.map((stat) => stats[country.iso3]?.[stat] ?? null),
-      }))
-      .sort((a, b) => a.iso3.localeCompare(b.iso3));
-    hashes[`list:${slug}`] = hash({ rows, content });
+    // The editorial pages print their own copy over the border graph and the primary-source examples.
+    hashes[`list:${list.slug}`] = hash({content:list,borders:JSON.parse(readFileSync(join(DATA_DIR,"borders.json"),"utf8")),primaryCopy:readFileSync(join(REPO_ROOT,"src/content/discovery.ts"),"utf8")});
   }
 }
 
@@ -314,7 +313,47 @@ function seedDateFor(key: string): string {
   return candidates.reduce((a, b) => (a > b ? a : b));
 }
 
+type DatePolicy = { kind: "keep" } | { kind: "now" } | { kind: "rev"; rev: string; iso: string };
+
+function commitDate(rev: string): string {
+  // Throws, and so ends the run, when the revision does not exist.
+  const out = execFileSync("git", ["show", "-s", "--format=%cI", `${rev}^{commit}`], { cwd: REPO_ROOT, encoding: "utf-8" }).trim();
+  return new Date(out).toISOString();
+}
+
+/** The `--date` rules (see the header), longest prefix first. */
+function datePolicies(): { prefix: string; policy: DatePolicy }[] {
+  const rules: { prefix: string; policy: DatePolicy }[] = args.includes("--rebaseline") ? [{ prefix: "", policy: { kind: "keep" } }] : [];
+  args.forEach((arg, index) => {
+    if (arg !== "--date") return;
+    const rule = args[index + 1] ?? "";
+    const at = rule.lastIndexOf("=");
+    if (at < 0) throw new Error(`--date takes <prefix>=keep|now|<git revision>, got "${rule}"`);
+    const value = rule.slice(at + 1);
+    rules.push({ prefix: rule.slice(0, at), policy: value === "keep" || value === "now" ? { kind: value } : { kind: "rev", rev: value, iso: commitDate(value) } });
+  });
+  return rules.sort((a, b) => b.prefix.length - a.prefix.length);
+}
+const POLICIES = datePolicies();
+
+/**
+ * The date of a key whose fingerprint moved (`previous` set) or that is new (`previous`
+ * undefined). `null` for a moved key no rule covers: the run then writes nothing.
+ */
+function dateFor(key: string, previous: string | undefined): { iso: string; why: string } | null {
+  const policy = POLICIES.find((rule) => key.startsWith(rule.prefix))?.policy;
+  if (!policy) return previous === undefined ? { iso: seedDateFor(key), why: "seed" } : null;
+  if (policy.kind === "keep") return previous === undefined ? { iso: seedDateFor(key), why: "seed" } : { iso: previous, why: "keep" };
+  if (policy.kind === "now") return { iso: now, why: "now" };
+  // A commit date can move a claim forward only, and never past the present.
+  const iso = previous !== undefined && previous > policy.iso ? previous : policy.iso;
+  return { iso: iso < now ? iso : now, why: policy.rev };
+}
+
 const entries: Record<string, TimestampEntry> = {};
+const decisions: string[] = [];
+/** Moved keys no `--date` rule covers. */
+const undated: string[] = [];
 
 let unchanged = 0;
 let changed = 0;
@@ -326,25 +365,46 @@ for (const key of Object.keys(hashes).sort()) {
     entries[key] = { hash: prev.hash, lastModified: prev.lastModified };
     unchanged++;
   } else if (prev) {
-    // --rebaseline: take the new fingerprint, keep the date the page already claims.
-    entries[key] = { hash: hashes[key], lastModified: REBASELINE ? prev.lastModified : now };
+    const date = dateFor(key, prev.lastModified);
+    if (date) {
+      entries[key] = { hash: hashes[key], lastModified: date.iso };
+      decisions.push(`moved ${key} ${prev.lastModified} -> ${date.iso} (${date.why})`);
+    } else {
+      undated.push(key);
+      decisions.push(`moved ${key} ${prev.lastModified} -> no date rule`);
+    }
     changed++;
   } else {
-    entries[key] = { hash: hashes[key], lastModified: seedDateFor(key) };
+    // dateFor returns null for a moved key only.
+    const date = dateFor(key, undefined) ?? { iso: now, why: "now" };
+    entries[key] = { hash: hashes[key], lastModified: date.iso };
+    decisions.push(`new ${key} ${date.iso} (${date.why})`);
     added++;
   }
 }
 
 const removed = Object.keys(previous).filter((key) => !(key in hashes));
+const pending = added + changed + removed.length;
+const writes = !DRY_RUN && !CHECK && pending > 0 && undated.length === 0;
 
 const output: TimestampFile = { generatedAt: now, entries };
-writeFileSync(OUTPUT_PATH, `${JSON.stringify(output, null, 2)}\n`);
+if (writes) writeFileSync(OUTPUT_PATH, `${JSON.stringify(output, null, 2)}\n`);
 
+for (const line of decisions) console.log(line);
+for (const key of removed) console.log(`dropped ${key}`);
 console.log(
-  `data-timestamps.json: ${Object.keys(entries).length} keys ` +
-    `(${added} new, ${changed} ${REBASELINE ? "re-fingerprinted, dates kept" : "changed"}, ` +
-    `${unchanged} unchanged, ${removed.length} dropped)`
+  `data-timestamps.json${writes ? "" : pending ? " (not written)" : " (up to date, not written)"}: ${Object.keys(hashes).length} keys ` +
+    `(${added} new, ${changed} moved, ${unchanged} unchanged, ${removed.length} dropped)`
 );
-if (removed.length > 0) {
-  console.log(`  dropped: ${removed.join(", ")}`);
+if (undated.length > 0) {
+  const prefixes = [...new Set(undated.map((key) => key.slice(0, key.indexOf(":") + 1)))].join(" ");
+  console.log(
+    `${undated.length} moved ${undated.length === 1 ? "key has" : "keys have"} no date rule (${prefixes}). Nothing is dated by guessing: say what the change was with ` +
+      "--date <prefix>=now (the page changes with this release), =keep (only the fingerprint moved) or =<git revision> (it changed with that commit); --date =now covers every moved key."
+  );
 }
+if (CHECK && pending > 0) {
+  console.log("data-timestamps.json is out of date: run the script with --dry-run, read the decisions, then run it with the right --date rules.");
+  process.exit(1);
+}
+if (!DRY_RUN && undated.length > 0) process.exit(1);

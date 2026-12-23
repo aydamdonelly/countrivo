@@ -26,6 +26,7 @@ import { blindPickShapeError, validateBlindPickResult } from "../src/lib/game-lo
 import { ANCHOR_STATS, BLIND_PICK_ROTATION_FROM } from "../src/lib/game-logic/blind-pick/rotation";
 import { validateCountryDraftResult } from "../src/lib/game-logic/country-draft/server-validate";
 import { checkStatGuesserShape, validateStatGuesserResult } from "../src/lib/game-logic/stat-guesser/server-validate";
+import { checkFlagMixerShape } from "../src/lib/game-logic/flag-mixer/server-validate";
 import { validateHigherOrLowerResult } from "../src/lib/game-logic/higher-or-lower/server-validate";
 import { validateFlagQuizResult } from "../src/lib/game-logic/flag-quiz/server-validate";
 import { SPRINT_MS, PENALTY_MS, currentFlag, deadlineOf, type SprintState } from "../src/lib/game-logic/flag-quiz/sprint";
@@ -44,7 +45,12 @@ import { legacyGameModule as legacyFlagQuiz, type QuizState } from "../src/games
 import { gameModule as pinpoint } from "../src/games/pinpoint/module";
 import type { PinpointState } from "../src/lib/game-logic/pinpoint/engine";
 import { gameModule as speedFlags } from "../src/games/speed-flags/module";
+import { gameModule as sizeUp, type SizeUpState } from "../src/games/size-up/module";
+import { sizeUpShapeError } from "../src/lib/game-logic/size-up/engine";
 import { gameModule as capitalQuiz, type CapitalState } from "../src/games/capital-quiz/module";
+import { gameModule as flagMixer } from "../src/games/flag-mixer/module";
+import { rgbToHsl } from "../src/lib/game-logic/flag-mixer/colour";
+import { targetOf, type FlagMixerState } from "../src/lib/game-logic/flag-mixer/engine";
 
 import type { DraftState } from "../src/lib/game-logic/country-draft/types";
 import { guessableCountries, type GeoWordleState } from "../src/lib/game-logic/geo-wordle/engine";
@@ -146,6 +152,7 @@ const VALIDATORS: Record<string, Validator> = {
     if (total > 67 || wrong > 10) return "score_exceeds_total";
     return null;
   },
+  "size-up": (scoreRaw, scoreMax, r) => sizeUpShapeError(scoreRaw, scoreMax, r),
   "capital-quiz": (scoreRaw, scoreMax, r) => {
     const hits = r.hits;
     if (!Array.isArray(hits) || hits.length !== 10 || hits.some((h) => typeof h !== "boolean")) return "invalid_result";
@@ -155,6 +162,7 @@ const VALIDATORS: Record<string, Validator> = {
     return null;
   },
   "stat-guesser": (scoreRaw, max, r) => checkStatGuesserShape(scoreRaw, max, r),
+  "flag-mixer": (scoreRaw, max, r) => checkFlagMixerShape(scoreRaw, max, r),
   "blind-pick": (scoreRaw, max, r) => blindPickShapeError(scoreRaw, max, r),
   "geo-wordle": (scoreRaw, scoreMax, r) => {
     const guesses = r.guesses;
@@ -204,7 +212,9 @@ const SORT: Record<string, (raw: number, max: number, won?: boolean) => number> 
   "country-draft": (raw) => raw,
   "flag-quiz": (raw) => raw,
   "speed-flags": (raw) => raw,
+  "size-up": (raw) => raw,
   "capital-quiz": (raw) => raw,
+  "flag-mixer": (raw) => raw,
   "stat-guesser": (raw) => raw,
   "higher-or-lower": (raw) => raw,
   "blind-pick": (raw) => 10000 - raw,
@@ -430,6 +440,23 @@ const speedFlagsDriver: Driver<SpeedFlagsState> = {
   },
 };
 
+const sizeUpDriver: Driver<SizeUpState> = {
+  // Five locks, each a different distance from the truth, each closed with an explicit next.
+  module: sizeUp as unknown as GameModule<SizeUpState, Action>,
+  resultKeys: ["v", "total", "points", "weights", "guesses", "references", "targets", "areas"],
+  tamper: (p) => ({ ...p, scoreRaw: Math.min(600, p.scoreRaw + 1) }),
+  play(state, push) {
+    const m = this.module;
+    let s = state;
+    let n = 0;
+    while (!m.done(s) && n < 20) {
+      s = step(m, s, (s.phase === "sizing" ? { t: "lock", s: Math.max(-100, Math.min(100, s.rounds[s.current].start + s.current * 7)) } : { t: "next" }) as Action, push);
+      n += 1;
+    }
+    return s;
+  },
+};
+
 const capitalQuizDriver: Driver<CapitalState> = {
   // The Europe filter first (so the log carries a re-deal), then ten picks, right on the even
   // rounds and wrong on the odd ones, each closed with an explicit next.
@@ -467,6 +494,29 @@ const pinpointDriver: Driver<PinpointState> = {
   },
 };
 
+const flagMixerDriver: Driver<FlagMixerState> = {
+  // Five flags: the first three locked on the slider position nearest the shade, the last two
+  // on their opening colour, each closed with an explicit next.
+  module: flagMixer as unknown as GameModule<FlagMixerState, Action>,
+  resultKeys: ["v", "total", "points", "flags", "slots", "families", "guesses", "targets"],
+  tamper: (p) => ({ ...p, scoreRaw: p.scoreRaw + 10 }),
+  play(state, push) {
+    const m = this.module;
+    let s = state;
+    let guard = 0;
+    while (s.phase !== "results" && guard < 20) {
+      guard += 1;
+      if (s.phase === "mixing") {
+        const round = s.rounds[s.current];
+        const mix = s.current < 3 ? rgbToHsl(targetOf(round)) : round.start;
+        s = step(m, s, { t: "lock", h: mix.h, s: mix.s, l: mix.l } as Action, push);
+      } else s = step(m, s, { t: "next" } as Action, push);
+    }
+    check(s.points.slice(0, 3).every((p) => p === 100) && s.points.slice(3).every((p) => p === 0), "three matched flags score 100 each, two untouched ones score 0");
+    return s;
+  },
+};
+
 const drivers = {
   "pinpoint": pinpointDriver,
   "country-draft": countryDraftDriver as unknown as Driver<never>,
@@ -476,7 +526,9 @@ const drivers = {
   "stat-guesser": statGuesserDriver as unknown as Driver<never>,
   "flag-quiz": flagQuizDriver as unknown as Driver<never>,
   "speed-flags": speedFlagsDriver as unknown as Driver<never>,
+  "size-up": sizeUpDriver as unknown as Driver<never>,
   "capital-quiz": capitalQuizDriver as unknown as Driver<never>,
+  "flag-mixer": flagMixerDriver as unknown as Driver<never>,
 };
 
 // --- the run ------------------------------------------------------------------
@@ -673,14 +725,14 @@ function checkRoster(): void {
   const slugs = list.map((g) => g.slug);
   eq(
     slugs,
-    ["country-draft", "geo-wordle", "higher-or-lower", "pinpoint", "stat-guesser", "blind-pick", "flag-quiz", "speed-flags", "capital-quiz"],
+    ["country-draft", "geo-wordle", "higher-or-lower", "pinpoint", "stat-guesser", "blind-pick", "flag-quiz", "speed-flags", "size-up", "capital-quiz", "flag-mixer"],
     "game-registry.json holds the roster in order",
   );
   eq(Object.keys(drivers).slice().sort(), slugs.slice().sort(), "every registry slug has a contract driver");
   const dailies = list.filter((g) => (g as { tier?: string; availableModes?: string[] }).tier === "main" && (g as { availableModes?: string[] }).availableModes?.includes("daily")).map((g) => g.slug);
   eq(dailies, ["country-draft", "geo-wordle", "higher-or-lower", "pinpoint", "stat-guesser", "blind-pick", "flag-quiz"], "seven daily games in order, Flag Quiz among them");
   const practiceOnly = list.filter((g) => !(g as { availableModes?: string[] }).availableModes?.includes("daily")).map((g) => g.slug);
-  eq(practiceOnly, ["speed-flags", "capital-quiz"], "Speed Flags and Capital Quiz are the practice-only drills, never dailies");
+  eq(practiceOnly, ["speed-flags", "size-up", "capital-quiz", "flag-mixer"], "Speed Flags, Size Up, Capital Quiz and Flag Mixer are the practice-only drills, never dailies");
 }
 
 console.log(`check-contracts: playing every board on ${DATE_KEY} (seed ${SEED})`);

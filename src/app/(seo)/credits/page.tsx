@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { buildPageMetadata } from "@/lib/seo/page-metadata";
 import { portraitCredits } from "@/lib/data/loader";
 import { SiteFoot } from "@/ui/site-foot";
 import { PageTitle } from "@/ui/page-title";
@@ -15,12 +16,15 @@ interface PortraitCredit {
   licenceUrl?: string;
 }
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
+  path: "/credits",
   title: { absolute: "Picture credits | Countrivo" },
   description: "Every portrait in Country Draft, with its licence and the person who made it.",
-  alternates: { canonical: "/credits" },
-  robots: { index: false, follow: true },
-};
+  // The title is absolute, so the social title would repeat the brand beside the site name.
+  ogTitle: "Picture credits",
+  image: "site",
+  noindex: true,
+});
 
 function portraitLicenceUrl(licence: string, source: string): string {
   if (licence === "CC0") return "https://creativecommons.org/publicdomain/zero/1.0/";

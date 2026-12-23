@@ -35,7 +35,7 @@ try {
   const {mainDailies,practiceGames}=tsxRequire('../src/features/home/lists.ts',import.meta.url);
   const {dailyRefs}=tsxRequire('../src/features/play/server.ts',import.meta.url);
   // 25 November 2026: registry order, Flag Quiz last among the seven dailies, then the practice drills.
-  const order=['country-draft','geo-wordle','higher-or-lower','pinpoint','stat-guesser','blind-pick','flag-quiz','speed-flags','capital-quiz'];
+  const order=['country-draft','geo-wordle','higher-or-lower','pinpoint','stat-guesser','blind-pick','flag-quiz','speed-flags','size-up','capital-quiz','flag-mixer'];
   const slugs=items=>items.map(item=>item.slug);
   check(JSON.stringify(slugs(getAllGames()))===JSON.stringify(order),'Central roster follows the registry order');
   check(JSON.stringify(slugs(all))===JSON.stringify(order),'All visual presentations follow the complete central roster');

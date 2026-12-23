@@ -12,7 +12,8 @@ const boardQueries = [];
 let editionUnavailable = false;
 let allEntries = [];
 let blockedCookie = false, blockError = false, missingRpc = false, legacyReads = 0;
-const gates = { board: null, count: null, edition: null, block: null, challenge: null, device: null };
+const gates = { board: null, count: null, edition: null, block: null, challenge: null, device: null, crowd: null };
+let crowdReads = 0, crowdResult, crowdBackJustLate = false;
 const blockQueries = [];
 const pause = () => new Promise(resolve => setImmediate(resolve));
 function gate() { let release; const promise = new Promise(resolve => { release = resolve; }); return { promise, release }; }
@@ -42,6 +43,10 @@ stub('@supabase/supabase-js', { createClient: () => ({ rpc(name, args) {
     async returns() { return { data: snapshot.entries, count: snapshot.count, error: null }; } };
 } }) });
 stub('../src/server/challenges.ts', { challengeUrlForRun: async () => { if (gates.challenge) await gates.challenge.promise; return undefined; } });
+stub('../src/server/crowd-standing.ts', { crowdStandingForRun: async () => { crowdReads++; const asked = performance.now(); if (gates.crowd) await gates.crowd.promise;
+  // Comes back a moment after the 600 ms of the result, and holds the loop so the budget's own timer has not had its turn yet.
+  if (crowdBackJustLate) await new Promise(resolve => setTimeout(() => { while (performance.now() < asked + 615) { /* busy */ } resolve(); }, 580));
+  return crowdResult; }, warmCrowdStanding: () => {} });
 stub('../src/server/edition.ts', { getEdition: async () => { if (gates.edition) await gates.edition.promise; if (editionUnavailable) throw new Error('offline edition'); return 'test-edition'; } });
 stub('../src/server/board-snapshots.ts', { getArchivedBoard: async () => null });
 process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co'; process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'isolated-test';
@@ -90,8 +95,50 @@ const beforeLean = publicReads;
 assert.equal((await mapAnonymousRun(row, { includeLeaderboard: false, includeChallenge: false })).rankPreview, undefined);
 assert.equal(publicReads, beforeLean, 'lean projections still skip ranking reads');
 
-// Held optional reads share one real900ms budget; none may start a second query afterwards.
 const deadlineResults = [];
+// Crowd standing: attached to finished daily results only, never part of a lean projection, never a reason to wait.
+const crowdFixture = { total: 1430, percent: 63, top: false, bars: [7, 16, 34, 55, 78, 78, 100, 72, 64, 49, 24, 6], you: 7, low: 'Under 80', high: '180 or more' };
+setBoard([entry(1, 120), entry(2, 90)]);
+// A result that goes out without its standing says so once in the server log, at the moment its budget runs out.
+const crowdLog = [], realWarn = console.warn; console.warn = (...args) => { crowdLog.push(args.map(String).join(' ')); };
+crowdResult = crowdFixture; crowdReads = 0;
+assert.deepEqual((await mapAnonymousRun(row)).crowd, crowdFixture, 'a finished daily result carries its crowd standing');
+assert.equal(crowdReads, 1);
+assert.equal((await mapAnonymousRun(row, { includeLeaderboard: false, includeChallenge: false })).crowd, undefined, 'the lean home projection has no crowd standing');
+assert.equal((await mapAnonymousRun(row, { includeCrowd: false })).crowd, undefined, 'a caller can leave the crowd standing out');
+assert.equal((await mapAnonymousRun({ ...row, mode: 'practice' })).crowd, undefined, 'practice never has a crowd standing');
+assert.equal((await mapAnonymousRun({ ...row, status: 'open' })).crowd, undefined, 'an open run never has a crowd standing');
+assert.equal(crowdReads, 1, 'lean, opted-out, practice and open projections never ask for the population');
+assert.deepEqual((await mapAnonymousRun({ ...row, moderation_hidden: true })).crowd, crowdFixture, 'a name under review keeps the standing of its score');
+crowdResult = undefined;
+assert.ok(!('crowd' in await mapAnonymousRun(row)), 'no standing leaves no key behind');
+assert.equal(crowdLog.length, 0, 'a standing that arrives, one that is left out on purpose and one with nothing to show log nothing');
+crowdResult = crowdFixture; gates.crowd = gate();
+const crowdStarted = performance.now();
+const withoutCrowd = await mapAnonymousRun(row);
+const crowdElapsed = performance.now() - crowdStarted;
+assert.ok(crowdElapsed >= 550 && crowdElapsed < 880, `a held crowd read is given up after its own 600ms, got ${crowdElapsed}ms`);
+assert.equal(withoutCrowd.crowd, undefined); assert.equal(withoutCrowd.leaderboard.available, true, 'the board that did arrive is kept');
+assert.ok(crowdLog.length === 1 && crowdLog[0].includes('country-draft') && crowdLog[0].includes('outlasted') && crowdLog[0].includes('600 ms'), `the result that went out without its standing left one line with the game and the budget, got ${JSON.stringify(crowdLog)}`);
+assert.ok(!/own-device|Player \d|guest-/.test(crowdLog[0]), 'the line carries no device and no name');
+gates.board = gate();
+await bounded('held crowd read and held board');
+assert.equal(crowdLog.length, 2, 'every result that loses its standing to the budget is one line');
+gates.board.release(); gates.crowd.release(); await pause(); gates.board = gates.crowd = null; crowdResult = undefined;
+assert.equal(crowdLog.length, 2, 'the read that comes back after the budget adds nothing');
+// A read that is back a moment after the budget, before the budget's timer has run, is dropped all the same and must say so.
+crowdResult = crowdFixture; crowdBackJustLate = true; crowdLog.length = 0;
+const justLateStarted = performance.now();
+const justLate = await mapAnonymousRun(row);
+const justLateElapsed = performance.now() - justLateStarted;
+crowdBackJustLate = false; crowdResult = undefined;
+assert.ok(justLateElapsed >= 595 && justLateElapsed < 880, `the read came back just after its 600ms, got ${justLateElapsed}ms`);
+assert.equal(justLate.crowd, undefined, 'a standing that is back after the budget is not shown');
+assert.ok(crowdLog.length === 1 && crowdLog[0].includes('country-draft') && crowdLog[0].includes('outlasted'), `a standing dropped at the boundary leaves its line too, got ${JSON.stringify(crowdLog)}`);
+await pause(); assert.equal(crowdLog.length, 1, 'and only that one');
+console.warn = realWarn;
+
+// Held optional reads share one real900ms budget; none may start a second query afterwards.
 async function bounded(label, input = row, options = {}) {
   const started = performance.now();
   const result = await mapAnonymousRun(input, options);

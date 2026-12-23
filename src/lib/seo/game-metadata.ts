@@ -118,6 +118,20 @@ const GAME_SEO: Record<string, GameSeo> = {
       "Score equals the number of flags you get right",
     ],
   },
+  "size-up": {
+    title: "Size Up: Compare Country Sizes at True Scale | Countrivo",
+    description:
+      "How big is Algeria next to Germany? Set a country's size by eye beside a well-known one, then see its true outline. Five rounds, free, no signup.",
+    genre: "Geography Quiz",
+    playMode: "SinglePlayer",
+    rules: [
+      "A well-known country is shown at its true size",
+      "Slide to set the size of a second country beside it",
+      "Lock in to see the true outline over yours",
+      "Up to 100 points a round; twice or half the area scores 70",
+      "Five rounds, the last counts double, maximum 600 points",
+    ],
+  },
   "capital-quiz": {
     title: "Capital Quiz: World Capitals and Capital Cities Quiz | Countrivo",
     description:
@@ -130,6 +144,20 @@ const GAME_SEO: Record<string, GameSeo> = {
       "The wrong cities are capitals of nearby countries",
       "Ten countries make a round, one point each",
       "Play the whole world or one continent",
+    ],
+  },
+  "flag-mixer": {
+    title: "Flag Mixer: Mix the Flag Colour by Eye | Countrivo",
+    description:
+      "A free flag colour game: one colour of a flag is missing. Mix it back with three sliders and see how close your shade was. Five flags a round, no signup.",
+    genre: "Geography Puzzle",
+    playMode: "SinglePlayer",
+    rules: [
+      "A flag is shown with one of its colours swapped for a wrong one",
+      "Mix the colour back with three sliders and lock in",
+      "Your flag is shown beside the one in our flag set after every lock",
+      "Up to 100 points a flag by how close the shade looks",
+      "Five flags make a round; the last counts double, maximum 600",
     ],
   },
   "pinpoint": {

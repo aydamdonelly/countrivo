@@ -6,6 +6,7 @@ import { CategoryPage } from "@/features/seo/category-page";
 import { sovereignRanking } from '@/features/seo/ranking-data';
 import { breadcrumbList, graph, jsonLdProps, SITE_URL, webPage } from "@/features/seo/breadcrumbs";
 import { dateModifiedFor } from "@/lib/seo/last-modified";
+import { buildPageMetadata } from "@/lib/seo/page-metadata";
 
 export const dynamicParams = false;
 
@@ -30,16 +31,7 @@ export async function generateMetadata({
   const title = `${category.label} by Country | World Ranking`;
   const description = `Compare ${category.label.toLowerCase()} across ${ranked.length} sovereign countries with data. Leaders: ${topNames}. Source: ${category.source}, ${category.sourceYear}.`;
 
-  return {
-    title,
-    description,
-    alternates: { canonical: `${SITE_URL}/categories/${slug}` },
-    openGraph: {
-      title,
-      description,
-      type: "website",
-    },
-  };
+  return buildPageMetadata({ path: `/categories/${slug}`, title, description, image: "own" });
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {

@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, ResolvingMetadata } from 'next';
 import { cookies } from 'next/headers';
 import { getAllGames, getDailyGames } from '@/lib/data/games';
 import { getClock } from '@/server/clock';
@@ -13,14 +13,24 @@ import { YesterdayAnswers } from '@/features/home/yesterday-answers';
 import { readActivity } from '@/lib/daily-activity';
 import { FLAG_SPRINT_FIRST_DAY } from '@/lib/game-logic/flag-quiz/sprint';
 import { PRODUCT_HUNT_URL, productHuntLive } from '@/content/launch';
+import { buildPageMetadata } from '@/lib/seo/page-metadata';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = {
-  title: {absolute: 'Countrivo: Free Geography Games & Daily Country Puzzles'},
-  description: 'Seven short geography games. New boards every day. Country Draft, GeoWordle, Flag Quiz, Blind Pick and more. Play without an account.',
-  alternates: {canonical: 'https://countrivo.com'},
-};
 interface Props { searchParams: Promise<{game?: string; mode?: string}>; }
+// A shared link to the home page is a link to the site: it keeps the site's own social title,
+// text and card from the root layout, and adds the one thing the root cannot say for every
+// page, its own og:url.
+export async function generateMetadata(_props: Props, parent: ResolvingMetadata): Promise<Metadata> {
+  const site = (await parent).openGraph;
+  return buildPageMetadata({
+    path: '/',
+    title: {absolute: 'Countrivo: Free Geography Games & Daily Country Puzzles'},
+    description: 'Seven short geography games. New boards every day. Country Draft, GeoWordle, Flag Quiz, Blind Pick and more. Play without an account.',
+    ogTitle: site?.title.absolute,
+    ogDescription: site?.description,
+    image: site?.images?.length ? {inherited: site.images} : 'site',
+  });
+}
 export default async function Home({searchParams}: Props) {
   const [clock, edition, store, params] = await Promise.all([getClock(), getEdition(), cookies(), searchParams]);
   const [runs, openRuns] = await Promise.all([getDeviceDailyRuns(clock.dateKey, edition, {includeLeaderboard:false,includeChallenge:false}), deviceOpenRows(clock.dateKey, edition)]);

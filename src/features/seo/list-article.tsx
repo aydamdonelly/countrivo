@@ -1,9 +1,10 @@
 import { getCategoryBySlug } from "@/lib/data/categories";
 import Link from 'next/link';
-import { getAllCountries, getCountriesByContinent, getCountryByIso3 } from "@/lib/data/countries";
+import { getCountriesByContinent, getCountryByIso3 } from "@/lib/data/countries";
 import { getStatValue } from "@/lib/data/ranks";
 import { listedIso3 } from "@/lib/data/loader";
 import { DiscoveryList } from "./discovery-list";
+import { continentListData, statListData } from "./list-data";
 import { NameThemAll } from "./name-them-all";
 import { formatStat } from "@/lib/utils";
 import { getList, LISTS, type ListContent, type ListFact } from "@/content/lists";
@@ -64,8 +65,6 @@ function territoriesClause(others: number, place: string): string {
     : ` The ${others} territories and other places in ${place} are not counted and are listed separately.`;
 }
 
-const STAT_ROWS = 50;
-
 function splitStat(raw: number, unit: string): { value: string; unit?: string } {
   const text = formatStat(raw, unit);
   const space = text.indexOf(" ");
@@ -87,9 +86,7 @@ function buildStatList(list: ListContent, categorySlug: string): Built | null {
   const category = getCategoryBySlug(categorySlug);
   if (!category) return null;
 
-  const sovereign = new Set(listedIso3);
-  const covered = getAllCountries().filter(c=>sovereign.has(c.iso3)).flatMap(c=>{const value=getStatValue(c.iso3,categorySlug);return value!==null&&Number.isFinite(value)?[{iso3:c.iso3,value}]:[];}).sort((a,b)=>b.value-a.value);
-  const ranked = covered.slice(0,STAT_ROWS).map((c,i)=>({iso3:c.iso3,rank:i+1}));
+  const { covered, ranked } = statListData(categorySlug);
   const rows: RankRow[] = ranked
     .map(({ iso3, rank }): RankRow | null => {
       const country = getCountryByIso3(iso3);
@@ -147,10 +144,7 @@ function statTile(raw: number, unit: string, label: string, href?: string): Fact
 function buildContinentList(list: ListContent, continent: string): Built {
   const population = getCategoryBySlug("population");
   const area = getCategoryBySlug("area-km2");
-  const sovereign = new Set(listedIso3);
-  const countries = getCountriesByContinent(continent).filter(c=>sovereign.has(c.iso3))
-    .map((c) => ({ country: c, pop: getStatValue(c.iso3, "population") ?? 0, area: getStatValue(c.iso3, "area-km2") }))
-    .sort((a, b) => b.pop - a.pop);
+  const { countries } = continentListData(continent);
 
   const rows: RankRow[] = countries.map((entry, i) => {
     const { value, unit } = splitStat(entry.pop, population?.unit ?? "people");

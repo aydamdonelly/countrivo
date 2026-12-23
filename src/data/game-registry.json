@@ -135,6 +135,22 @@
     "route": "/games/speed-flags"
   },
   {
+    "slug": "size-up",
+    "title": "Size Up",
+    "shortDescription": "Five countries. Size each one by eye.",
+    "description": "A well-known country stands at its true size. Grow or shrink a second country beside it until the sizes match, then see the true outline. Five rounds, the last counts double.",
+    "difficulty": "medium",
+    "estimatedTime": "2 min",
+    "category": "knowledge",
+    "tier": "drill",
+    "isNew": true,
+    "isFlagship": false,
+    "availableModes": [
+      "practice"
+    ],
+    "route": "/games/size-up"
+  },
+  {
     "slug": "capital-quiz",
     "title": "Capital Quiz",
     "shortDescription": "Ten countries. Pick each capital from four cities.",
@@ -149,5 +165,21 @@
       "practice"
     ],
     "route": "/games/capital-quiz"
+  },
+  {
+    "slug": "flag-mixer",
+    "title": "Flag Mixer",
+    "shortDescription": "Five flags. Mix the missing colour by eye.",
+    "description": "One colour of a flag is swapped for a wrong one. Mix it back with three sliders and lock in. The closer your shade, the more points: up to 100 a flag, the last counts double, 600 is the maximum.",
+    "difficulty": "medium",
+    "estimatedTime": "2 min",
+    "category": "knowledge",
+    "tier": "drill",
+    "isNew": true,
+    "isFlagship": false,
+    "availableModes": [
+      "practice"
+    ],
+    "route": "/games/flag-mixer"
   }
 ]

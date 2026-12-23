@@ -1,97 +1,81 @@
 {
-  "generatedAt": "2026-12-10T14:11:24.996Z",
+  "generatedAt": "2026-12-21T22:29:30.435Z",
   "entries": {
     "category:arable-land-pct": {
-      "hash": "bc83258b793cac4f",
-      "lastModified": "2026-05-29T16:34:50.000Z"
+      "hash": "a7c59c68f53a5320",
+      "lastModified": "2026-12-10T14:14:57.000Z"
     },
     "category:area-km2": {
-      "hash": "420e5459604ad69d",
-      "lastModified": "2026-10-13T10:23:12.942Z"
-    },
-    "category:beer-consumption-per-capita": {
-      "hash": "7c67e716acccbed1",
-      "lastModified": "2026-05-29T16:34:50.000Z"
-    },
-    "category:coffee-consumption-per-capita": {
-      "hash": "6f185ad33718bece",
-      "lastModified": "2026-05-29T16:34:50.000Z"
+      "hash": "dda433c3945577c3",
+      "lastModified": "2026-12-10T14:14:57.000Z"
     },
     "category:education-spending-pct": {
-      "hash": "47518af8fd84ea91",
-      "lastModified": "2026-05-29T16:34:50.000Z"
+      "hash": "72dee32278031f73",
+      "lastModified": "2026-12-10T14:14:57.000Z"
     },
     "category:fdi-inflow": {
-      "hash": "0735c24364af7c73",
-      "lastModified": "2026-05-29T16:34:50.000Z"
+      "hash": "7d7fe2785b5a0a85",
+      "lastModified": "2026-12-10T14:14:57.000Z"
     },
     "category:fertility-rate": {
-      "hash": "23451f1931a8a002",
-      "lastModified": "2026-05-29T16:34:50.000Z"
+      "hash": "acc1ae8fa2fb1709",
+      "lastModified": "2026-12-10T14:14:57.000Z"
     },
     "category:forest-coverage-pct": {
-      "hash": "0bf5c754691cbbae",
-      "lastModified": "2026-05-29T16:34:50.000Z"
+      "hash": "384f7e72cdda78d9",
+      "lastModified": "2026-12-10T14:14:57.000Z"
     },
     "category:gdp": {
-      "hash": "8daadea76b4b6131",
-      "lastModified": "2026-05-29T16:34:50.000Z"
+      "hash": "9e0ed8dcd1d1eb9b",
+      "lastModified": "2026-12-10T14:14:57.000Z"
     },
     "category:gdp-per-capita": {
-      "hash": "f75e84bf83ed1092",
-      "lastModified": "2026-05-29T16:34:50.000Z"
+      "hash": "9c3090cdc83cd64e",
+      "lastModified": "2026-12-10T14:14:57.000Z"
     },
     "category:health-spending-pct": {
-      "hash": "0b0695d493a10996",
-      "lastModified": "2026-05-29T16:34:50.000Z"
+      "hash": "44ccb4f5e1ce526d",
+      "lastModified": "2026-12-10T14:14:57.000Z"
     },
     "category:inflation-rate": {
-      "hash": "7bda037e53ff3858",
-      "lastModified": "2026-05-29T16:34:50.000Z"
+      "hash": "009b5429e4fb2f72",
+      "lastModified": "2026-12-10T14:14:57.000Z"
     },
     "category:internet-users-pct": {
-      "hash": "502110e8229a53a8",
-      "lastModified": "2026-05-29T16:34:50.000Z"
+      "hash": "830bc8f3d8585d8e",
+      "lastModified": "2026-12-10T14:14:57.000Z"
     },
     "category:latitude": {
-      "hash": "5466cd83fafba9d7",
-      "lastModified": "2026-12-10T13:53:15.018Z"
+      "hash": "d04bf955989ba5e5",
+      "lastModified": "2026-12-10T14:14:57.000Z"
     },
     "category:life-expectancy": {
-      "hash": "abd7119cead99e40",
-      "lastModified": "2026-05-29T16:34:50.000Z"
-    },
-    "category:military-spending-pct": {
-      "hash": "1b820153c4051b62",
-      "lastModified": "2026-11-25T09:02:42.365Z"
+      "hash": "24efd5d65eb7dd8e",
+      "lastModified": "2026-12-10T14:14:57.000Z"
     },
     "category:population": {
-      "hash": "fd6ba5e0c1fe4c3b",
-      "lastModified": "2026-05-29T16:34:50.000Z"
+      "hash": "f9b100747683365f",
+      "lastModified": "2026-12-10T14:14:57.000Z"
     },
     "category:population-density": {
-      "hash": "b4403b438f2ea1ef",
-      "lastModified": "2026-11-25T09:02:39.000Z"
+      "hash": "3f119670cd74c505",
+      "lastModified": "2026-12-10T14:14:57.000Z"
     },
     "category:renewable-energy-pct": {
-      "hash": "8876844acd7500fe",
-      "lastModified": "2026-05-29T16:34:50.000Z"
+      "hash": "02a8254a920c91f4",
+      "lastModified": "2026-12-10T14:14:57.000Z"
     },
     "category:tourism-arrivals": {
-      "hash": "8f04e01235366b0b",
-      "lastModified": "2026-05-29T16:34:50.000Z"
+      "hash": "542685714afb23df",
+      "lastModified": "2026-12-10T14:14:57.000Z"
     },
     "category:unemployment-rate": {
-      "hash": "7c10a11908fc08e2",
-      "lastModified": "2026-05-29T16:34:50.000Z"
+      "hash": "e66fa848b0b0b526",
+      "lastModified": "2026-12-10T14:14:57.000Z"
     },
     "category:urban-population-pct": {
-      "hash": "6f723ced7a4a702f",
-      "lastModified": "2026-05-29T16:34:50.000Z"
-    },
-    "category:wine-consumption-per-capita": {
-      "hash": "cb3b0e1cacf8913e",
-      "lastModified": "2026-05-29T16:34:50.000Z"
+      "hash": "af6e2d8c69d8c3b7",
+      "lastModified": "2026-12-10T14:14:57.000Z"
     },
     "country:afghanistan": {
       "hash": "a68da156e7249857",
@@ -1077,6 +1061,10 @@
       "hash": "75a57571f699432b",
       "lastModified": "2026-12-10T13:53:15.018Z"
     },
+    "game:flag-mixer": {
+      "hash": "ee76ba10339661de",
+      "lastModified": "2026-12-21T18:50:19.000Z"
+    },
     "game:flag-quiz": {
       "hash": "8f96e7693d97ecc8",
       "lastModified": "2026-12-10T14:11:24.996Z"
@@ -1093,6 +1081,10 @@
       "hash": "3c3762939e9b5a79",
       "lastModified": "2026-11-25T13:51:00.911Z"
     },
+    "game:size-up": {
+      "hash": "40e66924b58cd173",
+      "lastModified": "2026-12-21T18:50:19.000Z"
+    },
     "game:speed-flags": {
       "hash": "b154e9ba97365020",
       "lastModified": "2026-10-13T09:56:04.740Z"
@@ -1102,23 +1094,23 @@
       "lastModified": "2026-12-02T02:10:11.077Z"
     },
     "list:countries-in-africa": {
-      "hash": "728dd8560815a779",
+      "hash": "d549f870d21d9d1a",
       "lastModified": "2026-12-10T13:53:15.018Z"
     },
     "list:countries-in-americas": {
-      "hash": "04d37f60b14769d7",
+      "hash": "dbe55269f2824ba7",
       "lastModified": "2026-12-10T13:53:15.018Z"
     },
     "list:countries-in-asia": {
-      "hash": "c20a1c7a8d1d3f9f",
+      "hash": "3045df676f5d511e",
       "lastModified": "2026-12-10T13:53:15.018Z"
     },
     "list:countries-in-europe": {
-      "hash": "f76e2a5c79adbb5a",
+      "hash": "703fbc07c599657e",
       "lastModified": "2026-12-10T13:53:15.018Z"
     },
     "list:countries-in-oceania": {
-      "hash": "0697df1e9e6f7dd8",
+      "hash": "ab233aff54ba3de5",
       "lastModified": "2026-12-10T14:11:24.996Z"
     },
     "list:doubly-landlocked": {
@@ -1126,24 +1118,24 @@
       "lastModified": "2026-08-28T22:57:44.000Z"
     },
     "list:greenest-countries": {
-      "hash": "46852768ac0f8a00",
+      "hash": "b22a2c84059a03a8",
       "lastModified": "2026-11-25T13:51:00.911Z"
     },
     "list:highest-fertility-rate": {
-      "hash": "1ef8ed2c1ad90cb4",
+      "hash": "a0d6448bc1d1b5c9",
       "lastModified": "2026-11-25T13:51:00.911Z"
     },
     "list:highest-gdp-countries": {
-      "hash": "c6788a2d308e5371",
+      "hash": "debd0422fe68cf47",
       "lastModified": "2026-11-25T13:51:00.911Z"
     },
     "list:highest-life-expectancy": {
-      "hash": "0dc9f99e0eb54fc8",
+      "hash": "166180fe4441ee2e",
       "lastModified": "2026-11-25T13:51:00.911Z"
     },
     "list:largest-countries": {
-      "hash": "c2745d173f77ff7c",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "74f84b5fe6e33654",
+      "lastModified": "2026-12-10T14:14:57.000Z"
     },
     "list:longest-land-routes": {
       "hash": "13c80526e986fc7c",
@@ -1154,35 +1146,35 @@
       "lastModified": "2026-08-28T22:57:44.000Z"
     },
     "list:most-connected-countries": {
-      "hash": "597d34694376df24",
+      "hash": "db633fb936a76efa",
       "lastModified": "2026-11-25T13:51:00.911Z"
     },
     "list:most-forested-countries": {
-      "hash": "48574318e0efee76",
+      "hash": "1323593b0e231430",
       "lastModified": "2026-11-25T13:51:00.911Z"
     },
     "list:most-populated-countries": {
-      "hash": "eaf71bee78258f57",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "56382e9e969738be",
+      "lastModified": "2026-12-10T14:14:57.000Z"
     },
     "list:most-visited-countries": {
-      "hash": "1792ea8795cd1885",
+      "hash": "983f530e7322dcab",
       "lastModified": "2026-11-25T13:51:00.911Z"
     },
     "list:richest-countries": {
-      "hash": "696f935374e9631d",
+      "hash": "565ba66ba9b56cad",
       "lastModified": "2026-11-25T13:51:00.911Z"
     },
     "practice:europe-flags": {
-      "hash": "73fc6a95660584d4",
+      "hash": "e9382debcab8aa11",
       "lastModified": "2026-12-02T02:10:11.077Z"
     },
     "practice:hub": {
-      "hash": "d89f5c63a7bd0b82",
-      "lastModified": "2026-12-02T02:10:11.077Z"
+      "hash": "0236905855d8f9d9",
+      "lastModified": "2026-12-21T22:29:30.435Z"
     },
     "practice:urban-geography": {
-      "hash": "72717b0574eea8fa",
+      "hash": "e77d415e12211e6b",
       "lastModified": "2026-11-25T13:51:00.911Z"
     },
     "quiz:capital-cities": {
@@ -1230,11 +1222,11 @@
       "lastModified": "2026-12-02T02:10:11.077Z"
     },
     "topic:games-like-worldle": {
-      "hash": "00d826fcd5e87911",
+      "hash": "b64fdbd690fdae86",
       "lastModified": "2026-12-02T02:10:11.077Z"
     },
     "topic:world-map-quiz": {
-      "hash": "ef2185f612bb0d5b",
+      "hash": "42c05f8676a5c389",
       "lastModified": "2026-12-10T13:59:56.619Z"
     }
   }

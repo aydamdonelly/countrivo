@@ -4,7 +4,8 @@ import { QaList } from '@/ui/qa-list';
 import { SiteFoot } from '@/ui/site-foot';
 import { GlobeIcon } from '@/ui/icons/globe';
 import type { GameSlug } from '@/ui/types';
-import { breadcrumbList, faqPage, graph, jsonLdProps, SITE_URL } from './breadcrumbs';
+import { dateModifiedFor } from '@/lib/seo/last-modified';
+import { breadcrumbList, faqPage, graph, jsonLdProps, SITE_URL, webPage } from './breadcrumbs';
 import './games-like-worldle.css';
 
 const PATH = '/games-like-worldle';
@@ -103,10 +104,9 @@ const PLAY_ON: readonly { slug: GameSlug; title: string; meta: string; href: str
 ];
 
 function jsonLd(): object {
-  const url = `${SITE_URL}${PATH}`;
   return graph([
     breadcrumbList([{ name: 'Home', path: '' }, { name: 'Games like Worldle', path: PATH }]),
-    { '@type': 'WebPage', '@id': url, url, name: 'Games like Worldle', dateModified: CHECKED_ON, inLanguage: 'en' },
+    { ...webPage({ path: PATH, name: 'Games like Worldle', dateModified: dateModifiedFor('topic:games-like-worldle') }), lastReviewed: CHECKED_ON },
     {
       '@type': 'ItemList',
       name: 'Games like Worldle',

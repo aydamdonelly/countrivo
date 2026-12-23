@@ -13,7 +13,9 @@ function selectedGameHost(slug: string): Promise<unknown> {
     case 'stat-guesser': return import('@/games/stat-guesser/host');
     case 'flag-quiz': return import('@/games/flag-quiz/host');
     case 'speed-flags': return import('@/games/speed-flags/host');
+    case 'size-up': return import('@/games/size-up/host');
     case 'capital-quiz': return import('@/games/capital-quiz/host');
+    case 'flag-mixer': return import('@/games/flag-mixer/host');
     default: return Promise.resolve();
   }
 }

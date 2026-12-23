@@ -1,10 +1,8 @@
-import { getAllGames, getDailyGames } from '@/lib/data/registry';
-import { ogContentType, ogSize, renderGameOgImage } from '@/lib/seo/og-image';
-export const alt = 'Countrivo · Seven short geography games, new every day';
+import { ogContentType, ogSize, renderSiteOgImage } from '@/lib/seo/og-image';
+import { SITE_CARD_ALT } from '@/lib/seo/page-metadata';
+export const alt = SITE_CARD_ALT;
 export const size = ogSize;
 export const contentType = ogContentType;
 export default function OGImage() {
-  const games = getAllGames();
-  const dailies = getDailyGames().length;
-  return renderGameOgImage({kicker:'Free geography games',counter:'New boards at midnight Berlin · no account needed',title:'A little more of the world.',how:`${dailies} short games a day. Pick countries, spot flags, follow clues and find your place on the map.`,chips:[`${games.length} games`,'Daily and practice'],cta:'Play'});
+  return renderSiteOgImage();
 }

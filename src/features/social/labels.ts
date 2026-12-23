@@ -14,7 +14,9 @@ const SHORT: Record<GameSlug, string> = {
   "stat-guesser": "stats",
   "flag-quiz": "flags",
   "speed-flags": "speed",
+  "size-up": "sizes",
   "capital-quiz": "capitals",
+  "flag-mixer": "mixer",
 };
 
 export function shortGameLabel(slug: GameSlug): string {

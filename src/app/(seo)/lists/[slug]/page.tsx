@@ -4,7 +4,7 @@ import { getCountriesByContinent } from "@/lib/data/countries";
 import { listedIso3 } from "@/lib/data/loader";
 import { getList, LISTS } from "@/content/lists";
 import { ListArticle } from "@/features/seo/list-article";
-import { SITE_URL } from "@/features/seo/breadcrumbs";
+import { buildPageMetadata } from "@/lib/seo/page-metadata";
 
 export const dynamicParams = false;
 
@@ -29,13 +29,7 @@ export async function generateMetadata({
   const fill = (text: string) => (sovereignCount === null ? text : text.replace("{n}", String(sovereignCount)));
   const title = fill(list.metaTitle);
   const description = fill(list.description);
-  return {
-    title,
-    description,
-    alternates: { canonical: `${SITE_URL}/lists/${slug}` },
-    // openGraph replaces the root object wholesale, so type and siteName come along.
-    openGraph: { type: "website", siteName: "Countrivo", title, description, url: `${SITE_URL}/lists/${slug}` },
-  };
+  return buildPageMetadata({ path: `/lists/${slug}`, title, description, image: "own" });
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {

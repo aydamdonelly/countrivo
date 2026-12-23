@@ -13,7 +13,7 @@
  */
 
 const BASE = (process.env.CRAWLER_CHECK_BASE_URL ?? "https://countrivo.com").replace(/\/$/, "");
-const ROBOTS_URL = "https://countrivo.com/robots.txt";
+const ROBOTS_URL = `${BASE}/robots.txt`;
 const REQUEST_TIMEOUT_MS = 20_000;
 
 // --------------- what we check ---------------

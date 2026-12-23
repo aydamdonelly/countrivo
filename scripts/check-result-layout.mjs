@@ -14,9 +14,11 @@ const { geoWordleView } = require('../src/lib/game-logic/geo-wordle/engine.ts');
 const { createGame, openCountry, appoint, nextRound } = require('../src/lib/game-logic/country-draft/engine.ts');
 const { draftView } = require('../src/lib/game-logic/country-draft/public-view.ts');
 const { getTodayDateKey } = require('../src/lib/daily-seed.ts');
+const { getDailyGames } = require('../src/lib/data/registry.ts');
 Module._load = load;
 
 const day = getTodayDateKey();
+const dailyOrder = getDailyGames().map(game => game.slug);
 let higherState = higher.create(73, 'daily', day);
 while (!higher.done(higherState)) higherState = higher.reduce(higherState, higherState.rev ? {t: 'advance', ui: true} : {t: 'guess', c: 'higher'});
 const geoState = geo.create(73, 'daily', day);
@@ -44,8 +46,11 @@ function check(value, label) { assert(value, label); checks++; }
 function runFor(scenario, id) {
   return {id, gameSlug: scenario.slug, mode: 'daily', dailyDate: day, scoreRaw: scenario.raw, scoreMax: scenario.max, scoreDisplay: scenario.score, scoreSortValue: scenario.raw, scoreNormalized: 50, rankDaily: null, percentile: null, isPersonalBest: false, resultJson: {qaFixture: true}, completedAt: new Date().toISOString(), dailyNameCount: 6, rankPreview: {rank: 3, playerCount: 7}, leaderboard: {available: true, playerCount: 6, entries: [{runId: 111, displayName: 'Atlas Player', scoreDisplay: 'Ahead', scoreSortValue: scenario.raw + 2, rank: 1, countryCode: 'DE'}, {runId: 112, displayName: 'River Player', scoreDisplay: 'Ahead', scoreSortValue: scenario.raw + 1, rank: 2}, {runId: 113, displayName: 'Coast Player', scoreDisplay: 'Behind', scoreSortValue: scenario.raw - 1, rank: 4}]}};
 }
-function respond(route, value) { return route.fulfill({status: 200, contentType: 'text/x-component', body: `0:{"a":"$@1","f":""}\n1:${JSON.stringify(value)}\n`}); }
+// A string that starts with a dollar sign is a reference in the action answer format; real text is written with the dollar doubled.
+function respond(route, value) { return route.fulfill({status: 200, contentType: 'text/x-component', body: `0:{"a":"$@1","f":""}\n1:${JSON.stringify(value, (_key, item) => typeof item === 'string' && item.startsWith('$') ? `$${item}` : item)}\n`}); }
 async function fits(page, label) { check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${label}: no horizontal overflow`); }
+/** True once the page meets the test, false after three seconds: a state that never comes fails as a named check, not as a timeout. */
+async function settles(page, test) { try { await page.waitForFunction(test, undefined, {timeout: 3000}); return true; } catch { return false; } }
 
 try {
   for (const viewport of viewports) {
@@ -79,13 +84,45 @@ try {
         return {
           shares: visible.filter(node => /^share/i.test(node.textContent.trim())).length,
           // 26 November 2026: joining today's board ("Add me") is a primary ask of its own, beside the next game.
-          primaries: visible.filter(node => node.matches('.btn-primary, .next-card') && !node.matches('.standing-join')).length,
+          // 21 December 2026: the sticky bar repeats the next-game card below 1024 px; it is the same primary, not a second one.
+          primaries: visible.filter(node => node.matches('.btn-primary, .next-card') && !node.matches('.standing-join') && !node.closest('.next-dock')).length,
           pastelButtons: visible.filter(node => node.matches('.btn') && pastels.includes(getComputedStyle(node).backgroundColor)).length,
         };
       });
       check(actions.shares === 1, `${scenario.slug}: exactly one share control (${actions.shares})`);
       check(actions.primaries <= 1, `${scenario.slug}: at most one primary action (${actions.primaries})`);
       check(actions.pastelButtons === 0, `${scenario.slug}: no button takes a game pastel`);
+      // 21 December 2026: the next daily is the one after this game in table order, and below 1024 px the same card waits as a sticky bar.
+      // This check runs with reduced motion, where the base styles give every property a 0.01 ms transition, the body's padding
+      // included: in the frame that commits the result the room still computes to 0. Read the geometry two frames later.
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const dock = await page.evaluate(() => {
+        const inline = document.querySelector('.daily-result-next > a.next-card'), bars = document.querySelectorAll('.next-dock'), bar = bars[0], link = bar?.querySelector(':scope > a.next-card');
+        const style = bar ? getComputedStyle(bar) : null, box = bar?.getBoundingClientRect();
+        return {count: bars.length, follows: !!inline && inline.nextElementSibling === bar, href: inline?.getAttribute('href'), sameLink: !!link && link.getAttribute('href') === inline?.getAttribute('href') && link.getAttribute('aria-label') === inline?.getAttribute('aria-label') && link.querySelector('.next-copy')?.textContent === inline?.querySelector('.next-copy')?.textContent,
+          display: style?.display, position: style?.position, left: box?.left, width: box?.width, bottom: box?.bottom, height: box?.height, viewWidth: document.documentElement.clientWidth, viewHeight: innerHeight, room: parseFloat(getComputedStyle(document.body).paddingBottom)};
+      });
+      const successor = dailyOrder[(dailyOrder.indexOf(scenario.slug) + 1) % dailyOrder.length];
+      check(dock.href === `/games/${successor}/play?mode=daily`, `${scenario.slug}: the next daily is ${successor}, the one after it in table order (${dock.href})`);
+      check(dock.count === 1 && dock.follows && dock.sameLink, `${scenario.slug}: one sticky bar follows the inline next card with the same link, name and copy`);
+      if (viewport.width < 1024) check(dock.position === 'fixed' && dock.left === 0 && Math.abs(dock.width - dock.viewWidth) < 1 && Math.abs(dock.bottom - dock.viewHeight) < 1 && dock.height >= 84 && dock.room >= dock.height, `${scenario.slug}: the bar is anchored to the bottom of the viewport and the page reserves its room (${JSON.stringify(dock)})`);
+      else check(dock.display === 'none' && dock.room === 0, `${scenario.slug}: no bar and no reserved room at ${viewport.width} px`);
+      // 21 December 2026, review: everything above also holds for a bar that never shows. On the real host it arrives while the
+      // inline card is off screen, lies on top of the page there, and leaves when the card comes into view.
+      const handoff = {barShownAtTop: null, reportFormUnderBar: null, pageMovedForReportForm: null};
+      if (viewport.width < 1024) {
+        await page.evaluate(() => scrollTo(0, 0));
+        const offScreen = handoff.barShownAtTop = await page.evaluate(() => document.querySelector('.daily-result-next > a.next-card').getBoundingClientRect().top >= innerHeight - document.querySelector('.next-dock').getBoundingClientRect().height);
+        if (viewport.width <= 390) check(offScreen, `${scenario.slug}: on a phone the inline next card starts below the first screen`);
+        if (offScreen) {
+          check(await settles(page, () => { const bar = document.querySelector('.next-dock'); return bar.hasAttribute('data-shown') && getComputedStyle(bar).visibility === 'visible'; }), `${scenario.slug}: the bar arrives while the inline next card is off screen, although the result's details are open`);
+          const shown = await page.evaluate(() => { const bar = document.querySelector('.next-dock'), link = bar.querySelector('a.next-card'), box = link.getBoundingClientRect(), hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+            return {onTop: !!hit && link.contains(hit), height: box.height, bottom: bar.getBoundingClientRect().bottom, viewHeight: innerHeight}; });
+          check(shown.onTop && shown.height >= 64 && Math.abs(shown.bottom - shown.viewHeight) < 1, `${scenario.slug}: the shown bar's link lies on top of the page and is at least 64 px high (${JSON.stringify(shown)})`);
+        }
+        await page.evaluate(() => document.querySelector('.daily-result-next > a.next-card').scrollIntoView({block: 'center'}));
+        check(await settles(page, () => { const bar = document.querySelector('.next-dock'); return !bar.hasAttribute('data-shown') && getComputedStyle(bar).visibility === 'hidden'; }), `${scenario.slug}: the bar is gone while the inline next card is on screen`);
+      }
       check(await page.locator('.a-card .rc-plate').evaluate(node => getComputedStyle(node).backgroundColor !== getComputedStyle(document.body).backgroundColor), `${scenario.slug}: the clay plate carries the game colour`);
       const preceding = await entry.evaluate(node => {
         const before = selector => Array.from(document.querySelectorAll(selector)).some(other => !!(node.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_PRECEDING));
@@ -136,6 +173,26 @@ try {
       check(posts === 1, 'Result fixture uses one intercepted action and sends no publish/report action');
       check(errors.length === 0, `${scenario.slug}: no client exceptions: ${errors.join('; ')}`);
       await page.screenshot({path: `${out}/${scenario.slug}-${viewport.width}x${viewport.height}.png`, fullPage: true});
+      // 21 December 2026, review: a rival's report form opens in full view, clear of the fold and of the bar. The lowest row is
+      // put right above the strip the bar covers first, so the form would open under it. Nothing is sent.
+      {
+        const options = entry.locator('.standing-row .lb-report').last();
+        const placed = await options.evaluate(node => { const strip = document.querySelector('.next-dock').getBoundingClientRect().height; scrollBy(0, node.getBoundingClientRect().bottom - (innerHeight - strip - 8)); return {bottom: node.getBoundingClientRect().bottom, limit: innerHeight - strip, scrollY}; });
+        await options.click();
+        const reportForm = entry.locator('.lb-report-form');
+        await reportForm.waitFor();
+        // Focus has left the name field for the form, so below 1024 px the bar is back while the inline card is off screen: the form has to clear it.
+        const cardOff = await page.evaluate(() => document.querySelector('.daily-result-next > a.next-card').getBoundingClientRect().top >= innerHeight - document.querySelector('.next-dock').getBoundingClientRect().height);
+        if (viewport.width < 1024 && (cardOff || viewport.width <= 390)) check(await settles(page, () => { const bar = document.querySelector('.next-dock'); return bar.hasAttribute('data-shown') && getComputedStyle(bar).visibility === 'visible'; }), `${scenario.slug}: the bar is shown beside the open report form`);
+        const opened = await reportForm.evaluate(node => { const box = node.getBoundingClientRect(), bar = document.querySelector('.next-dock').getBoundingClientRect(); return {top: box.top, bottom: box.bottom, height: box.height, limit: innerHeight - bar.height, scrollY, focused: document.activeElement === node}; });
+        const under = handoff.reportFormUnderBar = placed.bottom + opened.height > placed.limit + 1;
+        handoff.pageMovedForReportForm = opened.scrollY - placed.scrollY;
+        if (viewport.width <= 390 || viewport.height <= 400) check(under, `${scenario.slug}: the fixture row sits low enough for its form to open under the bar (${JSON.stringify(placed)})`);
+        check(opened.focused && opened.top >= -0.5 && opened.bottom <= opened.limit + 0.5, `${scenario.slug}: the open report form has focus and is in full view${viewport.width < 1024 ? ' above the bar' : ''} (${JSON.stringify(opened)})`);
+        if (under) check(opened.scrollY > placed.scrollY, `${scenario.slug}: the page scrolled to bring the report form into view (${placed.scrollY} to ${opened.scrollY})`);
+        await reportForm.getByRole('button', {name: 'Cancel', exact: true}).click();
+        check(await reportForm.count() === 0 && posts === 1, `${scenario.slug}: Cancel closes the report form and nothing was sent`);
+      }
       if (scenario.slug === 'higher-or-lower') {
         await submit.click();
         await entry.locator('.join-done').waitFor();
@@ -149,7 +206,19 @@ try {
         check(posts === 2, 'Synthetic publish is intercepted; opening/cancelling removal sends no mutation');
         await page.screenshot({path: `${out}/published-name-${viewport.width}x${viewport.height}.png`, fullPage: true});
       }
-      results.push({game: scenario.slug, viewport, interceptedActions: posts, nextDailyImmediatelyAfterScore: true});
+      // 21 December 2026, review: Country Draft's own help is a details element in its header, not the shared help panel.
+      // While it is open the bar is gone as well; it returns when the help closes.
+      if (scenario.slug === 'country-draft' && viewport.width < 1024) {
+        await page.evaluate(() => scrollTo(0, 0));
+        const offScreen = await page.evaluate(() => document.querySelector('.daily-result-next > a.next-card').getBoundingClientRect().top >= innerHeight - document.querySelector('.next-dock').getBoundingClientRect().height);
+        if (offScreen) check(await settles(page, () => document.querySelector('.next-dock').hasAttribute('data-shown')), 'country-draft: the bar is shown at the top of the result before the help opens');
+        await page.locator('.dr-help-details > summary').click();
+        check(await settles(page, () => { const bar = document.querySelector('.next-dock'); return document.querySelector('.dr-help-details').open && bar.hasAttribute('data-cut') && !bar.hasAttribute('data-shown') && getComputedStyle(bar).visibility === 'hidden'; }), 'country-draft: the bar is gone while the Country Draft help is open');
+        await page.locator('.dr-help-details .dr-help-close').click();
+        check(await settles(page, () => { const bar = document.querySelector('.next-dock'); return !document.querySelector('.dr-help-details').open && !bar.hasAttribute('data-cut'); }), 'country-draft: the bar is no longer cut once the help is closed');
+        if (offScreen) check(await settles(page, () => { const bar = document.querySelector('.next-dock'); return bar.hasAttribute('data-shown') && getComputedStyle(bar).visibility === 'visible'; }), 'country-draft: the bar returns after the help closes');
+      }
+      results.push({game: scenario.slug, viewport, interceptedActions: posts, nextDailyImmediatelyAfterScore: true, handoff});
       console.log(`${scenario.slug} ${viewport.width}x${viewport.height}: result and name panel fit`);
       await context.close();
     }

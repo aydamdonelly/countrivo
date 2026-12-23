@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { unstable_cache, updateTag } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
 import { gameDatabase, readDeviceId, verifyValue } from "./anonymous-identity";
-import type { DailySummary, LeaderboardEntry, RunDetail, ServerGameRun } from "@/types/server";
+import type { CrowdStanding, DailySummary, LeaderboardEntry, RunDetail, ServerGameRun } from "@/types/server";
 import { getTodayDateKey } from "@/lib/daily-seed";
 import { getCountryByIso3 } from "@/lib/data/countries";
 import { getArchivedBoard } from "./board-snapshots";
@@ -15,6 +15,7 @@ import { challengeUrlForRun } from "./challenges";
 import { resultLeaderboardWindow } from "@/lib/result-leaderboard";
 import { getGameBySlug } from "@/lib/data/games";
 import { optionalResultContext, type ResultContextBudget } from "@/lib/optional-result-context";
+import { crowdStandingForRun } from "./crowd-standing";
 
 export interface AnonymousRunRow {
   id: number;
@@ -148,7 +149,26 @@ export const blockedLeaderboardRuns = cache(async (slug: string, dateKey: string
   return { ids: (Array.isArray(data) ? data : []).map(row => row.run_id), enabled: true };
 });
 
-export interface RunProjectionOptions { includeLeaderboard?: boolean; includeChallenge?: boolean }
+export interface RunProjectionOptions { includeLeaderboard?: boolean; includeChallenge?: boolean; includeCrowd?: boolean }
+
+/**
+ * The crowd standing gives up before the leaderboard budget does. A missing cache entry can hold a
+ * result for these 600 ms at most; it can never move a result past the 900 ms the board reads may take.
+ */
+const CROWD_BUDGET_MS = 600;
+
+/**
+ * The crowd standing under that budget. When the result goes out without an answer of the read, the server log
+ * gets one line while the request is still alive: a read that only ever comes back late would otherwise show as
+ * a block that is missing for no visible reason. The answer travels in a wrapper, so "no answer" and "an answer
+ * that says there is nothing to show" cannot be mixed up. A read that fails in time logs itself (crowd-standing.ts).
+ */
+async function crowdWithinBudget(row: AnonymousRunRow): Promise<CrowdStanding | undefined> {
+  const answer = await optionalResultContext<{ crowd: CrowdStanding | undefined } | null>(
+    async budget => ({ crowd: await crowdStandingForRun(row, budget) }), null, CROWD_BUDGET_MS);
+  if (!answer) console.warn(`Crowd standing left out for ${row.game_slug}: the read outlasted the result's ${CROWD_BUDGET_MS} ms`);
+  return answer?.crowd;
+}
 
 async function privateRankPreview(row: AnonymousRunRow, board: AnonymousBoard, budget: ResultContextBudget): Promise<ServerGameRun["rankPreview"]> {
   if (!budget.active() || !board.available || row.mode !== "daily" || row.status !== "complete" || row.display_name || row.moderation_hidden
@@ -207,13 +227,18 @@ export async function mapAnonymousRun(row: AnonymousRunRow, options: RunProjecti
   const fallback: RunResultContext = { board: null, leaderboard: options.includeLeaderboard === false ? undefined : {
     available: false, entries: [], playerCount: 0, gameSlug: standingSlug, dateKey: standingDay,
   } };
-  const context = await optionalResultContext(async budget => {
-    const [standing, challengeUrl] = await Promise.all([
-      options.includeLeaderboard === false ? Promise.resolve(fallback) : resultStanding(row, standingSlug, standingDay, budget, fallback),
-      options.includeChallenge === false ? undefined : challengeUrlForRun(row).catch(() => undefined),
-    ]);
-    return { ...standing, challengeUrl };
-  }, fallback);
+  // Lean projections (home) skip it with the leaderboard; only a finished daily run has a crowd to stand in.
+  const wantsCrowd = options.includeCrowd !== false && options.includeLeaderboard !== false && row.mode === "daily" && row.status === "complete";
+  const [context, crowd] = await Promise.all([
+    optionalResultContext(async budget => {
+      const [standing, challengeUrl] = await Promise.all([
+        options.includeLeaderboard === false ? Promise.resolve(fallback) : resultStanding(row, standingSlug, standingDay, budget, fallback),
+        options.includeChallenge === false ? undefined : challengeUrlForRun(row).catch(() => undefined),
+      ]);
+      return { ...standing, challengeUrl };
+    }, fallback),
+    wantsCrowd ? crowdWithinBudget(row) : undefined,
+  ]);
   const { board, mine, rankPreview, challengeUrl } = context;
   return {
     challengeUrl, displayName: row.display_name,
@@ -225,6 +250,7 @@ export async function mapAnonymousRun(row: AnonymousRunRow, options: RunProjecti
     placeCountry: row.place_country_code, moderationHidden: row.moderation_hidden, dailyNameCount: board?.available ? board.playerCount : undefined,
     rankPreview,
     leaderboard: context.leaderboard,
+    ...(crowd ? { crowd } : {}),
   };
 }
 
@@ -251,7 +277,8 @@ export async function deviceDailyRows(dateKey: string, edition: string): Promise
 }
 
 export async function getDeviceDailyRuns(dateKey: string, edition: string, options: RunProjectionOptions = {}): Promise<ServerGameRun[]> {
-  return Promise.all((await deviceDailyRows(dateKey, edition)).map(row => mapAnonymousRun(row, options)));
+  // A list of the day's runs never shows the crowd block, so it never reads a population unless asked to.
+  return Promise.all((await deviceDailyRows(dateKey, edition)).map(row => mapAnonymousRun(row, { includeCrowd: false, ...options })));
 }
 
 export interface DeviceOpenRun { game_slug: string; revision: number; started_at: string }
@@ -269,7 +296,7 @@ export async function anonymousRunDetail(runId: number): Promise<RunDetail | nul
     .eq("status", "complete").maybeSingle<AnonymousRunRow>();
   if (!row || ((!row.display_name || row.moderation_hidden) && row.device_id !== device)) return null;
   if (row.device_id !== device && (await blockedLeaderboardRuns(row.game_slug, row.date_key, row.edition)).ids.includes(row.id)) return null;
-  const run = await mapAnonymousRun(row);
+  const run = await mapAnonymousRun(row, { includeCrowd: false });
   const maySeeAnswers = row.device_id === device || row.date_key < getTodayDateKey();
   return {runId:row.id,isOwn:row.device_id===device,userId:`run-${row.id}`,username:row.display_name??"Anonymous",displayName:row.display_name??"Anonymous",avatarUrl:null,
     gameSlug:row.game_slug,dailyDate:row.date_key,scoreRaw:run.scoreRaw,scoreMax:run.scoreMax,scoreDisplay:run.scoreDisplay,scoreSortValue:run.scoreSortValue,

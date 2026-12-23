@@ -14,7 +14,7 @@ import { dailyNetworkHash } from "@/server/abuse-identity";
 import { countries, sovereignIso3 } from "@/lib/data/loader";
 
 /** Practice games played wholly on this device; the finished log is replayed here before it is saved. */
-const LOCAL_PRACTICE_SLUGS: readonly string[] = ["speed-flags", "capital-quiz"];
+const LOCAL_PRACTICE_SLUGS: readonly string[] = ["speed-flags", "size-up", "capital-quiz", "flag-mixer"];
 
 export async function beginPracticeRun(slug: string) {
   if (!getGameBySlug(slug)?.availableModes.includes("practice")) throw new Error("Unknown practice game");
@@ -83,7 +83,8 @@ export async function publishAnonymousRun(runId: number, name: string, placeCoun
         revalidatePath(`/games/${row.game_slug}/leaderboard`);
       }
     }
-    return row?{success:true,run:await mapAnonymousRun(row),publishedName:row.display_name}:{success:false,error:"Finish today’s game first."};
+    // A name does not move a run among all runs: the card keeps the crowd standing it already shows.
+    return row?{success:true,run:await mapAnonymousRun(row,{includeCrowd:false}),publishedName:row.display_name}:{success:false,error:"Finish today’s game first."};
   } catch {
     return { success: false, error: "Could not publish. Try again." };
   }
@@ -100,7 +101,7 @@ export async function refreshResultStanding(runId: number): Promise<ServerGameRu
   const { data, error } = await gameDatabase().from("countrivo_runs").select("*")
     .eq("id", runId).eq("device_id", device).eq("status", "complete")
     .abortSignal(AbortSignal.timeout(6000)).maybeSingle<AnonymousRunRow>();
-  return !error && data ? mapAnonymousRun(data) : null;
+  return !error && data ? mapAnonymousRun(data, { includeCrowd: false }) : null;
 }
 
 export async function getLeaderboardPlaces():Promise<{iso3:string;name:string}[]> {
@@ -125,7 +126,7 @@ export async function withdrawLeaderboardName(runId: number): Promise<{ success:
         revalidatePath(`/games/${data.game_slug}/leaderboard`);
       }
     }
-    return !error && data ? { success: true, run: await mapAnonymousRun(data) } : { success: false, error: "Could not remove your name. Try again." };
+    return !error && data ? { success: true, run: await mapAnonymousRun(data, { includeCrowd: false }) } : { success: false, error: "Could not remove your name. Try again." };
   } catch { return { success: false, error: "Could not remove your name. Try again." }; }
 }
 

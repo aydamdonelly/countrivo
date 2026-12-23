@@ -14,6 +14,7 @@ import { getEdition } from "./edition";
 import { archivedState, frozenBoardSnapshot, frozenBoardState } from "./board-snapshots";
 import {resolveDailyBoard} from './daily-board-state';
 import { publishRememberedName } from './remembered-name';
+import { warmCrowdStanding } from './crowd-standing';
 import { activityFromDates, readActivity, withCompletedDay } from '@/lib/daily-activity';
 
 export interface SessionSeed {
@@ -62,6 +63,8 @@ function sessionMetadata(ticket: RunTicket): AnonymousRunRow['state_json'] {
 
 export async function prepareGameSession<S, A extends Action, V>(module: GameModule<S, A>, view: (state: S) => V, input: SessionSeed, knownRun?:AnonymousRunRow|null|Promise<AnonymousRunRow|null>): Promise<SessionResponse<V>> {
   if(input.archived&&input.dateKey>=getTodayDateKey())throw new Error('Archived board not found');
+  // After this page is sent: refresh the game's crowd numbers, so the result that follows finds them fresh.
+  if(input.mode==='daily')warmCrowdStanding(input.slug);
   const resumed=input.mode==='practice'&&input.resumeToken?readRunTicket(input.resumeToken):null;
   const expiredResume=!input.archived&&resumed?.slug===input.slug&&!currentContent(module.contentVersion,resumed);
   const prior = async ():Promise<AnonymousRunRow|null> => {
@@ -143,6 +146,10 @@ export async function commitGameSession<S, A extends Action, V>(module: GameModu
     view: view(state??replay(activeModule, r.seed, r.mode, r.date_key, r.action_log).state), sessionToken: encodeRunTicket(rowTicket(r)), revision: r.revision,
     run: r.status === "complete" ? await mapAnonymousRun(r) : undefined, publishedName: r.display_name });
   const committedResponse = async (r:AnonymousRunRow,state:S):Promise<SessionResponse<V>> => {
+    // A daily move that does not end the game: once this response is sent, a stale entry of the game's crowd
+    // numbers is read again. The move that ends the game then meets an entry that was fresh one move ago, and
+    // waits for a refresh only when the entry turns ten minutes old between those two moves.
+    if(r.mode==='daily'&&r.status!=='complete')warmCrowdStanding(r.game_slug);
     // Invalidate warmed navigation only when the home card changes, not on every move.
     // A revalidation makes this response re-render the whole play page. The Flag Quiz sprint
     // clock is already running at its start, so the first flag must not wait for that render;

@@ -33,6 +33,7 @@ import { readPlayChallenge } from '@/server/challenges';
 import { FLAG_REGION_TITLE, isFlagPracticeRegion } from '@/lib/game-logic/flag-quiz/regions';
 import { isCapitalRegion } from '@/lib/game-logic/capital-quiz/engine';
 import { codec as capitalCodec } from '@/games/capital-quiz/codec';
+import { sizeUpShapesFor } from '@/server/size-up-shapes';
 
 export const dynamic = "force-dynamic";
 interface Props { params: Promise<{ slug: string }>; searchParams: Promise<{ mode?: string; date?: string; country?: string; stat?: string; region?: string; resume?: string; challenge?: string }> }
@@ -136,5 +137,5 @@ export default async function PlayPage({ params, searchParams }: Props) {
   const decodedTicket = readRunTicket(ticket);
   if (decodedTicket) await preserveGenericBoard(decodedTicket);
   const presetLog = capitalRegion ? capitalCodec.enc([{ t: "region", r: capitalRegion }]) : "";
-  return <PlayFrame slug={slug} title={game.title} mode={mode}><Host {...common} startedAt={runStartedAt} log={progress?.log ?? presetLog} runTicket={ticket} /></PlayFrame>;
+  return <PlayFrame slug={slug} title={game.title} mode={mode}><Host {...common} startedAt={runStartedAt} log={progress?.log ?? presetLog} runTicket={ticket} sizeUpShapes={slug === 'size-up' ? sizeUpShapesFor(seed) : undefined} /></PlayFrame>;
 }

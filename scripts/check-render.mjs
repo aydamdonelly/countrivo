@@ -42,7 +42,7 @@ const daily=['country-draft','geo-wordle','pinpoint','flag-quiz','higher-or-lowe
 for (const width of [320,390]) {
 const context=await browser.newContext({viewport:{width,height:844},reducedMotion:'reduce'});
 const page=await context.newPage();
-for(const slug of [...daily,'blind-pick','speed-flags']){
+for(const slug of [...daily,'blind-pick','speed-flags','flag-mixer']){
   const route=`/games/${slug}/play?mode=${daily.includes(slug)?'daily':'practice'}`;
   const response=await page.goto(base+route,{waitUntil:'networkidle'});await settled(page);
   check(response?.status()===200,`${slug} play HTTP @${width}`);

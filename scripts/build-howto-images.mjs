@@ -22,7 +22,9 @@ const CROPS = {
   'stat-guesser': [['sg-01-start', 200], ['sg-02-reveal', 190], ['sg-03-result', 137]],
   'blind-pick': [['bp-01-start', 50], ['bp-02-mid', 180], ['bp-03-complete', 50]],
   'speed-flags': [['sf-03-after', 250, 520], ['sf-04-mid', 250, 520], ['sf-05-result', 72]],
+  'size-up': [['su-01-ask', 172, 300], ['su-02-size', 330], ['su-03-reveal', 270, 320]],
   'capital-quiz': [['cq-01-ask', 225, 400], ['cq-02-reveal', 240, 420], ['cq-01-ask', 80]],
+  'flag-mixer': [['fm-01-start', 100, 390], ['fm-02-mix', 500], ['fm-03-reveal', 150, 372]],
 };
 mkdirSync('public/howto', { recursive: true });
 const scratch = join(tmpdir(), 'countrivo-howto');

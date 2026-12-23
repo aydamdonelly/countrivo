@@ -94,7 +94,7 @@ export function TableHome({games, done, progress, opening, dateKey, resetAt, ser
       {/* 25 November 2026: the games keep their fixed order; the next game grows in its own place instead of jumping to the front. */}
       {games.map(game => game === leadGame
         ? <GameCard key={game.slug} game={game} progress={progress[game.slug]} lead={returning ? 'next' : 'start'} />
-        : <GameCard key={game.slug} game={game} practice={practice} score={done[game.slug]} progress={progress[game.slug]} active={false} isNew={!practice && Boolean(game.newUntil && dateKey <= game.newUntil)} />)}
+        : <GameCard key={game.slug} game={game} practice={practice} score={done[game.slug]} progress={progress[game.slug]} active={false} isNew={Boolean(game.newUntil && dateKey <= game.newUntil)} />)}
     </div>
     {practice ? null : <section className="home-more" aria-labelledby="home-more-title">
       <h2 id="home-more-title" className="t-h3">More ways to play</h2>

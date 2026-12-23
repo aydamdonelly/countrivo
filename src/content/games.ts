@@ -115,6 +115,19 @@ export const GAME_CONTENT: Record<string, GameContent> = {
       "Everyone gets the same flags each day. Equal scores share a rank",
     ],
   },
+  "size-up": {
+    how: "Set the size of a country next to a well-known one, by eye, then see its true outline.",
+    steps: ["A well-known country stands at its true size.", "Slide to grow or shrink the country beside it.", "Lock in to see its true outline. The last counts double."],
+    facts: ["5 countries", "Up to 100 each", "Last counts double"],
+    rules: [
+      "A well-known country stands on the left at its true size, with its area",
+      "Beside it, a second country starts too big or too small. Slide to set its size, then lock in",
+      "The true outline appears dashed over yours, with the real area",
+      "Exact scores 100; twice or half the area still scores 70; ten times off scores 0",
+      "Five countries make a round and the last counts double, so 600 is the maximum",
+    ],
+    related: ["pinpoint", "stat-guesser", "geo-wordle", "capital-quiz"],
+  },
   "capital-quiz": {
     how: "A country is named. Pick its capital from four cities, then see the answer.",
     steps: ["A country is named. Pick its capital from four cities.", "The right answer shows after every pick.", "Play the whole world or one continent."],
@@ -127,6 +140,19 @@ export const GAME_CONTENT: Record<string, GameContent> = {
       "Before the first pick you can keep the whole world or choose Africa, the Americas, Asia, Europe or Oceania",
     ],
     related: ["flag-quiz", "geo-wordle", "pinpoint", "speed-flags"],
+  },
+  "flag-mixer": {
+    how: "One colour of a flag is swapped for a wrong one. Mix it back by eye, then see how close you were.",
+    steps: ["One colour of a flag is swapped for a wrong one.", "Mix it back with three sliders, then lock in.", "The closer the shade, the more points. The last flag counts double."],
+    facts: ["5 flags", "Up to 100 a flag", "Last flag counts double"],
+    rules: [
+      "Each round shows a flag with one of its colours swapped for a wrong one",
+      "Three sliders mix the colour: hue, vividness and lightness",
+      "Lock in to see your flag beside the one in our flag set",
+      "Up to 100 points a flag, more the closer your shade looks",
+      "Five flags make a round; the last counts double, so 600 is the maximum and par is 400",
+    ],
+    related: ["flag-quiz", "speed-flags", "stat-guesser", "pinpoint"],
   },
   "speed-flags": {
     how: "Thirty seconds. Two names per flag. A wrong one costs 3 seconds.",

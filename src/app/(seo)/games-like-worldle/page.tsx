@@ -7,6 +7,7 @@ export const metadata: Metadata = buildTopicMetadata({
   title: 'Games Like Worldle: Globle, Travle, Seterra Compared | Countrivo',
   description: 'Games like Worldle compared: Globle, Travle, Seterra and Countrivo’s GeoWordle, Pinpoint and Country Draft. Daily or unlimited, account, platform. Checked 25 November 2026.',
   ogTitle: 'Games like Worldle: seven geography games compared',
+  image: 'own',
 });
 
 export default function GamesLikeWorldlePage() {

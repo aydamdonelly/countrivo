@@ -22,6 +22,8 @@ export function ReportName({ runId, name, onBlocked }: { runId: number; name: st
   useEffect(() => {
     if (!open) return;
     (confirm ? confirmButton.current : reported ? blockButton.current : form.current)?.focus({ preventScroll: true });
+    // The form opens in the flow under its row. Bring all of it into view, clear of the fold and of a bar fixed to the bottom edge.
+    form.current?.scrollIntoView({ block: "nearest" });
   }, [open, confirm, reported]);
   function close() {
     setOpen(false);

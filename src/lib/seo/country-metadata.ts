@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notSovereignPhrase, type WorldStanding } from "@/lib/data/world";
 import { formatStat, ordinal } from "@/lib/utils";
+import type { PageTitle } from "@/lib/seo/page-metadata";
 import type { Country } from "@/types/country";
 
 /**
@@ -32,7 +33,7 @@ function joinWords(words: readonly string[]): string {
  * the full template and drops the brand; a name too long even for that drops "World
  * Rankings", then the capital, so the words that answer the query always fit.
  */
-export function countryTitle(name: string, facts: { population: boolean; area: boolean; capital: boolean }): Metadata["title"] {
+export function countryTitle(name: string, facts: { population: boolean; area: boolean; capital: boolean }): PageTitle {
   const parts = [facts.population && "Population", facts.area && "Size", facts.capital && "Capital"].filter((part): part is string => Boolean(part));
   const candidates = parts.length
     ? [`${name}: ${joinWords([...parts, "World Rankings"])}`, `${name}: ${joinWords(parts)}`, `${name}: ${joinWords(parts.slice(0, 2))}`]
@@ -51,8 +52,19 @@ export function titleText(title: Metadata["title"]): string {
   return "";
 }
 
+/** Square kilometres as the pages print them: whole numbers, two decimals under 10 km² so no place reads as 0. */
+export function areaNumber(area: number): string {
+  return area < 10 ? area.toLocaleString("en-US", { maximumFractionDigits: 2 }) : Math.round(area).toLocaleString("en-US");
+}
+
+/** The same area in square miles, at the precision of its km² figure. */
+export function areaMiles(area: number): string {
+  const miles = area * 0.386102;
+  return area < 10 ? miles.toLocaleString("en-US", { maximumFractionDigits: 2 }) : Math.round(miles).toLocaleString("en-US");
+}
+
 function areaPhrase(area: number): string {
-  return `${Math.round(area).toLocaleString("en-US")} km² (${Math.round(area * 0.386102).toLocaleString("en-US")} sq mi)`;
+  return `${areaNumber(area)} km² (${areaMiles(area)} sq mi)`;
 }
 
 export function countryDescription(country: Country, standings: readonly WorldStanding[], sovereign: boolean): string {

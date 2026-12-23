@@ -4,7 +4,7 @@ import type { Profile } from "@/types/server";
 /** The two modes. There is no third. */
 export type Mode = "daily" | "practice";
 
-/** The nine registry slugs (seven daily games plus Speed Flags and Capital Quiz, the practice-only drills). */
+/** The eleven registry slugs (seven daily games plus Speed Flags, Size Up, Capital Quiz and Flag Mixer, the practice-only drills). */
 export type GameSlug =
   | "country-draft"
   | "blind-pick"
@@ -14,7 +14,9 @@ export type GameSlug =
   | "stat-guesser"
   | "flag-quiz"
   | "speed-flags"
-  | "capital-quiz";
+  | "size-up"
+  | "capital-quiz"
+  | "flag-mixer";
 
 export const GAME_SLUGS: readonly GameSlug[] = [
   "country-draft",
@@ -25,7 +27,9 @@ export const GAME_SLUGS: readonly GameSlug[] = [
   "stat-guesser",
   "flag-quiz",
   "speed-flags",
+  "size-up",
   "capital-quiz",
+  "flag-mixer",
 ];
 
 export function isGameSlug(s: string): s is GameSlug {
@@ -33,13 +37,20 @@ export function isGameSlug(s: string): s is GameSlug {
 }
 
 /**
+ * Slugs whose migration the owner has not applied yet. Until
+ * supabase/migrations/20261222090000_countrivo_flag_mixer_slugs.sql is applied, the database
+ * check constraints refuse "flag-mixer", so it stays here. Remove a slug from this list in the
+ * same deploy that follows its migration, never before.
+ */
+const PENDING_RECORDING: readonly GameSlug[] = ["size-up", "flag-mixer"];
+
+/**
  * The slugs the database check constraints on countrivo_usage_events (game, target_game) and
  * countrivo_site_feedback (game_slug) accept. A slug outside this list would make the whole
  * usage batch or the feedback insert fail, so its events travel without a game and its
- * feedback is site-wide. Every current slug is accepted since
- * supabase/migrations/20261125130000_countrivo_capital_quiz_slugs.sql (applied 25 November 2026).
+ * feedback is site-wide.
  */
-export const RECORDED_GAME_SLUGS: readonly GameSlug[] = GAME_SLUGS;
+export const RECORDED_GAME_SLUGS: readonly GameSlug[] = GAME_SLUGS.filter((slug) => !PENDING_RECORDING.includes(slug));
 
 export function isRecordedGameSlug(s: string): s is GameSlug {
   return (RECORDED_GAME_SLUGS as readonly string[]).includes(s);

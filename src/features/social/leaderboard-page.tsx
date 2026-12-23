@@ -44,7 +44,7 @@ export async function LeaderboardPage({ slug, date, tab }: LeaderboardPageProps)
     anonymousBoard(slug, day, { edition }), deviceDailyRows(day, edition), blockedLeaderboardRuns(slug, day, edition),
   ]);
   const mine = owned.find(row => row.game_slug === slug);
-  const ownRun = mine ? await mapAnonymousRun(mine) : null;
+  const ownRun = mine ? await mapAnonymousRun(mine, { includeCrowd: false }) : null;
   const showOwn = day === today && !!mine && !!ownRun;
   const top = board.entries.slice(0, 50).filter(row => !blocked.ids.includes(row.runId) && !(showOwn && row.runId === mine?.id));
   const countriesTab = tab === "countries";

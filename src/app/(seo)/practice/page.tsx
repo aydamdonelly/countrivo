@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { buildPageMetadata } from '@/lib/seo/page-metadata';
 import { getClock } from '@/server/clock';
 import { TableHome } from '@/features/home/table-home';
 import { TABLE_GAMES } from '@/content/table';
@@ -13,11 +14,12 @@ import '@/features/seo/urban-geography.css';
  * /practice owns "unlimited geography games" (Search Console, November 2026); /games stays
  * the hub for "free geography games". The count comes from the game list.
  */
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
+  path: '/practice',
   title: 'Unlimited Geography Games: Free Practice, No Account',
   description: `Unlimited geography games: fresh practice boards for all ${TABLE_GAMES.length} Countrivo games, from GeoWordle and Pinpoint to flag and capital quizzes. Free, no account, no leaderboard.`,
-  alternates: { canonical: 'https://countrivo.com/practice' },
-};
+  image: 'site',
+});
 
 export default async function Practice() {
   const clock = await getClock();

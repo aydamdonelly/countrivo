@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getAllCountries, getCountryBySlug } from "@/lib/data/countries";
 import { isSovereign, worldStandings } from '@/lib/data/world';
-import { countryDescription, countryTitle, titleText } from "@/lib/seo/country-metadata";
+import { countryDescription, countryTitle } from "@/lib/seo/country-metadata";
+import { buildPageMetadata } from "@/lib/seo/page-metadata";
 import { dateModifiedFor } from "@/lib/seo/last-modified";
 import { CountryPage } from "@/features/seo/country-page";
 import { breadcrumbList, graph, jsonLdProps, SITE_URL, webPage } from "@/features/seo/breadcrumbs";
@@ -28,16 +29,13 @@ export async function generateMetadata({
   const has = (category: string) => rankings.some((row) => row.category.slug === category);
   const title = countryTitle(country.displayName, { population: has("population"), area: has("area-km2"), capital: Boolean(country.capital) });
 
-  return {
+  return buildPageMetadata({
+    path: `/countries/${slug}`,
     title,
     description: countryDescription(country, rankings, isSovereign(country.iso3)),
-    alternates: { canonical: `${SITE_URL}/countries/${slug}` },
-    openGraph: {
-      title: titleText(title),
-      description: `Explore detailed statistics and world rankings for ${country.displayName}.`,
-      type: "website",
-    },
-  };
+    ogDescription: `Explore detailed statistics and world rankings for ${country.displayName}.`,
+    image: "own",
+  });
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {

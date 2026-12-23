@@ -93,12 +93,23 @@ function Drawing({ slug, c }: { slug: GameSlug; c: string }) {
           <path d="M2 9h3M1 13h3M2 17h3" opacity=".35" />
         </g>
       );
+    case "size-up":
+      return <g fill="none" stroke={c} strokeWidth="2" strokeLinejoin="round"><rect x="3" y="15" width="8" height="9" rx="1" fill={c} /><rect x="14" y="5" width="11" height="19" rx="1" strokeDasharray="3 2" /><path d="M2 25h24" strokeLinecap="round" /></g>;
     case "capital-quiz":
       return (
         <g fill="none" stroke={c} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="14" cy="14" r="10" />
           <path d="M4 14h20M14 4c3 3 4.5 6.5 4.5 10S17 21 14 24c-3-3-4.5-6.5-4.5-10S11 7 14 4z" />
           <circle cx="19" cy="9" r="2" fill={c} stroke="none" />
+        </g>
+      );
+    case "flag-mixer":
+      return (
+        <g fill="none" stroke={c} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 7h20M4 14h20M4 21h20" opacity=".35" />
+          <circle cx="18" cy="7" r="3" fill={c} stroke="none" />
+          <circle cx="9" cy="14" r="3" fill={c} stroke="none" />
+          <circle cx="15" cy="21" r="3" fill={c} stroke="none" />
         </g>
       );
     case "country-draft":

@@ -22,6 +22,28 @@ export interface ServerGameRun {
   rankPreview?: { rank: number; playerCount: number };
   /** Small, public score window. Private names and game answers never enter these rows. */
   leaderboard?: { available: boolean; entries: ResultLeaderboardEntry[]; playerCount: number; gameSlug?: string; dateKey?: string; gapBeforeYou?: boolean };
+  /** Standing among every real run of this game. Absent for practice, for a population under 50 runs and whenever it could not be read. */
+  crowd?: CrowdStanding;
+}
+
+/**
+ * Where a finished daily run stands among all real completed daily runs of the same game
+ * and scoring format, every date. Aggregates only: no run, name or device is in here.
+ */
+export interface CrowdStanding {
+  /** Runs compared. Never below 50. */
+  total: number;
+  /** Whole percent of those runs with a strictly worse result, rounded down, 0 to 99. */
+  percent: number;
+  /** No run in the population has a strictly better result. */
+  top: boolean;
+  /** One bar per bucket, worst results first: height in percent of the tallest bar, 0 for an empty bucket. */
+  bars: number[];
+  /** Index of the bar this run falls into. */
+  you: number;
+  /** Captions under the first and the last bar. */
+  low: string;
+  high: string;
 }
 
 export interface ResultLeaderboardEntry {

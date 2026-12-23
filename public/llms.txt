@@ -16,6 +16,7 @@
 
 - [Unlimited practice](https://countrivo.com/practice): fresh boards for every game, as often as you like, never on the leaderboard.
 - [Speed Flags](https://countrivo.com/games/speed-flags): thirty seconds, two names per flag, a wrong answer costs three seconds. Practice only.
+- [Flag Mixer](https://countrivo.com/games/flag-mixer): one colour of a flag is swapped for a wrong one. Mix it back with three sliders and see how close your shade was. Five flags a round, maximum 600. Practice only.
 - [Flags of Europe](https://countrivo.com/practice/europe-flags): practise the flags of European countries.
 
 ## Guides and reference

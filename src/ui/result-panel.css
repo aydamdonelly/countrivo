@@ -29,6 +29,28 @@
   .rc-facts > div:first-child { border-left: 0; }
   .rc-facts dd { font-family: var(--font-display); font-weight: 600; font-size: 20px; line-height: 24px; color: var(--color-ink); }
   .rc-facts dt { color: var(--color-mute); font-size: 12px; line-height: 16px; }
+  /* Crowd standing (21 December 2026): one sentence and a histogram of every real run of the game.
+     Grey bars are the others, the ember bar and its "You" label are this run.
+     It never sits above a control: in the card it comes last, after the share button. From 1024 px
+     the card's copy is hidden and the copy that closes the leaderboard column shows, so neither the
+     share button nor the next game moves down for it. */
+  .rc-crowd { width: 100%; max-width: 320px; margin-top: 16px; }
+  .a-lb > .rc-crowd { display: none; }
+  .rc-crowd-line { color: var(--color-ink); font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+  .rc-crowd-line b { font-family: var(--font-display); font-weight: 600; font-size: 17px; line-height: 20px; }
+  .rc-crowd-chart { margin-top: 6px; }
+  .rc-crowd-you, .rc-crowd-bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 2px; }
+  .rc-crowd-you { height: 16px; }
+  .rc-crowd-you span { justify-self: center; color: var(--color-ember); font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; }
+  .rc-crowd-you span:first-child { justify-self: start; }
+  .rc-crowd-you span:last-child { justify-self: end; }
+  .rc-crowd-bars { align-items: end; height: 44px; overflow: hidden; border-bottom: 1px solid var(--color-line); }
+  .rc-crowd-bars i { display: block; border-radius: 2px 2px 0 0; background: var(--color-down); }
+  .rc-crowd-bars i.you { position: relative; background: var(--color-ember); }
+  /* A hairline from the label down to a short bar; the chart box clips what rises above it. */
+  .rc-crowd-bars i.you::before { content: ""; position: absolute; left: calc(50% - 0.5px); bottom: 100%; width: 1px; height: 52px; background: var(--color-ember); }
+  .rc-crowd-axis { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; color: var(--color-mute); font-size: 11px; line-height: 14px; }
+  .rc-crowd-compact { color: var(--color-mute); font-size: 13px; line-height: 18px; }
   /* Join invitation (26 November 2026): the own-row ember tint, full card width, under your place. */
   .rc-join { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; margin-top: 14px; padding: 10px 14px; border-radius: var(--radius-ctl); background: var(--color-you); box-shadow: inset 3px 0 0 var(--color-ember); color: var(--color-ink); text-align: left; cursor: pointer; }
   .rc-join-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--color-ember); color: var(--color-paper); }
@@ -98,6 +120,14 @@
     .rp-wrap .rc { padding: 32px 32px 24px; }
     .rp-wrap .rc .score .t-score-xl { font-size: 88px; }
     .rp-wrap .rc.compact { padding: 16px 20px; }
+    .rc-crowd-bars { height: 52px; }
+    .a-split > .rc > .rc-crowd { display: none; }
+    .a-split > .a-lb > .rc-crowd { display: block; max-width: none; margin-top: 20px; }
+  }
+  /* Forced colours drop every background, and the bars are nothing but background. System colours draw them again. */
+  @media (forced-colors: active) {
+    .rc-crowd-bars i { background: CanvasText; }
+    .rc-crowd-bars i.you, .rc-crowd-bars i.you::before { background: Highlight; }
   }
   @media (prefers-reduced-motion: reduce) {
     .rp-wrap .result-clay, .rp-wrap .result-clay img { animation: none; transition: none; }

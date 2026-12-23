@@ -41,6 +41,7 @@ const topicLinks: Record<string, readonly { href: string; label: string }[]> = {
   'flag-quiz': [
     { href: '/practice/europe-flags', label: 'Flags of Europe' },
     { href: '/games/speed-flags', label: 'Speed Flags: thirty seconds, two names' },
+    { href: '/games/flag-mixer', label: 'Flag Mixer: mix a flag colour by eye' },
   ],
   pinpoint: [{ href: '/world-map-quiz', label: 'World Map Quiz: unlimited blank-map rounds' }],
 };
@@ -53,7 +54,9 @@ const stepIcons: Record<string, readonly [StepIcon, StepIcon, StepIcon]> = {
   'stat-guesser': [HashIcon, PinIcon, TargetIcon],
   'blind-pick': [GlobeIcon, HashIcon, TargetIcon],
   'speed-flags': [TimerIcon, CheckIcon, TrophyIcon],
+  'size-up': [GlobeIcon, TargetIcon, CheckIcon],
   'capital-quiz': [GlobeIcon, CheckIcon, TargetIcon],
+  'flag-mixer': [GlobeIcon, TargetIcon, CheckIcon],
 };
 
 /** The continent lists, each a table of countries with their capitals, linked from the Capital Quiz landing. */
@@ -113,6 +116,7 @@ export async function GameLanding({slug}: {slug:string}) {
       {slug === 'geo-wordle' ? <details className="landing-details disclose"><summary>See an example</summary><GeoWordleGuide /></details> : null}
       {copy && (slug === 'geo-wordle' || slug === 'country-draft') ? <details className="landing-details disclose"><summary>About {game.title}</summary><div className="landing-about t-body"><p>{copy.about[0]}</p>{slug === 'country-draft' ? <p>One country, one person, one free job per round. You see the points after confirming. <Link href="/games/blind-pick">Prefer drafting countries onto statistics? Try Blind Pick.</Link></p> : <><p>Looking for more games like Worldle? <Link href="/games-like-worldle">See how GeoWordle compares with other daily geography games</Link>.</p><p><Link href="/countries">Explore countries and neighbours</Link> or <Link href="/games/pinpoint">find countries on a blank map</Link>.</p></>}</div></details> : null}
       {copy && slug === 'capital-quiz' ? <details className="landing-details disclose" open><summary>About {game.title}</summary><div className="landing-about t-body">{copy.about.map((paragraph)=><p key={paragraph}>{paragraph}</p>)}<p>Every <Link href="/countries">country page</Link> names its capital. The continent lists put them side by side: {CAPITAL_LISTS.map((list, i)=><span key={list.href}>{i ? (i === CAPITAL_LISTS.length - 1 ? ' and ' : ', ') : ''}<Link href={list.href}>{list.label}</Link></span>)}.</p><p><Link href="/countries/south-africa">South Africa</Link> and <Link href="/countries/bolivia">Bolivia</Link> share the capital role between cities. <Link href="/lists/more-than-one-capital">Read which countries split capital functions</Link>.</p></div></details> : null}
+      {copy && slug === 'flag-mixer' ? <details className="landing-details disclose" open><summary>About {game.title}</summary><div className="landing-about t-body">{copy.about.map((paragraph)=><p key={paragraph}>{paragraph}</p>)}<p>Prefer naming flags to mixing them? <Link href="/games/flag-quiz">Flag Quiz</Link> is the daily twenty-second sprint, and <Link href="/games/speed-flags">Speed Flags</Link> is thirty seconds of practice.</p></div></details> : null}
       <details className="landing-details disclose"><summary>Questions</summary><QaList open="details" items={faq} /></details>
       {daily ? <details className="landing-details disclose"><summary>Yesterday’s answers</summary><YesterdayAnswers slug={slug} /></details> : null}
       {topics.length ? <nav className="landing-topic t-body" aria-label={`More ways to play ${game.title}`}>{topics.map((topic)=><Link key={topic.href} href={topic.href}>{topic.label}</Link>)}</nav> : null}

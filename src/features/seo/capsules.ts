@@ -1,7 +1,7 @@
 import { getCountriesByContinent } from "@/lib/data/countries";
 import { getStatValue } from "@/lib/data/ranks";
 import { isSovereign, notSovereignPhrase, type WorldStanding } from "@/lib/data/world";
-import { regionName } from "@/lib/seo/country-metadata";
+import { areaMiles, areaNumber, regionName } from "@/lib/seo/country-metadata";
 import { ordinal } from "@/lib/utils";
 import type { Country } from "@/types/country";
 
@@ -88,7 +88,7 @@ export function buildCapsules(
     const rankClause = row && row.sovereign ? `, making ${name} ${placed(row.rank, "largest")} country in the world by area` : "";
     capsules.push({
       question: `How big is ${name}?`,
-      answer: `${name} covers ${Math.round(area).toLocaleString("en-US")} square kilometers (${Math.round(area * 0.386102).toLocaleString("en-US")} square miles)${rankClause}.${row && !row.sovereign ? wouldPlace(country, row, "area") : ""}`,
+      answer: `${name} covers ${areaNumber(area)} square kilometers (${areaMiles(area)} square miles)${rankClause}.${row && !row.sovereign ? wouldPlace(country, row, "area") : ""}`,
     });
   }
 
