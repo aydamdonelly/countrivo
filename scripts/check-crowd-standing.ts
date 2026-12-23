@@ -17,6 +17,8 @@ import { MAX_GUESSES } from "../src/lib/game-logic/geo-wordle/engine";
 import { DAILY_MAX } from "../src/lib/game-logic/higher-or-lower/engine";
 import { PINPOINT_MAX } from "../src/lib/game-logic/pinpoint/engine";
 import { MAX_SCORE as STAT_MAX } from "../src/lib/game-logic/stat-guesser/engine";
+import { MAX_SCORE as SIZE_MAX } from "../src/lib/game-logic/size-up/rules";
+import { MAX_SCORE as MIXER_MAX } from "../src/lib/game-logic/flag-mixer/rules";
 import { BLIND_PICK_MAX_OVER, SOVEREIGN_STATES } from "../src/lib/game-logic/blind-pick/scoring";
 import { BOARD_SIZE } from "../src/lib/game-logic/blind-pick/generator";
 import { SPRINT_LENGTH } from "../src/lib/game-logic/flag-quiz/sprint";
@@ -44,10 +46,14 @@ async function main(): Promise<void> {
   // Blind Pick stores min(BLIND_PICK_MAX_OVER, countries on the board x sovereign states): the board size is part of the format.
   equal(format("blind-pick").scoreMax, Math.min(BLIND_PICK_MAX_OVER, BOARD_SIZE * SOVEREIGN_STATES), "Blind Pick maximum for today's board size");
   equal(format("flag-quiz").scoreMax, SPRINT_LENGTH, "Flag Quiz sprint maximum");
+  equal(format("size-up").scoreMax, SIZE_MAX, "Size Up maximum");
+  equal(format("flag-mixer").scoreMax, MIXER_MAX, "Flag Mixer maximum");
   check(QUIZ_MAX !== SPRINT_LENGTH, "the ten-flag quiz and the sprint differ in their stored maximum");
   equal(format("geo-wordle").buckets, MAX_GUESSES + 1, "GeoWordle: one bar per outcome, a miss and six wins");
   equal(format("higher-or-lower").start + format("higher-or-lower").buckets - 1, DAILY_MAX, "Higher or Lower: the last bar is the maximum");
   equal(format("pinpoint").start + format("pinpoint").step * (format("pinpoint").buckets - 1), PINPOINT_MAX, "Pinpoint: the last bar is a perfect board");
+  // The two estimation games share one cut until real runs say otherwise: the last bar starts at 560 of 600.
+  for (const slug of ["size-up", "flag-mixer"]) equal(format(slug).start + format(slug).step * (format(slug).buckets - 1), 560, `${slug}: the last bar starts at 560`);
   for (const [slug, item] of CROWD_FORMATS) {
     check(Number.isInteger(item.buckets) && item.buckets >= 5 && item.buckets <= 14 && item.step > 0, `${slug}: between 5 and 14 bars`);
     check(!/[\u2014\u2013!]|\p{Extended_Pictographic}/u.test(item.low + item.high), `${slug}: captions follow the copy rules`);
@@ -62,6 +68,8 @@ async function main(): Promise<void> {
     ["stat-guesser", [[28, 0], [99, 0], [100, 1], [549, 9], [550, 10], [600, 10]]],
     ["blind-pick", [[0, 12], [-49, 12], [-50, 11], [-86, 11], [-599, 1], [-600, 0], [-856, 0], [-1560, 0]]],
     ["flag-quiz", [[0, 0], [2, 0], [3, 1], [9, 7], [14, 12], [15, 13], [60, 13]]],
+    ["size-up", [[0, 0], [239, 0], [240, 1], [420, 5], [559, 8], [560, 9], [600, 9]]],
+    ["flag-mixer", [[0, 0], [239, 0], [240, 1], [400, 5], [559, 8], [560, 9], [600, 9]]],
   ];
   for (const [slug, cases] of bucketCases) for (const [value, bucket] of cases) equal(crowdBucket(format(slug), value), bucket, `${slug}: ${value} falls into bar ${bucket}`);
 

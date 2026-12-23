@@ -12,10 +12,11 @@ import type { submitGameRun } from "@/app/actions/game-runs";
 import type { DraftView } from "@/lib/game-logic/country-draft/public-view";
 import type { GeoWordleView } from "@/lib/game-logic/geo-wordle/engine";
 import type { PinpointView } from "@/lib/game-logic/pinpoint/engine";
+import type { MixerView } from "@/lib/game-logic/flag-mixer/view";
+import type { SizeUpView } from "@/lib/game-logic/size-up/view";
 import type { QuickView } from "./quick-views";
 import type { BlindPickState } from "./blind-pick/module";
 import type { DailyActivity } from '@/lib/daily-activity';
-import type { SizeUpShape } from '@/lib/data/size-up';
 
 /** The slugs with a play route. Every game in the roster now has a board. */
 export type PlayableSlug = GameSlug;
@@ -197,10 +198,12 @@ export interface HostProps {
   draftView?: DraftView;
   geoWordleView?: GeoWordleView;
   pinpointView?: PinpointView;
+  /** Flag Mixer: the sanitized board of the session, the only thing its host knows of it. */
+  flagMixerView?: MixerView;
+  /** Size Up: the sanitized board of the session; its two outlines travel in it, normalised to equal area. */
+  sizeUpView?: SizeUpView;
   quickView?: QuickView;
   blindPickView?: BlindPickState;
-  /** Size Up: the outlines of the first board, so its first HTML is complete. */
-  sizeUpShapes?: Readonly<Record<string, SizeUpShape>>;
   showDraftRules?: boolean;
   savedRun?: ServerGameRun;
   publishedName?: string | null;

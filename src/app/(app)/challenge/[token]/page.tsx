@@ -6,6 +6,7 @@ import { openChallenge } from "@/server/challenges";
 import { deviceDailyRows, mapAnonymousRun } from "@/server/anonymous-runs";
 import { GamePlayLink } from "@/ui/game-play-link";
 import { ChallengeResult } from "@/ui/challenge-result";
+import { gameStill } from "@/ui/game-still";
 import { SiteFoot } from "@/ui/site-foot";
 import "@/ui/challenge.css";
 
@@ -36,7 +37,7 @@ export default async function ChallengePage({ params }: Props) {
   return <><main className="challenge-page" data-share-game={game.slug}>
     <div className="challenge-card">
       {/* eslint-disable-next-line @next/next/no-img-element -- small local game clay object */}
-      <img src={`/clay/${game.slug}.png`} width={100} height={100} alt="" />
+      <img src={gameStill(game.slug, 256)} width={100} height={100} alt="" />
       <p className="t-kicker text-mute">{game.title} · {challenge.dateKey}</p>
       <h1 className="t-h1">Can you beat this?</h1>
       <p className="challenge-big-score">{challenge.scoreDisplay}</p>

@@ -34,6 +34,8 @@ export interface OverallBoard {
   to: string;
   entries: OverallEntry[];
   mineKey: string | null;
+  /** Daily boards that existed in the period: a game that became a daily in the middle of a week counts from its first day. */
+  boardCount: number;
 }
 
 interface RunRow {
@@ -117,8 +119,9 @@ const readOverall = unstable_cache(async (from: string, to: string): Promise<Omi
     countryIso2: player.place ? getCountryByIso3(player.place)?.iso2 ?? null : null,
     rank: 1 + sorted.filter(([, other]) => other.points > player.points).length,
   }));
-  return { available: true, from, to, entries };
-}, ["overall-board-v2"], { revalidate: 60, tags: [LEADERBOARD_TAG] });
+  return { available: true, from, to, entries, boardCount: [...editions.values()].filter(edition => edition !== null).length };
+  // v3 (22 December 2026): the cached object gained `boardCount`; a new key so none without it is served after the deploy.
+}, ["overall-board-v3"], { revalidate: 60, tags: [LEADERBOARD_TAG] });
 
 export async function overallBoard(period: OverallPeriod): Promise<OverallBoard> {
   const today = getTodayDateKey();
@@ -131,5 +134,5 @@ export async function overallBoard(period: OverallPeriod): Promise<OverallBoard>
   } catch (err) {
     console.error("[overall] read failed", err);
   }
-  return { available: false, period, from, to: today, entries: [], mineKey };
+  return { available: false, period, from, to: today, entries: [], mineKey, boardCount: 0 };
 }

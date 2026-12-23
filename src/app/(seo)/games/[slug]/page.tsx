@@ -5,7 +5,7 @@ import { buildGameMetadata } from "@/lib/seo/game-metadata";
 import { GameLanding } from "@/features/seo/game-landing";
 
 /**
- * The landing's public board is cached for 10 min (blueprint 7.3, 9.5). At 60 s the seven
+ * The landing's public board is cached for 10 min (blueprint 7.3, 9.5). At 60 s the daily
  * landings alone could rewrite up to 300k ISR entries a month under crawler traffic.
  */
 export const revalidate = 600;

@@ -13,7 +13,7 @@ import { YesterdayAnswers } from '@/features/home/yesterday-answers';
 import { readActivity } from '@/lib/daily-activity';
 import { FLAG_SPRINT_FIRST_DAY } from '@/lib/game-logic/flag-quiz/sprint';
 import { PRODUCT_HUNT_URL, productHuntLive } from '@/content/launch';
-import { buildPageMetadata } from '@/lib/seo/page-metadata';
+import { buildPageMetadata, DAILY_COUNT_WORD } from '@/lib/seo/page-metadata';
 
 export const dynamic = 'force-dynamic';
 interface Props { searchParams: Promise<{game?: string; mode?: string}>; }
@@ -25,7 +25,7 @@ export async function generateMetadata(_props: Props, parent: ResolvingMetadata)
   return buildPageMetadata({
     path: '/',
     title: {absolute: 'Countrivo: Free Geography Games & Daily Country Puzzles'},
-    description: 'Seven short geography games. New boards every day. Country Draft, GeoWordle, Flag Quiz, Blind Pick and more. Play without an account.',
+    description: `${DAILY_COUNT_WORD} short geography games. New boards every day. Country Draft, GeoWordle, Size Up, Flag Mixer and more. Play without an account.`,
     ogTitle: site?.title.absolute,
     ogDescription: site?.description,
     image: site?.images?.length ? {inherited: site.images} : 'site',

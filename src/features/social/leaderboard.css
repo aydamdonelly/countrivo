@@ -6,8 +6,12 @@
   .lb-plate { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--game-accent, var(--color-card)); }
   .lb-plate .clay-object { width: 44px; height: 44px; }
   .new-leaderboard .lb-games { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 24px; }
+  /* Ten tiles with nine dailies: "All games" takes the first row, the games stand three by three below it. */
+  .new-leaderboard .lb-games a:first-child { grid-column: 1 / -1; }
   .lb-games a { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; min-width: 0; padding: 8px; background: var(--color-card); border-radius: var(--radius-ctl); font-size: 14px; font-weight: 500; text-align: center; overflow-wrap: anywhere; }
   .lb-games a[aria-current] { background: var(--color-ink); color: var(--color-paper); }
+  /* The All games glyph is an ink drawing: on the chosen, ink tile it is turned to paper. */
+  .lb-games a[aria-current] .lb-glyph { filter: invert(1); }
   .lb-games img { flex: none; width: 24px; height: 24px; object-fit: contain; }
   .new-leaderboard .lb-date { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: center; }
   .lb-date a, .lb-date > span { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
@@ -57,7 +61,7 @@
   .lb-gap { padding: 16px 12px 8px; }
   .lb-target { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
   .new-leaderboard :focus-visible { outline: 2px solid var(--color-ember); outline-offset: 3px; }
-  @media (max-width: 480px) { .new-leaderboard .lb-games { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 480px) { .new-leaderboard .lb-games { grid-template-columns: repeat(2, minmax(0, 1fr)); } .new-leaderboard .lb-games a:first-child { grid-column: auto; } }
   @media (max-width: 359px) { .lb-row .score { max-width: 88px; font-size: 18px; padding-left: 8px; } .lb-column-head, .new-leaderboard .lb-row { grid-template-columns: 54px minmax(0, 1fr) minmax(0, auto) 44px; } .new-leaderboard .lb-country-row, .new-leaderboard .lb-overall-head { grid-template-columns: 54px minmax(0, 1fr) minmax(0, auto); } }
   @media (max-width: 380px) { .lb-plate { width: 48px; height: 48px; } .lb-plate .clay-object { width: 38px; height: 38px; } .lb-play-prompt { padding: 16px; } .lb-play-prompt .btn { width: 100%; white-space: normal; } }
 }

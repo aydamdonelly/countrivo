@@ -29,6 +29,7 @@ const PAR: Record<string, { label: string; score: number }> = {
   "country-draft": { label: "140 / 195", score: 140 }, "geo-wordle": { label: "4 guesses", score: 4 },
   pinpoint: { label: "720 / 1,200", score: 720 }, "flag-quiz": { label: "8 flags", score: 8 },
   "higher-or-lower": { label: "9 / 13", score: 9 }, "stat-guesser": { label: "300 / 600", score: 300 },
+  "size-up": { label: "420 / 600", score: 420 }, "flag-mixer": { label: "400 / 600", score: 400 },
 };
 
 export async function LeaderboardPage({ slug, date, tab }: LeaderboardPageProps) {
@@ -39,6 +40,8 @@ export async function LeaderboardPage({ slug, date, tab }: LeaderboardPageProps)
     && new Date(`${date}T12:00:00Z`).toISOString().slice(0, 10) === date;
   const day = validDate && date <= today ? date : today;
   const past = day < today ? await getArchivedBoard(slug, day) : null;
+  // A day before a game's first daily has no board: say so instead of showing an empty, closed one.
+  const noBoard = day < today && !past;
   const edition = day === today ? await getEdition() : past?.edition ?? "";
   const [board, owned, blocked] = await Promise.all([
     anonymousBoard(slug, day, { edition }), deviceDailyRows(day, edition), blockedLeaderboardRuns(slug, day, edition),
@@ -49,7 +52,8 @@ export async function LeaderboardPage({ slug, date, tab }: LeaderboardPageProps)
   const top = board.entries.slice(0, 50).filter(row => !blocked.ids.includes(row.runId) && !(showOwn && row.runId === mine?.id));
   const countriesTab = tab === "countries";
   // A Flag Quiz day frozen under the ten-flag quiz keeps its points par.
-  const target = slug === "flag-quiz" && await flagFormat("daily", day, edition) === "quiz" ? { label: "9 / 13", score: 9 } : PAR[slug];
+  // A daily without an entry in PAR loses this one line, never the page (check-contracts holds every daily to an entry).
+  const target: { label: string; score: number } | undefined = slug === "flag-quiz" && await flagFormat("daily", day, edition) === "quiz" ? { label: "9 / 13", score: 9 } : PAR[slug];
   const href = (dateKey: string, choice = tab) => `/games/${slug}/leaderboard?date=${dateKey}${choice === "countries" ? "&tab=countries" : ""}`;
   const privatePreview = showOwn && !mine?.display_name && !!ownRun?.rankPreview;
   const hasNamedMine = mine?.display_name && !mine.moderation_hidden;
@@ -63,13 +67,13 @@ export async function LeaderboardPage({ slug, date, tab }: LeaderboardPageProps)
     <LeaderboardGamePicker current={slug} day={day} />
     <div className="lb-board">
       <nav className="lb-date" aria-label="Pick a day"><Link href={href(shiftDateKey(day, -1))} aria-label="Previous day" pendingLabel={<><span aria-hidden="true">…</span><span className="sr-only">Opening…</span></>}><ChevronLeftIcon size={20} /></Link>
-        <div><h2 className="t-h3">{boardDate(day)}</h2><p className="t-meta text-mute">{board.available ? `${board.playerCount.toLocaleString("en-US")} published ${board.playerCount === 1 ? "player" : "players"}` : "Daily board"}</p></div>
+        <div><h2 className="t-h3">{boardDate(day)}</h2><p className="t-meta text-mute">{!board.available ? "Daily board" : noBoard ? "No daily board" : `${board.playerCount.toLocaleString("en-US")} published ${board.playerCount === 1 ? "player" : "players"}`}</p></div>
         {day < today ? <Link href={href(shiftDateKey(day, 1))} aria-label="Next day" pendingLabel={<><span aria-hidden="true">…</span><span className="sr-only">Opening…</span></>}><ChevronRightIcon size={20} /></Link> : <span aria-hidden="true" />}
       </nav>
       <nav className="lb-period" aria-label="Recent boards"><Link href={href(today)} aria-current={day === today ? "page" : undefined}>Today</Link><Link href={href(shiftDateKey(today, -1))} aria-current={day === shiftDateKey(today, -1) ? "page" : undefined}>Yesterday</Link>{past ? <Link href={`/games/${slug}/play?mode=practice&date=${day}`}>Play this board</Link> : null}</nav>
       {day === today && !mine ? <div className="lb-play-prompt"><p className="t-body">Play today to add your score.</p><Button href={`/games/${slug}/play?mode=daily`}>Play {game.title}</Button></div> : null}
       <nav className="lb-view-tabs" aria-label="Leaderboard view"><Link href={href(day, "names")} aria-current={!countriesTab ? "page" : undefined}>Players</Link><Link href={href(day, "countries")} aria-current={countriesTab ? "page" : undefined}>Countries</Link></nav>
-      {!board.available ? <div className="lb-empty"><p className="t-body">The board couldn’t be opened. Your saved result is safe.</p><LeaderboardRetry /></div> : countriesTab ? <>
+      {!board.available ? <div className="lb-empty"><p className="t-body">The board couldn’t be opened. Your saved result is safe.</p><LeaderboardRetry /></div> : noBoard ? <div className="lb-empty"><p className="t-body">{game.title} had no daily board on this day.</p></div> : countriesTab ? <>
         <p className="t-meta text-mute lb-caption">Average score · 10 published players needed per country</p>
         {board.countries.length ? <ol aria-label="Country averages">{board.countries.map(country => {
           const info = getCountryByIso3(country.code);
@@ -100,8 +104,8 @@ export async function LeaderboardPage({ slug, date, tab }: LeaderboardPageProps)
         {board.playerCount > 50 ? <p className="t-meta text-mute lb-caption">Top 50 of {board.playerCount.toLocaleString("en-US")} published players. Equal scores share a place.</p> : null}
       </>}
       {blocked.enabled ? <BlockedPlayersSettings /> : null}
-      <p className="t-meta text-mute lb-caption">{slug === "geo-wordle" ? "Fewer guesses wins." : slug === "blind-pick" ? "Fewer extra rank points wins." : "More points wins."} Equal scores share a place.{day < today ? " This board is closed." : ""}</p>
-      <p className="t-meta text-mute lb-target">Daily target (Par) <b className="num">{target.label}</b></p>
+      <p className="t-meta text-mute lb-caption">{slug === "geo-wordle" ? "Fewer guesses wins." : slug === "blind-pick" ? "Fewer extra rank points wins." : "More points wins."} Equal scores share a place.{day < today && !noBoard ? " This board is closed." : ""}</p>
+      {target ? <p className="t-meta text-mute lb-target">Daily target (Par) <b className="num">{target.label}</b></p> : null}
     </div>
   </div>;
 }

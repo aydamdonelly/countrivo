@@ -224,7 +224,7 @@ export function ResultPanel({ mode, game, slug: slugProp, score, outcome, kicker
   const fraction = /^(?:\/|of\b)/i.test(rest) ? `/${rest.replace(/^(?:\/|of)\s*/i, "")}` : undefined;
   // A Flag Quiz score in flags is the twenty-second sprint; `9 of 13` is a ten-flag board.
   const flagSprint = game === "Flag Quiz" && /^flags?$/.test(rest);
-  const parByGame: Record<string, number> = { "Country Draft": 140, GeoWordle: 4, Pinpoint: 720, "Flag Quiz": flagSprint ? 8 : 9, "Higher or Lower": 9, "Stat Guesser": 300, "Blind Pick": 10 };
+  const parByGame: Record<string, number> = { "Country Draft": 140, GeoWordle: 4, Pinpoint: 720, "Flag Quiz": flagSprint ? 8 : 9, "Higher or Lower": 9, "Stat Guesser": 300, "Blind Pick": 10, "Size Up": 420, "Flag Mixer": 400 };
   const par = mode === "practice" && game === "Higher or Lower" ? undefined : parByGame[game];
   const unitByGame: Record<string, string> = { "Flag Quiz": "points", "Higher or Lower": mode === "practice" ? "correct calls" : "points", "Stat Guesser": "points", Pinpoint: "points", "Country Draft": "points", GeoWordle: "guesses", "Blind Pick": "rank places over the best fit", "Size Up": "points", "Capital Quiz": "capitals", "Flag Mixer": "points" };
   // A GeoWordle loss (`X/6`) has no number to measure against the target.

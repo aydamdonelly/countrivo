@@ -4,6 +4,10 @@
   .session-status, .session-error { grid-area: 1 / 1; min-width: 0; }
   .session-status { color: var(--color-mute); overflow-wrap: anywhere; }
   .session-status[data-pending]::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: currentColor; vertical-align: 1px; }
+  /* The line appears 400 ms into a request (session-notice.tsx) and then eases in slowly at first, so an answer that
+     arrives a moment later takes it away before it was ever really visible: no flash under the buttons. */
+  @media (prefers-reduced-motion: no-preference) { .session-status[data-pending] { animation: session-status-in 240ms ease-in both; } }
+  @keyframes session-status-in { from { opacity: 0; } to { opacity: 1; } }
   .session-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .session-error p { min-width: 0; color: var(--color-ember); overflow-wrap: anywhere; }
   .session-error .btn { flex: none; }

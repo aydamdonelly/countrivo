@@ -39,7 +39,8 @@ function Entry({ run, publishedName, onPublished, onBoard = false }: Leaderboard
   const router = useRouter();
   const daily = run.mode === "daily";
   const guest = !publishedName || publishedName.startsWith("guest-");
-  const [editing, setEditing] = useState(guest);
+  // A practice result is never public: it shows no name and offers no name form.
+  const [editing, setEditing] = useState(daily && guest);
   const [name, setName] = useState(guest ? "" : publishedName ?? "");
   const [published, setPublished] = useState(publishedName ?? null);
   const [confirmation, setConfirmation] = useState(0);
@@ -64,10 +65,11 @@ function Entry({ run, publishedName, onPublished, onBoard = false }: Leaderboard
   const ownRow = useRef<HTMLLIElement>(null);
 
   useEffect(() => {
+    if (!daily) return;
     const remembered = rememberedLeaderboardName();
     if (publishedName && !guest && !remembered) rememberLeaderboardName(publishedName);
     else if (guest && !touched.current) setName(previous => previous || remembered);
-  }, [publishedName, run.id, guest]);
+  }, [daily, publishedName, run.id, guest]);
 
   // A long board opens scrolled to your row, inside the list only: the page itself never jumps.
   const rowCount = currentRun.leaderboard?.entries.length ?? 0;
@@ -146,18 +148,19 @@ function Entry({ run, publishedName, onPublished, onBoard = false }: Leaderboard
   const empty = daily && currentRun.leaderboard?.available !== false && !neighbours.length && !onBoard && (count ?? 0) === 0;
   const typed = name.normalize("NFKC").trim().replace(/\s+/g, " ");
   const draftName = editing ? typed || (onPublicName(published) ? published : "") : "";
-  const ownName = editing ? draftName : published;
-  const ownSub = currentRun.moderationHidden ? "Name under review"
-    : editing && daily ? (!draftName ? "Tap to add your name" : draftName !== published ? `Not saved yet, tap ${renaming ? "Save" : "Add me"}` : null)
-    : !published && daily ? "Not on the public board yet" : null;
+  const ownName = !daily ? null : editing ? draftName : published;
+  const ownSub = !daily ? null : currentRun.moderationHidden ? "Name under review"
+    : editing ? (!draftName ? "Tap to add your name" : draftName !== published ? `Not saved yet, tap ${renaming ? "Save" : "Add me"}` : null)
+    : !published ? "Not on the public board yet" : null;
   function onPublicName(value: string | null): value is string { return !!value && !value.startsWith("guest-"); }
   const focusName = () => nameInput.current?.focus({ preventScroll: true });
 
-  const controls = <>
+  // The name form belongs to a daily result only: a practice result has no board to be named on.
+  const controls = !daily ? null : <>
     {editing ? <div className={`join-panel${onBoard ? "" : " join-top"}`}>
-      <h3 className="join-title">{renaming ? "Change your name" : daily && ownRank ? `You’re ${ordinal(ownRank)} today. Add your name.` : daily ? "Put your name on the board" : "Add your name"}</h3>
-      <p id={privateNote} className="join-note">{published?.startsWith("guest-") ? `Your score is saved automatically as ${published}. Add a name and flag to show who you are.` : daily ? "No account needed. Only your name and flag are shown." : "Leave blank for a guest name."}</p>
-      <form className={`join-row${daily ? "" : " join-row-plain"}`} onSubmit={async event => {
+      <h3 className="join-title">{renaming ? "Change your name" : ownRank ? `You’re ${ordinal(ownRank)} today. Add your name.` : "Put your name on the board"}</h3>
+      <p id={privateNote} className="join-note">{published?.startsWith("guest-") ? `Your score is saved automatically as ${published}. Add a name and flag to show who you are.` : "No account needed. Only your name and flag are shown."}</p>
+      <form className="join-row" onSubmit={async event => {
         event.preventDefault();
         if (busy) return;
         setPending("publish"); setError(null); setNotice("");
@@ -166,10 +169,10 @@ function Entry({ run, publishedName, onPublished, onBoard = false }: Leaderboard
           if (result.success && result.run) {
             const savedName = result.publishedName ?? name.normalize("NFKC").trim().replace(/\s+/g, " ");
             if (!savedName.startsWith("guest-")) rememberLeaderboardName(savedName);
-            if (daily && placeTouched.current) { rememberLeaderboardFlag(place); setLastFlag(place || null); }
+            if (placeTouched.current) { rememberLeaderboardFlag(place); setLastFlag(place || null); }
             setName(savedName); setPublished(savedName); setCurrentRun(result.run); setEditing(false); setRenaming(false);
             setConfirmation(previous => previous + 1);
-            if (daily && result.run.rankDaily && result.run.dailyNameCount) setNotice(`Saved. You’re #${result.run.rankDaily} of ${result.run.dailyNameCount}.`);
+            if (result.run.rankDaily && result.run.dailyNameCount) setNotice(`Saved. You’re #${result.run.rankDaily} of ${result.run.dailyNameCount}.`);
             onPublished?.(result.run);
             if (!onPublished) router.refresh();
             requestAnimationFrame(() => ownRow.current?.focus({ preventScroll: true }));
@@ -177,22 +180,22 @@ function Entry({ run, publishedName, onPublished, onBoard = false }: Leaderboard
         } catch { setError("Connection lost. Your result is safe. Try adding your name again."); }
         finally { setPending(null); }
       }}>
-        {daily ? <button type="button" className="join-flag" aria-label={chosen ? `Flag: ${chosen.name}` : "Choose your flag"} aria-haspopup="dialog" disabled={busy} onClick={() => setPicking(true)}>
+        <button type="button" className="join-flag" aria-label={chosen ? `Flag: ${chosen.name}` : "Choose your flag"} aria-haspopup="dialog" disabled={busy} onClick={() => setPicking(true)}>
           {chosen ? <Flag iso2={chosen.iso2} size="s" alt="" eager /> : <GlobeIcon size={20} />}
           <ChevronDownIcon size={12} className="join-flag-chevron" />
-        </button> : null}
-        <label className="sr-only" htmlFor={id}>{daily ? "Your name on the board (optional)" : "Your name (optional)"}</label>
+        </button>
+        <label className="sr-only" htmlFor={id}>Your name on the board (optional)</label>
         <input ref={nameInput} id={id} className="join-name" name="displayName" type="text" minLength={2} maxLength={20} autoComplete="nickname" enterKeyHint="done" placeholder="Your name" value={name}
           onChange={event => { touched.current = true; setName(event.target.value); setError(null); }} aria-invalid={invalidName || undefined} aria-describedby={`${privateNote} ${id}-feedback`} disabled={busy} />
-        <button ref={joinButton} className={`btn ${daily && !renaming ? "btn-primary" : "btn-secondary"} standing-join`} type="submit" disabled={busy} aria-busy={pending === "publish" || undefined}>{pending === "publish" ? "Saving" : renaming ? "Save" : "Add me"}</button>
+        <button ref={joinButton} className={`btn ${renaming ? "btn-secondary" : "btn-primary"} standing-join`} type="submit" disabled={busy} aria-busy={pending === "publish" || undefined}>{pending === "publish" ? "Saving" : renaming ? "Save" : "Add me"}</button>
       </form>
-      {daily && !place && suggestion ? <button type="button" className="join-suggest" disabled={busy} onClick={() => choosePlace(suggestion.iso3)}>
+      {!place && suggestion ? <button type="button" className="join-suggest" disabled={busy} onClick={() => choosePlace(suggestion.iso3)}>
         <Flag iso2={suggestion.iso2} size="xs" alt="" eager /><span>{suggestion.name}? <u>Use this flag</u></span>
       </button> : null}
       {renaming ? <button type="button" className="btn btn-tertiary join-cancel" disabled={busy} onClick={() => { setEditing(false); setRenaming(false); setError(null); requestAnimationFrame(() => changeButton.current?.focus({ preventScroll: true })); }}>Cancel</button> : null}
-      {daily ? <CountryPicker open={picking} onClose={() => setPicking(false)} value={place} onChange={choosePlace} lastUsed={lastFlag} /> : null}
+      <CountryPicker open={picking} onClose={() => setPicking(false)} value={place} onChange={choosePlace} lastUsed={lastFlag} />
     </div> : published ? <div className={`join-done${onBoard ? "" : " join-top"}`}>
-      <p className="join-done-line">{currentRun.moderationHidden ? <>Your name <b>{published}</b> is under review</> : <>{daily ? "On the board as" : "Saved as"} <b>{published}</b></>}</p>
+      <p className="join-done-line">{currentRun.moderationHidden ? <>Your name <b>{published}</b> is under review</> : <>On the board as <b>{published}</b></>}</p>
       <span className="join-done-actions">
         <button ref={changeButton} type="button" className="btn btn-tertiary" onClick={editName} disabled={busy}>Change</button>
         <button ref={removeButton} type="button" className="btn btn-tertiary" disabled={busy} aria-expanded={removing} aria-controls={`${id}-remove`} onClick={() => { setError(null); setRemoving(true); }}>Remove</button>
@@ -205,7 +208,7 @@ function Entry({ run, publishedName, onPublished, onBoard = false }: Leaderboard
     <p id={`${id}-feedback`} className="name-feedback" role={error ? "alert" : "status"}>{error ?? notice}</p>
   </>;
 
-  return <section className={`leaderboard-entry name-entry${published && !editing ? " name-published" : ""}${onBoard ? " name-on-board" : ""}`} aria-labelledby={`${id}-heading`}>
+  return <section className={`leaderboard-entry name-entry${!daily ? " name-private" : published && !editing ? " name-published" : ""}${onBoard ? " name-on-board" : ""}`} aria-labelledby={`${id}-heading`}>
     {!onBoard ? <div className="name-heading">
       <h2 id={`${id}-heading`} className="standing-title">{daily ? "Today’s leaderboard" : "Your saved result"}</h2>
       {daily && count !== undefined ? <span className="standing-count">{count.toLocaleString("en-US")} {count === 1 ? "player" : "players"}</span> : null}
@@ -216,13 +219,14 @@ function Entry({ run, publishedName, onPublished, onBoard = false }: Leaderboard
       {currentRun.leaderboard?.gapBeforeYou && before.length ? <li className="standing-gap" aria-label="Other places omitted"><span aria-hidden="true">···</span></li> : null}
       <li ref={ownRow} className={`standing-you${editing ? " standing-you-draft" : ""}`} tabIndex={-1} onClick={editing ? focusName : undefined}>
         {confirmation > 0 && published && !editing && !currentRun.moderationHidden ? <span key={confirmation} className="standing-confirmation" aria-hidden="true" /> : null}
-        <RankMarker className="standing-rank" rank={daily ? ownRank : null} />
+        {/* A practice row has no place and no flag to show, so it carries neither slot: just You and the score. */}
+        {daily ? <><RankMarker className="standing-rank" rank={ownRank} />
         <span className="standing-name"><PlayerFlag iso2={shownFlag} className="standing-flag" /><span className="standing-label">
           {ownName ? <><b>{ownName}</b><small className="standing-you-label">You{confirmation > 0 && onPublicBoard && !editing ? <CheckIcon key={confirmation} size={14} className="standing-confirmed-check" /> : null}</small></> : <b>You</b>}
           {ownSub ? <small className="standing-sub">{ownSub}</small> : null}
-        </span></span>
+        </span></span></> : <span className="standing-label"><b>You</b></span>}
         <b className="standing-score num">{currentRun.scoreDisplay}</b>
-        <span aria-hidden="true" />
+        {daily ? <span aria-hidden="true" /> : null}
       </li>
       {after.flatMap(publicRow)}
     </ol>

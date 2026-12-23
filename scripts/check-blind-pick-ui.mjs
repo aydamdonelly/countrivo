@@ -19,7 +19,14 @@ const artworkSeen=new Set();
 const viewportChecks=[];
 let checks=0;
 function check(ok,label){assert(ok,label);checks++;}
-const respond=(route,value)=>route.fulfill({status:200,contentType:'text/x-component',body:`0:{"a":"$@1","f":""}\n1:${JSON.stringify(value)}\n`});
+// React reads a string that starts with $ as a reference ("$7 425" would be chunk 7), so such strings are escaped as $$.
+const flight=value=>JSON.stringify(value,(_key,item)=>(typeof item==='string'&&item.startsWith('$')?`$${item}`:item));
+const respond=(route,value)=>route.fulfill({status:200,contentType:'text/x-component',body:`0:{"a":"$@1","f":""}\n1:${flight(value)}\n`});
+// The phone scenarios need a long country as the second one dealt. Which seed deals it moves with every change of
+// the pool (it was 16 until Taiwan replaced Israel on 11 December 2026), so the fixture looks the seed up.
+const LONG_COUNTRY='Saint Vincent and the Grenadines';
+const longSeed=Array.from({length:5000},(_,index)=>index+1).find(seed=>gameModule.create(seed,'practice',day).g.config.countries[1]?.name===LONG_COUNTRY);
+assert(longSeed,`A practice seed deals ${LONG_COUNTRY} second`);
 
 async function fixture(viewport,{legacy=false,mode='practice',seed=71,motion='reduce'}={}){
   const context=await browser.newContext({viewport,isMobile:viewport.width<768,hasTouch:viewport.width<768,reducedMotion:motion});
@@ -148,8 +155,8 @@ async function prominentUndo(page){
 
 async function scenario(viewport,{legacy=false,finalUndo=false,mode='practice'}={}){
   const {width,height}=viewport,key=`${width}x${height}`;
-  const f=await fixture(viewport,{legacy,mode,seed:width<768?16:71}),{page,moves}=f;
   const size=legacy?6:8,main=!legacy&&!finalUndo;
+  const f=await fixture(viewport,{legacy,mode,seed:width<768?(main&&mode==='practice'?longSeed:16):71}),{page,moves}=f;
   check(await page.locator('.bp-slot').count()===8,'New board has eight category slots');
   check(await page.locator('.bp-count').textContent()==='Country 1 of 8','Current country count remains accessible');
   check(await page.locator('.bp-rank-guide').evaluate(el=>el.firstChild.textContent==='World rank · lower is better'&&el.textContent.includes('#1 is the highest value')),'Rank guidance immediately explains which direction is better');
@@ -182,7 +189,7 @@ async function scenario(viewport,{legacy=false,finalUndo=false,mode='practice'}=
   if(main)await page.screenshot({path:`${out}/board-${key}.png`,fullPage:true});
   if(main){
     const current=await page.locator('.bp-who b').textContent(),before=await geometry(page);
-    if(width<768)check(current==='Saint Vincent and the Grenadines','Mobile fixture exercises a full long country name');
+    if(width<768)check(current===LONG_COUNTRY,'Mobile fixture exercises a full long country name');
     f.fail();const retryRelease=f.hold();await page.locator('.bp-slot.open').first().click();await page.locator('.bp-slot-pending').waitFor();
     sameGeometry(before,await geometry(page),'Long-country pending footer preserves every card bound');await noOverflow(page,'Long country fits the pending board');
     await boardInViewport(page,size,'long-country pending');
@@ -230,7 +237,7 @@ async function scenario(viewport,{legacy=false,finalUndo=false,mode='practice'}=
     await page.locator('.bp-slot.open').first().click();await page.getByRole('button',{name:'See result',exact:true}).waitFor();
   }
   await page.getByRole('button',{name:'See result',exact:true}).click();await page.locator('.bp-result').waitFor();
-  check((await page.locator('.leaderboard-entry').textContent()).includes('Saved automatically as guest-a12bc345'),'Result saves under the guest name');
+  check(mode==='daily'?(await page.locator('.leaderboard-entry').textContent()).includes('saved automatically as guest-a12bc345'):await page.locator('.leaderboard-entry :is(input,form,button)').count()===0&&(await page.locator('.leaderboard-entry .standing-you .standing-label').textContent())==='You','A practice result keeps its saved row without a name form; a daily fixture run still names the guest save');
   check(await page.locator('.site-feedback-line').isVisible(),'Result keeps the compact feedback line');
   check(await page.locator('.bp-ov .bp-unit').count()===size,'Result retains each category and its short unit');
   check(await page.locator('.bp-cell-name').count()===size*2,'Result explicitly names both chosen and best-fit countries');

@@ -34,7 +34,7 @@ type StatsRow = {
 
 /**
  * The practice metas of the signed-in viewer (blueprint 9.1 step 8): one `user_game_stats`
- * select by user (at most seven rows). Guests get an empty map and the registry descriptions.
+ * select by user (at most one row per game). Guests get an empty map and the registry descriptions.
  */
 export const getPracticeMetas = cache(async (viewer: Viewer): Promise<Record<string, PracticeMeta>> => {
   if (!viewer.user) return {};

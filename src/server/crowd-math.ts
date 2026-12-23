@@ -53,10 +53,12 @@ const BAR_MIN = 6;
 const BAR_MIN_YOU = 10;
 
 /**
- * Every daily game's current format. `score_sort_value` is "higher is better" in all seven
+ * Every daily game's current format. `score_sort_value` is "higher is better" in every one
  * (GeoWordle stores 7 minus the guesses and 0 for a miss, Blind Pick stores minus the rank
  * places over the best fit), so one rule orders and buckets them all.
- * The steps come from the real distributions of 21 December 2026.
+ * The steps come from the real distributions of 21 December 2026. Size Up and Flag Mixer had
+ * no runs then: their cut (240 to 560 in steps of 40) is a first guess from measured lazy play
+ * and the two par values, to be cut again from four weeks of real runs.
  * A changed maximum needs its entry updated; runs under the old maximum then leave the population.
  * Blind Pick's maximum is eight times the length of the sovereign list, so it moves with the board
  * size and also when that list grows or shrinks.
@@ -71,6 +73,8 @@ export const CROWD_FORMATS: ReadonlyMap<string, CrowdFormat> = new Map<string, C
   ["stat-guesser", { scoreMax: 600, start: 50, step: 50, buckets: 11, low: "Under 100", high: "550 or more" }],
   ["blind-pick", { scoreMax: 1560, start: -649, step: 50, buckets: 13, low: "+600 or more", high: "Under +50" }],
   ["flag-quiz", { scoreMax: 60, start: 2, step: 1, buckets: 14, low: "2 or fewer", high: "15 or more" }],
+  ["size-up", { scoreMax: 600, start: 200, step: 40, buckets: 10, low: "Under 240", high: "560 or more" }],
+  ["flag-mixer", { scoreMax: 600, start: 200, step: 40, buckets: 10, low: "Under 240", high: "560 or more" }],
 ]);
 
 /** The format a stored run belongs to, or null when it has no population to stand in. */

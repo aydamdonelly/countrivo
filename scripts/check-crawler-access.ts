@@ -35,7 +35,7 @@ const PAGES: PageCheck[] = [
     // Leaderboard names and scores disappear at the daily reset. Verify the full
     // playable roster even on an empty board, rather than requiring yesterday's text length.
     minTextLength: 960,
-    canaries: [/Country Draft/, /Pinpoint/, /Higher or Lower/, /GeoWordle/, /Stat Guesser/, /Flag Quiz/],
+    canaries: [/Country Draft/, /Pinpoint/, /Higher or Lower/, /GeoWordle/, /Stat Guesser/, /Flag Quiz/, /Size Up/, /Flag Mixer/],
   },
   { path: "/practice", minTextLength: 360, canaries: [/Blind Pick/, /Speed Flags/, /Flags of Europe/, /How urban is the world/] },
   { path: "/practice/europe-flags", minTextLength: 830, canaries: [/Flags of Europe/, /Play Europe flags/, /European/] },

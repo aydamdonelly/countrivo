@@ -8,6 +8,7 @@ import { gameModule as higherCore } from "@/games/higher-or-lower/module";
 import { higherView, statView, quickProject, statSessionModule, higherSessionModule, prepareFlagSession } from "@/server/quick-sessions";
 import { preserveGenericBoard } from "@/server/replay-submission";
 import { prepareGameSession } from "@/server/game-sessions";
+import { flagMixerSessionModule, flagMixerSessionView, sizeUpSessionModule, sizeUpSessionView } from "@/server/estimate-sessions";
 import { getClock } from "@/server/clock";
 import { getEdition } from "@/server/edition";
 import { readProgress, readDone } from "@/server/progress";
@@ -33,7 +34,6 @@ import { readPlayChallenge } from '@/server/challenges';
 import { FLAG_REGION_TITLE, isFlagPracticeRegion } from '@/lib/game-logic/flag-quiz/regions';
 import { isCapitalRegion } from '@/lib/game-logic/capital-quiz/engine';
 import { codec as capitalCodec } from '@/games/capital-quiz/codec';
-import { sizeUpShapesFor } from '@/server/size-up-shapes';
 
 export const dynamic = "force-dynamic";
 interface Props { params: Promise<{ slug: string }>; searchParams: Promise<{ mode?: string; date?: string; country?: string; stat?: string; region?: string; resume?: string; challenge?: string }> }
@@ -102,6 +102,34 @@ export default async function PlayPage({ params, searchParams }: Props) {
     const props = { ...common, seed: 0, log: "" };
     return <PlayFrame slug={slug} title={game.title} mode={mode}>{archived?<p className="t-meta text-mute">{dateKey} board · practice</p>:null}<div className="cv-js-game"><Host {...props} sessionToken={specific.sessionToken} sessionRevision={specific.revision} savedRun={specific.run} publishedName={specific.publishedName} pinpointView={specific.view} /></div><NoScriptGame slug={slug} token={specific.sessionToken} revision={specific.revision} run={specific.run}/></PlayFrame>;
   }
+  if (slug === "flag-mixer") {
+    const [specific, common] = await Promise.all([
+      flagMixerSessionModule(mode, dateKey, edition, archived).then((module) => prepareGameSession(module, flagMixerSessionView, sessionSeed, knownRun)),
+      commonPromise,
+    ]);
+    // The board's seed stays on the server: the host gets the sanitized view and a sealed ticket.
+    const props = { ...common, seed: 0, log: "" };
+    return <PlayFrame slug={slug} title={game.title} mode={mode}>
+      {archived ? <p className="t-meta text-mute">{dateKey} board · practice</p> : null}
+      <div className="cv-js-game"><Host {...props} sessionToken={specific.sessionToken} sessionRevision={specific.revision} savedRun={specific.run} publishedName={specific.publishedName} flagMixerView={specific.view} /></div>
+      {specific.reset ? <p className="t-meta text-mute" role="status">Practice was updated. Here is a fresh board.</p> : null}
+      <NoScriptGame slug={slug} token={specific.sessionToken} revision={specific.revision} mixer={specific.view} run={specific.run} />
+    </PlayFrame>;
+  }
+  if (slug === "size-up") {
+    const [specific, common] = await Promise.all([
+      sizeUpSessionModule(mode, dateKey, edition, archived).then((module) => prepareGameSession(module, sizeUpSessionView, sessionSeed, knownRun)),
+      commonPromise,
+    ]);
+    // As for Flag Mixer: the seed stays on the server, and the two outlines of a round travel in the view, normalised to equal area.
+    const props = { ...common, seed: 0, log: "" };
+    return <PlayFrame slug={slug} title={game.title} mode={mode}>
+      {archived ? <p className="t-meta text-mute">{dateKey} board · practice</p> : null}
+      <div className="cv-js-game"><Host {...props} sessionToken={specific.sessionToken} sessionRevision={specific.revision} savedRun={specific.run} publishedName={specific.publishedName} sizeUpView={specific.view} /></div>
+      {specific.reset ? <p className="t-meta text-mute" role="status">Practice was updated. Here is a fresh board.</p> : null}
+      <NoScriptGame slug={slug} token={specific.sessionToken} revision={specific.revision} size={specific.view} run={specific.run} />
+    </PlayFrame>;
+  }
   if (slug === "higher-or-lower" || slug === "flag-quiz" || slug === "stat-guesser") {
     const requestedStatBlocked = slug === "higher-or-lower" && mode === "practice" && practiceStat && higherCore.create(dailyBoardSeed(slug,dateKey,edition),"daily",dateKey).g.stat === practiceStat;
     const sessionPromise = slug === "higher-or-lower" ? higherSessionModule(mode,dateKey,edition,practiceStat).then(module => prepareGameSession(module, quickProject(higherView,mode,dateKey), sessionSeed, knownRun))
@@ -137,5 +165,5 @@ export default async function PlayPage({ params, searchParams }: Props) {
   const decodedTicket = readRunTicket(ticket);
   if (decodedTicket) await preserveGenericBoard(decodedTicket);
   const presetLog = capitalRegion ? capitalCodec.enc([{ t: "region", r: capitalRegion }]) : "";
-  return <PlayFrame slug={slug} title={game.title} mode={mode}><Host {...common} startedAt={runStartedAt} log={progress?.log ?? presetLog} runTicket={ticket} sizeUpShapes={slug === 'size-up' ? sizeUpShapesFor(seed) : undefined} /></PlayFrame>;
+  return <PlayFrame slug={slug} title={game.title} mode={mode}><Host {...common} startedAt={runStartedAt} log={progress?.log ?? presetLog} runTicket={ticket} /></PlayFrame>;
 }

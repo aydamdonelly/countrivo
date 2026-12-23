@@ -4,7 +4,7 @@ import type { Profile } from "@/types/server";
 /** The two modes. There is no third. */
 export type Mode = "daily" | "practice";
 
-/** The eleven registry slugs (seven daily games plus Speed Flags, Size Up, Capital Quiz and Flag Mixer, the practice-only drills). */
+/** The eleven registry slugs (nine daily games plus Speed Flags and Capital Quiz, the practice-only drills). */
 export type GameSlug =
   | "country-draft"
   | "blind-pick"
@@ -37,12 +37,14 @@ export function isGameSlug(s: string): s is GameSlug {
 }
 
 /**
- * Slugs whose migration the owner has not applied yet. Until
- * supabase/migrations/20261222090000_countrivo_flag_mixer_slugs.sql is applied, the database
- * check constraints refuse "flag-mixer", so it stays here. Remove a slug from this list in the
- * same deploy that follows its migration, never before.
+ * Slugs whose migration the owner has not applied yet: the database check constraints refuse
+ * them, so a slug listed here travels without a game. Empty since the deploy that makes Size Up
+ * and Flag Mixer dailies, which follows
+ * supabase/migrations/20261222110000_countrivo_nine_dailies_slugs.sql (the one file for both).
+ * The rule for the next new game: add its slug here with its migration file, and remove a slug
+ * from this list in the same deploy that follows its migration, never before.
  */
-const PENDING_RECORDING: readonly GameSlug[] = ["size-up", "flag-mixer"];
+const PENDING_RECORDING: readonly GameSlug[] = [];
 
 /**
  * The slugs the database check constraints on countrivo_usage_events (game, target_game) and

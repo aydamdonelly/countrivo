@@ -27,9 +27,9 @@ const GAME_PRESENTATIONS: readonly GamePresentation[] = [
   { slug: "higher-or-lower", action: "Compare countries", title: "Higher or Lower", promise: "Ten calls on one number.", steps: ["Is the next country higher or lower?", "A wrong call doesn't end it.", "The last three count double."], minutes: "About 90 seconds", par: "9", clay: "cl-04", idle: "lean", done: "level", rounds: 10, length: "10 calls" },
   { slug: "stat-guesser", action: "Guess a number", title: "Stat Guesser", promise: "Guess five numbers about the world.", steps: ["Slide the pin to your guess.", "Two countries give you a sense of scale.", "Twice too high or low still scores 70 of 100. The last counts double."], minutes: "About 2 minutes", par: "300", clay: "cl-06", idle: "slide", done: "slide", rounds: 5, length: "5 numbers" },
   { slug: "flag-quiz", action: "Name flags fast", title: "Flag Quiz", promise: "Twenty seconds. Name as many flags as you can.", steps: ["Four names per flag. The clock starts when you press Start.", "A wrong answer costs two seconds.", "Everyone gets the same flags today. Most flags wins."], minutes: "20 seconds", par: "8 flags", clay: "cl-05", idle: "wave1", done: "rosette", rounds: 0, length: "One sprint", newUntil: "2026-12-09" },
-  { slug: "size-up", action: "Size a country", title: "Size Up", promise: "Five countries. Size each one by eye.", steps: ["A well-known country stands at its true size.", "Slide to grow or shrink the country beside it.", "Lock in to see its true outline. The last counts double."], minutes: "About 2 minutes", par: "420", clay: "cl-25", idle: "rest", done: "rest", rounds: 5, length: "5 countries", newUntil: "2027-01-18" },
+  { slug: "size-up", action: "Size a country", title: "Size Up", promise: "Five countries. Size each one by eye.", steps: ["Two countries start at the same size. The left one is real.", "Slide until the right one is as big as it really is.", "Lock in to see its true outline. The last counts double."], minutes: "About 2 minutes", par: "420", clay: "stat-area-km2", idle: "rest", done: "rest", rounds: 5, length: "5 countries", newUntil: "2027-01-18" },
   { slug: "capital-quiz", action: "Name the capital", title: "Capital Quiz", promise: "Ten countries. Pick each capital from four cities.", steps: ["A country is named. Pick its capital from four cities.", "The right answer shows after every pick.", "Play the whole world or one continent."], minutes: "About 2 minutes", par: "7 of 10", clay: "cl-24", idle: "afreu", done: "asia", rounds: 10, length: "10 capitals" },
-  { slug: "flag-mixer", action: "Mix a flag colour", title: "Flag Mixer", promise: "One colour is off. Mix it back by eye.", steps: ["One colour of a flag is swapped for a wrong one.", "Mix it back with three sliders, then lock in.", "The closer the shade, the more points. The last flag counts double."], minutes: "About 2 minutes", par: "400", clay: "cl-05", idle: "wave1", done: "wave2", rounds: 5, length: "5 flags", newUntil: "2027-01-19" },
+  { slug: "flag-mixer", action: "Mix a flag colour", title: "Flag Mixer", promise: "One colour is off. Mix it back by eye.", steps: ["One colour of the flag is wrong. Stripes mark it.", "Mix the right shade with three sliders.", "Lock in to see the real flag. The last flag counts double."], minutes: "About 2 minutes", par: "400", clay: "cl-05", idle: "wave1", done: "wave2", rounds: 5, length: "5 flags", newUntil: "2027-01-18" },
   { slug: "speed-flags", action: "30-second sprint", title: "Speed Flags", promise: "Thirty seconds. How many flags do you know?", steps: ["Pick between two country names.", "A wrong answer costs three seconds.", "Go again and beat your own score."], minutes: "30 seconds", par: "10 flags", clay: "cl-08", idle: "t2", done: "empty", rounds: 0, length: "One sprint" },
 ];
 
@@ -38,9 +38,9 @@ export const TABLE_GAMES: readonly GamePresentation[] = getAllGames().flatMap(({
   return game ? [game] : [];
 });
 
-/** `5 rounds · about 3 minutes`. */
-export function gameLengthLine(game: GamePresentation): string {
-  return `${game.length} · ${game.minutes.charAt(0).toLowerCase()}${game.minutes.slice(1)}`;
+/** `5 rounds` and `about 3 minutes`: the two halves of the lead card's length line. */
+export function gameLengthParts(game: GamePresentation): readonly [string, string] {
+  return [game.length, `${game.minutes.charAt(0).toLowerCase()}${game.minutes.slice(1)}`];
 }
 
 export function gamePresentation(slug: string): GamePresentation | undefined {

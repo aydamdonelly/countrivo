@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { anonymousLeaderboard, anonymousSummary, anonymousRunDetail } from "@/server/anonymous-runs";
 import { dateSeed, getTodayDateKey } from "@/lib/daily-seed";
 import { blindPickShapeError, validateBlindPickResult } from "@/lib/game-logic/blind-pick/server-validate";
-import { sizeUpShapeError } from "@/lib/game-logic/size-up/engine";
+import { sizeUpShapeError } from "@/lib/game-logic/size-up/rules";
 import { validateCountryDraftResult } from "@/lib/game-logic/country-draft/server-validate";
 import { checkStatGuesserShape, validateStatGuesserResult } from "@/lib/game-logic/stat-guesser/server-validate";
 import { checkFlagMixerShape } from "@/lib/game-logic/flag-mixer/server-validate";

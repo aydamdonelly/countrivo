@@ -14,9 +14,12 @@ import { dailyNetworkHash } from "@/server/abuse-identity";
 import { countries, sovereignIso3 } from "@/lib/data/loader";
 
 /** Practice games played wholly on this device; the finished log is replayed here before it is saved. */
-const LOCAL_PRACTICE_SLUGS: readonly string[] = ["speed-flags", "size-up", "capital-quiz", "flag-mixer"];
+const LOCAL_PRACTICE_SLUGS: readonly string[] = ["speed-flags", "capital-quiz"];
 
 export async function beginPracticeRun(slug: string) {
+  // Only the games that play in the browser get a seed in clear. Every other board is dealt and kept by the server
+  // (the session layer); no seed of theirs may leave it, not even a practice one.
+  if (!LOCAL_PRACTICE_SLUGS.includes(slug)) throw new Error("Unknown practice game");
   if (!getGameBySlug(slug)?.availableModes.includes("practice")) throw new Error("Unknown practice game");
   await ensureDeviceId();
   const seed = randomInt(0, 2147483647);

@@ -13,13 +13,14 @@ const initial=(await response.text()).replaceAll('\\"','"');
 const edition=initial.match(/"edition":"([^"\\]+)"/)?.[1];
 const day=initial.match(/"dateKey":"([^"\\]+)"/)?.[1];
 assert(edition&&day,'Live play route supplies the current date and edition');
-const scores={'country-draft':'140 / 195','geo-wordle':'3 guesses','pinpoint':'920 / 1,200','blind-pick':'+7','higher-or-lower':'11 / 13','stat-guesser':'440 / 600'};
+const scores={'country-draft':'140 / 195','geo-wordle':'3 guesses','size-up':'431 of 600','flag-mixer':'412 of 600','pinpoint':'920 / 1,200','blind-pick':'+7','higher-or-lower':'11 / 13','stat-guesser':'440 / 600'};
 // 25 November 2026: every tile shows its game's colour frame (unplayed games must look inviting);
 // a finished daily is marked by data-state="done" and its check badge, never by colour alone.
 const registry=JSON.parse(readFileSync('src/data/game-registry.json','utf8'));
 const order=registry.map(game=>game.slug);
 const dailyOrder=registry.filter(game=>game.availableModes?.includes('daily')).map(game=>game.slug);
-const noColourFrame=new Set(['size-up','capital-quiz','flag-mixer']);
+// Size Up's folded map is one frame, in colour as it is: original tone, no generated "-color" bitmap. Capital Quiz borrows the globe.
+const noColourFrame=new Set(['size-up','capital-quiz']);
 const colourTiles=slugs=>slugs.filter(slug=>!noColourFrame.has(slug)).length;
 const out='.check-render/daily-clay';mkdirSync(out,{recursive:true});
 let checks=0,blockedPosts=0;
@@ -61,8 +62,8 @@ try{
   }
   for(const fixture of [
     {label:'home-mixed',width:390,path:'/',g:{'country-draft':scores['country-draft'],'geo-wordle':scores['geo-wordle'],'blind-pick':scores['blind-pick']},expected:3},
-    {label:'games-complete',width:1440,path:'/games',g:scores,expected:6},
-    {label:'home-complete',width:320,path:'/',g:scores,expected:6},
+    {label:'games-complete',width:1440,path:'/games',g:scores,expected:Object.keys(scores).length},
+    {label:'home-complete',width:320,path:'/',g:scores,expected:Object.keys(scores).length},
   ]){
     const context=await contextWith(fixture);
     try{

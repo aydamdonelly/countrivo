@@ -84,7 +84,7 @@ export function DayComplete({ total, dayShare, dateKey, dailies, scores, activit
     <h2 id="day-done-title" className="day-done-title">Day complete</h2>
     {count ? <p className="day-done-sub">All {count} done today</p> : null}
     {isStreakMilestone(streak) ? <StreakBadge days={streak} source={home ? 'home' : 'result'} /> : streak >= 2 ? <p className="day-done-streak"><Flame size={16} />{streak}-day streak</p> : null}
-    <ul className="day-strip" style={{ gridTemplateColumns: `repeat(${dailies.length}, minmax(0, 1fr))` }} aria-label="Today’s scores">
+    <ul className="day-strip" data-count={dailies.length} aria-label="Today’s scores">
       {dailies.map((daily) => {
         const game = gamePresentation(daily.slug);
         const { value, unit } = stripScore(daily.slug, scores[daily.slug]);

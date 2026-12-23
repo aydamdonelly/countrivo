@@ -89,7 +89,7 @@ export async function prepareTomorrowBoards():Promise<void>{
   revalidateEdition();revalidatePath('/admin');
 }
 /**
- * Rerolls all seven daily boards for the current Berlin day. Today's runs stay saved under the
+ * Rerolls every daily board for the current Berlin day. Today's runs stay saved under the
  * previous edition; the live leaderboards and lockouts start again on the new edition.
  */
 export async function rerollTodayBoards(form:FormData):Promise<void>{

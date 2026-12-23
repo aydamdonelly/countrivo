@@ -89,7 +89,13 @@
   .day-done-title { margin-top: 2px; font-family: var(--font-display); font-weight: 600; font-size: 32px; line-height: 38px; }
   .day-done-sub { margin-top: 2px; color: var(--color-mute); font-size: 15px; line-height: 22px; }
   .day-done-streak { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--color-ember); font-size: 15px; line-height: 20px; font-weight: 600; }
-  .day-strip { display: grid; gap: 2px; width: calc(100% + 12px); margin: 20px -6px; padding: 0; list-style: none; }
+  .day-strip { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 2px; width: calc(100% + 12px); margin: 20px -6px; padding: 0; list-style: none; }
+  .day-strip li { flex: 1 1 0; min-width: 0; }
+  /* Nine cells: one row from 468 px of strip (9 x 52), else five over four. Under 468 px the calc term is a
+     large positive length, so the basis is 19.9%; from 468 px it is zero or negative, so the basis is 11.1%.
+     No container query: this sheet also feeds the build for old Safari. */
+  .day-strip[data-count="9"] { column-gap: 0; }
+  .day-strip[data-count="9"] li { flex: 0 0 max(11.1%, min(19.9%, calc((468px - 100%) * 999))); }
   .day-strip a { display: flex; flex-direction: column; align-items: center; min-height: 44px; padding: 2px 0; border-radius: var(--radius-ctl); color: var(--color-ink); }
   .strip-plate { width: 40px; height: 40px; margin-bottom: 6px; }
   .strip-plate .clay-object { width: 34px; height: 34px; }
@@ -102,7 +108,7 @@
   .day-done-foot .daily-tomorrow { margin-top: 0; }
   .daily-result-next.is-complete .app-review-link { align-self: center; display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; color: var(--color-ink); font-size: 15px; text-decoration: underline; text-decoration-color: var(--color-wait); text-underline-offset: 4px; }
   @media (max-width: 389px) {
-    .day-strip { width: calc(100% + 28px); margin-inline: -14px; gap: 0; } /* seven 44 px cells fit from 360 */
+    .day-strip { width: calc(100% + 28px); margin-inline: -14px; column-gap: 0; } /* widened into the card’s padding: a one-row strip keeps 44 px cells from 360; nine cells go five over four */
     .day-strip b { font-size: 14px; }
     .day-strip small { font-size: 10px; }
     .strip-plate { width: 36px; height: 36px; }
@@ -119,7 +125,7 @@
   @media (min-width: 1024px) {
     .day-done { padding: 32px 32px 8px; }
     .day-done-foot { width: calc(100% + 64px); margin-inline: -32px; padding-inline: 32px; }
-    .day-strip { gap: 8px; }
+    .day-strip:not([data-count="9"]) { column-gap: 8px; }
   }
   @media (prefers-reduced-motion: no-preference) {
     /* One stop-motion swap: the trophy stands at rest, then tips once. */

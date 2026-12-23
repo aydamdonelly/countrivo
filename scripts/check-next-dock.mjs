@@ -364,7 +364,7 @@ try {
       await context.close();
     }
   }
-  for (const [slug, done, next] of [['geo-wordle', ['higher-or-lower', 'pinpoint'], 'stat-guesser'], ['flag-quiz', ['country-draft', 'blind-pick'], 'geo-wordle'], ['stat-guesser', slugs.filter((item) => item !== 'stat-guesser' && item !== 'pinpoint'), 'pinpoint']]) {
+  for (const [slug, done, next] of [['geo-wordle', ['size-up', 'flag-mixer'], 'higher-or-lower'], ['flag-quiz', ['country-draft', 'blind-pick'], 'geo-wordle'], ['stat-guesser', slugs.filter((item) => item !== 'stat-guesser' && item !== 'pinpoint'), 'pinpoint']]) {
     const { context, page } = await open({ width: 375, height: 667 }, { slug, done });
     const href = await page.evaluate(() => [...document.querySelectorAll('.daily-result-next a.next-card')].map((node) => node.getAttribute('href')));
     check(href.length === 2 && href.every((value) => value === `/games/${next}/play?mode=daily`), `After ${slug} with ${done.join(', ')} done: ${next}`);

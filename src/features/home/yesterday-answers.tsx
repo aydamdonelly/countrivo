@@ -4,6 +4,7 @@ import { getCountryByIso3 } from "@/lib/data/countries";
 import { getTodayDateKey } from "@/lib/daily-seed";
 import { getArchivedBoard } from "@/server/board-snapshots";
 import { isHoLStat, lineValue, statMeta } from "@/lib/game-logic/higher-or-lower/stats";
+import { formatArea } from "@/lib/game-logic/size-up/rules";
 import { Flag } from "@/ui/flag";
 import { boardDate } from "@/ui/result-format";
 import "./yesterday-answers.css";
@@ -60,6 +61,15 @@ function answerSummary(slug:string,solution:unknown):Answer {
       return typeof person?.name==='string'?[person.name]:[];
     });
     if(cabinet.length)return {label:'Best cabinet',items:cabinet};
+  }
+  // The two estimation games (22 December 2026): the frozen solution is the whole state, so the truth of each round is in it.
+  if(slug==='size-up'){
+    const sizes=rows(solution.rounds).flatMap(round=>record(round.target)&&typeof round.target.name==='string'&&typeof round.target.area==='number'?[`${round.target.name}: ${formatArea(round.target.area)}`]:[]);
+    if(sizes.length)return {label:'True sizes',items:sizes};
+  }
+  if(slug==='flag-mixer'){
+    const colours=rows(solution.rounds).flatMap(round=>typeof round.name==='string'&&typeof round.family==='string'?[`${round.name}: ${round.family}`]:[]);
+    if(colours.length)return {label:'The colour to mix',items:colours};
   }
   return EXPLORE;
 }

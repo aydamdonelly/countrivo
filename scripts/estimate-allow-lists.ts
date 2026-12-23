@@ -1,0 +1,193 @@
+/*
+ * The allow-lists of the estimation games' sanitized views (Flag Mixer and Size Up), field by
+ * field. Shared by scripts/check-estimate-sessions.ts, which runs them on every response of the
+ * real session code, and scripts/check-estimate-html.mjs, which runs them on the view a real
+ * page serialises. A key that is not listed fails: that is what makes the HTML check a leak
+ * check without knowing the answer, because the session check proves that every field the open
+ * phase allows is independent of it.
+ *
+ * Pure: reads the generated data files and the rules, opens no network, writes nothing.
+ * This file is a library of the two checks and no check of its own.
+ */
+import assert from "node:assert/strict";
+import { mixFlags } from "../src/lib/data/flag-mixer";
+import { isHsl, isMixFamily, type Hsl } from "../src/lib/game-logic/flag-mixer/colour";
+import { MAX_SCORE, ROUNDS, ROUND_WEIGHTS, START_L, START_S } from "../src/lib/game-logic/flag-mixer/rules";
+import type { MixerView } from "../src/lib/game-logic/flag-mixer/view";
+import { REFERENCE_ISO3, sizeUpPool } from "../src/lib/game-logic/size-up/engine";
+import * as size from "../src/lib/game-logic/size-up/rules";
+import type { SizeUpView } from "../src/lib/game-logic/size-up/view";
+
+/** A round that waits for its lock, a round that shows its answer, a finished board. */
+export type Phase = "open" | "reveal" | "results";
+
+const keysOf = (value: object): string[] => Object.keys(value).sort();
+
+// ── Flag Mixer ───────────────────────────────────────────────────────────────────────────
+
+const flagByName = new Map(mixFlags.map((flag) => [flag.name, flag]));
+const ROUND_KEYS = ["art", "difference", "doubled", "family", "guess", "index", "iso2", "mixSlot", "name", "palette", "points", "start", "target", "total"];
+const ROW_KEYS = ["difference", "family", "guess", "iso2", "name", "points", "target", "weight"];
+const HSL_KEYS = ["h", "l", "s"];
+const isMix = (value: Hsl): boolean => keysOf(value).join() === HSL_KEYS.join() && isHsl(value);
+const packed = (value: unknown): boolean => typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 0xffffff;
+
+/** Section 6.4 of the design, field by field. `nested` is a view that travels as `nextView`. Throws. */
+export function assertMixerView(view: MixerView, phase: Phase, what: string, nested = false): void {
+  const fail = (why: string): never => assert.fail(`${what}: ${why}`);
+  const expected = phase === "open" ? "mixing" : phase;
+  if (view.phase !== expected) fail(`phase ${view.phase}, expected ${expected}`);
+  const round = view.round;
+  const lastRound = round !== null && round.index + 1 >= round.total;
+  const top = ["history", "phase", "round", "total", ...(phase === "reveal" && !lastRound && !nested ? ["nextView"] : [])].sort();
+  if (keysOf(view).join() !== top.join()) fail(`keys ${keysOf(view).join()}, expected ${top.join()}`);
+  if (!Number.isInteger(view.total) || view.total < 0 || view.total > MAX_SCORE) fail(`total ${view.total}`);
+  const rows = phase === "results" ? ROUNDS : (round?.index ?? 0) + (phase === "reveal" ? 1 : 0);
+  if (view.history.length !== rows) fail(`${view.history.length} history rows, expected ${rows}`);
+  view.history.forEach((row, i) => {
+    if (keysOf(row).join() !== ROW_KEYS.join()) fail(`history row ${i} has keys ${keysOf(row).join()}`);
+    const flag = flagByName.get(row.name);
+    if (!flag || row.iso2 !== flag.iso2) fail(`history row ${i} names ${row.name} with code ${row.iso2}`);
+    if (!isMixFamily(row.family) || !isMix(row.guess) || !packed(row.target) || !Number.isInteger(row.points) || row.points < 0 || row.points > 100) fail(`history row ${i} is not a locked round`);
+    if (row.weight !== (ROUND_WEIGHTS[i] ?? 1) || typeof row.difference !== "string" || !row.difference.endsWith(".")) fail(`history row ${i} has weight ${row.weight} and sentence ${row.difference}`);
+  });
+  if (view.total !== view.history.reduce((sum, row) => sum + row.points * row.weight, 0)) fail("the total is not the sum of the locked rounds");
+  if (phase === "results") {
+    if (round !== null) fail("a finished board still shows a round");
+    return;
+  }
+  if (!round) return fail("no round on the table");
+  if (keysOf(round).join() !== ROUND_KEYS.join()) fail(`round keys ${keysOf(round).join()}`);
+  const flag = flagByName.get(round.name);
+  if (!flag) return fail(`no flag is called ${round.name}`);
+  if (!Number.isInteger(round.index) || round.index < 0 || round.index >= ROUNDS || round.total !== ROUNDS || round.doubled !== ((ROUND_WEIGHTS[round.index] ?? 1) > 1)) fail(`position ${round.index} of ${round.total}, doubled ${round.doubled}`);
+  // The template and the colours that stay on screen are the data file's, so they say what the name says and nothing more.
+  if (round.art !== flag.art) fail("the template is not the named flag's");
+  if (/rgb\(|#[0-9a-f]{3,8}\b|currentColor/i.test(round.art.replace(/#\{p\}[\w.-]+/g, ""))) fail("the template holds a colour");
+  if (!Number.isInteger(round.mixSlot) || round.mixSlot < 0 || round.mixSlot >= flag.palette.length || round.palette.length !== flag.palette.length) fail(`mix slot ${round.mixSlot} of ${round.palette.length}`);
+  round.palette.forEach((entry, i) => {
+    if (i === round.mixSlot ? entry !== -1 : entry !== flag.palette[i]) fail(`palette entry ${i} is ${entry}`);
+  });
+  const slot = flag.slots.find((candidate) => candidate.i === round.mixSlot);
+  if (!slot || slot.family !== round.family) fail(`the ${round.family} is not a colour the flag can ask for at slot ${round.mixSlot}`);
+  if (!isMix(round.start) || round.start.s !== START_S || round.start.l !== START_L) fail("the opening colour is not a mid-tone the sliders can hold");
+  if (phase === "open") {
+    for (const key of ["iso2", "guess", "target", "points", "difference"] as const) if (round[key] !== null) fail(`${key} is ${JSON.stringify(round[key])} before the lock`);
+    return;
+  }
+  if (round.iso2 !== flag.iso2) fail(`the reveal's code is ${round.iso2}`);
+  if (!round.guess || !isMix(round.guess) || !packed(round.target) || round.points === null || !Number.isInteger(round.points) || round.points < 0 || round.points > 100 || typeof round.difference !== "string") fail("the reveal is incomplete");
+  const row = view.history[round.index];
+  if (!row || row.name !== round.name || row.target !== round.target || row.points !== round.points || row.difference !== round.difference) fail("the reveal and its history row disagree");
+  if (view.nextView) {
+    assertMixerView(view.nextView, "open", `${what}, nextView`, true);
+    if (view.nextView.round?.index !== round.index + 1 || view.nextView.total !== view.total || view.nextView.history.length !== view.history.length) fail("nextView is not the round that follows");
+  }
+}
+
+// ── Size Up ──────────────────────────────────────────────────────────────────────────────
+
+const SIZE_ROUND_KEYS = ["doubled", "guess", "index", "points", "reference", "target", "total", "truth"];
+const SIZE_ROW_KEYS = ["fact", "guess", "points", "reference", "target", "weight"];
+const REFERENCE_KEYS = ["area", "called", "iso2", "name", "outline"];
+const TARGET_KEYS = ["called", "iso2", "name", "outline"];
+const OUTLINE_KEYS = ["d", "h", "w"];
+const TRUTH_KEYS = ["area", "fact", "slug"];
+const ROW_REFERENCE_KEYS = ["area", "called", "iso2", "name"];
+const ROW_TARGET_KEYS = ["area", "called", "iso2", "name", "slug"];
+const isStep = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= -size.SLIDER_STEPS && value <= size.SLIDER_STEPS;
+const isPoints = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 100;
+
+/** The square units an outline covers: the shoelace formula over every ring of its path, or NaN for a path of another kind. */
+export function outlineUnits(d: string): number {
+  if (!/^[Mlz\d\s-]+$/.test(d)) return Number.NaN;
+  let total = 0;
+  for (const ring of d.split("z").filter(Boolean)) {
+    const parts = /^M(-?\d+) (-?\d+)l(.*)$/.exec(ring);
+    if (!parts) return Number.NaN;
+    let x = Number(parts[1]);
+    let y = Number(parts[2]);
+    const startX = x, startY = y;
+    let sum = 0;
+    const steps = (parts[3].match(/-?\d+/g) ?? []).map(Number);
+    for (let i = 0; i + 1 < steps.length; i += 2) {
+      const nx = x + steps[i], ny = y + steps[i + 1];
+      sum += x * ny - nx * y;
+      x = nx;
+      y = ny;
+    }
+    sum += x * startY - startX * y;
+    total += sum / 2;
+  }
+  return Math.abs(total);
+}
+
+/**
+ * The pool by display name. An outline of the pool says a shape and no size: it is a plain
+ * relative path that covers OUTLINE_UNITS squared whatever the country (within 1 %, which is
+ * the rounding to whole units). A view may carry such an outline and no other.
+ */
+const sizeByName = new Map(sizeUpPool().map((country) => [country.name, { country, normalised: Math.abs(outlineUnits(country.outline.d) / size.OUTLINE_UNITS ** 2 - 1) <= 0.01 }]));
+
+/** Section 11.4 of the design, field by field. `nested` is a view that travels as `nextView`. Throws. */
+export function assertSizeUpView(view: SizeUpView, phase: Phase, what: string, nested = false): void {
+  const fail = (why: string): never => assert.fail(`${what}: ${why}`);
+  const expected = phase === "open" ? "sizing" : phase;
+  if (view.phase !== expected) fail(`phase ${view.phase}, expected ${expected}`);
+  const round = view.round;
+  const lastRound = round !== null && round.index + 1 >= round.total;
+  const top = ["history", "phase", "round", "total", ...(phase === "reveal" && !lastRound && !nested ? ["nextView"] : [])].sort();
+  if (keysOf(view).join() !== top.join()) fail(`keys ${keysOf(view).join()}, expected ${top.join()}`);
+  if (!Number.isInteger(view.total) || view.total < 0 || view.total > size.MAX_SCORE) fail(`total ${view.total}`);
+  const rows = phase === "results" ? size.ROUNDS : (round?.index ?? 0) + (phase === "reveal" ? 1 : 0);
+  if (view.history.length !== rows) fail(`${view.history.length} history rows, expected ${rows}`);
+  view.history.forEach((row, i) => {
+    if (keysOf(row).join() !== SIZE_ROW_KEYS.join()) fail(`history row ${i} has keys ${keysOf(row).join()}`);
+    if (keysOf(row.reference).join() !== ROW_REFERENCE_KEYS.join() || keysOf(row.target).join() !== ROW_TARGET_KEYS.join()) fail(`history row ${i} has countries with keys ${keysOf(row.reference).join()} and ${keysOf(row.target).join()}`);
+    const reference = sizeByName.get(row.reference.name)?.country;
+    const target = sizeByName.get(row.target.name)?.country;
+    if (!reference || !target || reference === target) return fail(`history row ${i} names ${row.reference.name} and ${row.target.name}`);
+    if (row.reference.called !== reference.called || row.reference.iso2 !== reference.iso2 || row.reference.area !== reference.area) fail(`history row ${i}: the first country is not ${reference.name} as the pool has it`);
+    if (row.target.called !== target.called || row.target.iso2 !== target.iso2 || row.target.area !== target.area || row.target.slug !== target.slug) fail(`history row ${i}: the second country is not ${target.name} as the pool has it`);
+    if (!isStep(row.guess) || !isPoints(row.points) || row.points !== size.pointsFor(size.areaForStep(reference.area, row.guess), target.area)) fail(`history row ${i} is not a locked round scored by the rules`);
+    if (row.weight !== (size.ROUND_WEIGHTS[i] ?? 1) || row.fact !== size.factLine(reference, target)) fail(`history row ${i} has weight ${row.weight} and sentence ${row.fact}`);
+  });
+  if (view.total !== view.history.reduce((sum, row) => sum + row.points * row.weight, 0)) fail("the total is not the sum of the locked rounds");
+  if (phase === "results") {
+    if (round !== null) fail("a finished board still shows a round");
+    return;
+  }
+  if (!round) return fail("no round on the table");
+  if (keysOf(round).join() !== SIZE_ROUND_KEYS.join()) fail(`round keys ${keysOf(round).join()}`);
+  if (!Number.isInteger(round.index) || round.index < 0 || round.index >= size.ROUNDS || round.total !== size.ROUNDS || round.doubled !== ((size.ROUND_WEIGHTS[round.index] ?? 1) > 1)) fail(`position ${round.index} of ${round.total}, doubled ${round.doubled}`);
+  // The first country is public with its area. The second is its name, its flag code and a shape: no area, no page slug, no code of three letters.
+  if (keysOf(round.reference).join() !== REFERENCE_KEYS.join()) fail(`the first country has keys ${keysOf(round.reference).join()}`);
+  if (keysOf(round.target).join() !== TARGET_KEYS.join()) fail(`the second country has keys ${keysOf(round.target).join()}`);
+  if (keysOf(round.reference.outline).join() !== OUTLINE_KEYS.join() || keysOf(round.target.outline).join() !== OUTLINE_KEYS.join()) fail("an outline has other keys than its path and its box");
+  const reference = sizeByName.get(round.reference.name);
+  const target = sizeByName.get(round.target.name);
+  if (!reference || !target || reference === target) return fail(`no pair of the pool is called ${round.reference.name} and ${round.target.name}`);
+  if (!REFERENCE_ISO3.includes(reference.country.iso3)) fail(`${round.reference.name} is not a country the game sizes against`);
+  if (round.reference.called !== reference.country.called || round.reference.iso2 !== reference.country.iso2 || round.reference.area !== reference.country.area) fail("the first country is not the pool's");
+  if (round.target.called !== target.country.called || round.target.iso2 !== target.country.iso2) fail("the second country is not the pool's");
+  // The outlines are the data file's, so they say what the names say and nothing more: and what the data file draws has no size.
+  for (const [shown, own] of [[round.reference.outline, reference], [round.target.outline, target]] as const) {
+    if (shown.d !== own.country.outline.d || shown.w !== own.country.outline.w || shown.h !== own.country.outline.h) fail(`an outline is not the one of ${own.country.name}`);
+    if (!own.normalised) fail(`the outline of ${own.country.name} does not cover ${size.OUTLINE_UNITS} squared units: its path would say a size`);
+  }
+  if (phase === "open") {
+    for (const key of ["guess", "points", "truth"] as const) if (round[key] !== null) fail(`${key} is ${JSON.stringify(round[key])} before the lock`);
+    return;
+  }
+  const truth = round.truth;
+  if (!isStep(round.guess) || !isPoints(round.points) || !truth) return fail("the reveal is incomplete");
+  if (keysOf(truth).join() !== TRUTH_KEYS.join()) fail(`the reveal's truth has keys ${keysOf(truth).join()}`);
+  if (truth.area !== target.country.area || truth.slug !== target.country.slug || truth.fact !== size.factLine(reference.country, target.country)) fail("the reveal does not state the second country's area, page and sentence");
+  if (round.points !== size.pointsFor(size.areaForStep(reference.country.area, round.guess), target.country.area)) fail("the points are not the rules' for the locked size");
+  const row = view.history[round.index];
+  if (!row || row.reference.name !== round.reference.name || row.target.name !== round.target.name || row.guess !== round.guess || row.points !== round.points || row.fact !== truth.fact) fail("the reveal and its history row disagree");
+  if (view.nextView) {
+    assertSizeUpView(view.nextView, "open", `${what}, nextView`, true);
+    if (view.nextView.round?.index !== round.index + 1 || view.nextView.total !== view.total || view.nextView.history.length !== view.history.length) fail("nextView is not the round that follows");
+  }
+}

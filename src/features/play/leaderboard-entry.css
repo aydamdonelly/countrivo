@@ -23,6 +23,10 @@
   .standing-you .rank-marker { color:var(--color-ink); }
   .standing-you-label { display:inline-flex; align-items:center; gap:4px; color:var(--color-ember); font-size:13px; line-height:18px; font-weight:600; }
   .standing-sub { flex-basis:100%; color:var(--color-mute); font-size:12px; line-height:16px; font-weight:400; }
+  /* A practice result is one private row: no place and no flag, exactly as wide as the board card under it, its text
+     on that card's inset (16 px padding inside a 1 px border). */
+  .name-private .standing-list { margin:0; }
+  .name-private .standing-you { grid-template-columns:minmax(0,1fr) auto; padding:6px 17px; }
   .standing-you:focus { outline:none; }
   .standing-you:focus-visible { outline:2px solid var(--color-focus); outline-offset:2px; }
   /* A long board (25 November 2026): about seven rows tall, scrolls inside itself, opens at your
@@ -45,7 +49,6 @@
   .join-title { color:var(--color-ink); font-size:16px; line-height:22px; font-weight:600; }
   .join-note { margin-top:2px; color:var(--color-mute); font-size:13px; line-height:18px; overflow-wrap:anywhere; }
   .join-row { display:grid; grid-template-columns:48px minmax(0,1fr) auto; gap:8px; margin-top:12px; align-items:stretch; }
-  .join-row.join-row-plain { grid-template-columns:minmax(0,1fr) auto; }
   .join-flag { position:relative; display:inline-flex; align-items:center; justify-content:center; width:48px; height:var(--ctl-h); border-radius:var(--radius-btn); background:var(--color-surface); box-shadow:inset 0 0 0 1px var(--color-wait); color:var(--color-ink); cursor:pointer; }
   .join-flag-chevron { position:absolute; right:3px; bottom:3px; color:var(--color-mute); }
   .join-name { width:100%; min-width:0; height:var(--ctl-h); padding:0 14px; border:0; border-radius:var(--radius-btn); background:var(--color-surface); box-shadow:inset 0 0 0 1px var(--color-wait); color:var(--color-ink); font-size:16px; line-height:20px; -webkit-appearance:none; appearance:none; }

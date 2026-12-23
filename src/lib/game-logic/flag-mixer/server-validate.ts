@@ -2,8 +2,8 @@
  * The shape and arithmetic check for a Flag Mixer result, for `validateGameResult`
  * (src/app/actions/game-runs.ts) and its mirror in scripts/check-contracts.ts.
  *
- * A practice run never depends on it: `submitAnonymousRun` replays the action log on the server
- * and stores the payload the engine builds there. This check only keeps the stored shape honest:
+ * No run depends on it: the session layer (src/server/estimate-sessions.ts) applies every move on
+ * the server and stores the payload the module builds there. This check only keeps the stored shape honest:
  * five rounds, every round's points recomputed from the stored mix and the stored target, round 5
  * doubled, and the sum equal to both `total` and `scoreRaw`.
  */

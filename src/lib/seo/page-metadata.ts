@@ -1,8 +1,16 @@
 import type { Metadata } from "next";
+import { getDailyGames } from "@/lib/data/registry";
+import { numberWord } from "@/ui/result-format";
 import { SITE_URL } from "./site";
 
+const DAILY_COUNT = getDailyGames().length;
+const DAILY_WORD = numberWord(DAILY_COUNT) ?? String(DAILY_COUNT);
+
+/** `Nine`: the number of daily games as a word that can open a sentence, counted from the registry. */
+export const DAILY_COUNT_WORD = `${DAILY_WORD[0].toUpperCase()}${DAILY_WORD.slice(1)}`;
+
 /** The alt text of the site card; `src/app/opengraph-image.tsx` exports the same constant. */
-export const SITE_CARD_ALT = "Countrivo · Seven short geography games, new every day";
+export const SITE_CARD_ALT = `Countrivo · ${DAILY_COUNT_WORD} short geography games, new every day`;
 
 /** A plain string takes the root template (" | Countrivo"); `{ absolute }` is used as written. */
 export type PageTitle = string | { absolute: string };

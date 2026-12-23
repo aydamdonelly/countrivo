@@ -1,183 +1,262 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import {
-  ROUND_WEIGHTS,
-  SLIDER_STEPS,
-  STAGE_H,
-  STAGE_W,
-  areaForStep,
-  factLine,
-  formatArea,
-  guessLine,
-  proportions,
-  stageLayout,
-  type SizeUpRound,
-} from "@/lib/game-logic/size-up/engine";
-import type { SizeUpShape } from "@/lib/data/size-up";
-import type { BoardProps } from "@/games/types";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type RefObject } from "react";
+import { SLIDER_STEPS, START_STEP, areaForStep, formatArea, guessLine, guessRelation, heldName, type SizeUpPhase } from "@/lib/game-logic/size-up/rules";
+import type { SizeUpRoundView, SizeUpView } from "@/lib/game-logic/size-up/view";
+import type { EstimateBoardProps } from "@/features/play/estimate-remote-host";
 import { isGameHelpOpen } from "@/features/play/keys";
+import { roundWord } from "@/games/estimate-views";
+import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
+import { CountUp } from "@/ui/count-up";
 import { Flag } from "@/ui/flag";
-import type { SizeUpAction, SizeUpState } from "./module";
-import { useShapes } from "./shapes";
+import type { SizeUpAction } from "./codec";
+import { Stage } from "./stage";
 import "./size-up.css";
 
-/** Few digits, so the style the server writes is the style the browser reads back at hydration. */
-const fixed = (n: number, digits: number) => Number(n.toFixed(digits));
+/** A reveal ignores Next for this long, so a second tap meant for "Lock in" cannot skip it. */
+const ARM_MS = 350;
 
-/** An outline standing on the ground line at `x`, `k` stage units per outline unit. */
-function Outline({ shape, x, ground, k, className }: { shape: SizeUpShape; x: number; ground: number; k: number; className: string }) {
-  return (
-    <g className={className} style={{ transform: `translate(${fixed(x, 2)}px, ${fixed(ground, 2)}px) scale(${fixed(k, 5)})` }}>
-      <path d={shape.d} transform={`translate(0 ${-shape.h / 2})`} fillRule="evenodd" vectorEffect="non-scaling-stroke" />
-    </g>
-  );
+/** Nothing travels for a player who asked for less motion: their reveal is drawn in its final state at once. */
+function reducedMotion(): boolean {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function Stage({ round, step, reveal }: { round: SizeUpRound; step: number; reveal: boolean }) {
-  const { shape } = useShapes();
-  const ref = shape(round.reference.iso3);
-  const target = shape(round.target.iso3);
-  const layout = stageLayout(round.reference, proportions(round.target));
-  const guessArea = areaForStep(round.reference.area, round.guess ?? step);
-  const truthK = target ? layout.scale * target.u : 0;
-  const guessK = truthK * Math.sqrt(guessArea / round.target.area);
-  return (
-    <svg className="su-stage" viewBox={`0 0 ${STAGE_W} ${STAGE_H}`} role="img" aria-label={reveal ? `${round.target.name} beside ${round.reference.name}, your size and the true size` : `${round.target.name} beside ${round.reference.name}, at your size`}>
-      <line className="su-ground" x1={0} x2={STAGE_W} y1={layout.ground} y2={layout.ground} />
-      {ref ? <Outline shape={ref} x={layout.refX} ground={layout.ground} k={layout.scale * ref.u} className="su-ref" /> : null}
-      {target ? (
-        <>
-          {reveal ? <Outline shape={target} x={layout.targetX} ground={layout.ground} k={guessK} className="su-ghost" /> : null}
-          <Outline shape={target} x={layout.targetX} ground={layout.ground} k={reveal ? truthK : guessK} className="su-guess" />
-          {reveal ? <Outline shape={target} x={layout.targetX} ground={layout.ground} k={truthK} className="su-truth" /> : null}
-        </>
-      ) : null}
-    </svg>
-  );
+interface RoundProps {
+  round: SizeUpRoundView;
+  phase: SizeUpPhase;
+  busy: boolean;
+  commitBusy: boolean;
+  act(action: SizeUpAction): void;
+  /** Whether the last step was made with the keyboard; it outlives a round, so the board owns it. */
+  keyboardRef: RefObject<boolean>;
 }
 
 /**
- * Size Up: the reference and the target side by side on one ground line, one slider that sets
- * the target's size on a log scale, Lock in; then the true size dashed over yours, the points,
- * one fact and Next. The board renders entirely from `state` and the outlines the page sent, so
- * the first HTML is the first round.
+ * One pair from its equal-area opening to its reveal. Keyed by the round, so a new pair (or a
+ * fresh practice board) starts at equal area, untouched.
  */
-export function Board({ state, dispatch, busy }: BoardProps<SizeUpState, SizeUpAction>) {
-  const { want } = useShapes();
-  const round = state.rounds[Math.min(state.current, state.rounds.length - 1)];
-  const [slider, setSlider] = useState({ round: state.current, step: round.start });
-  const step = slider.round === state.current ? slider.step : round.start;
-  const reveal = state.phase === "reveal";
-  const roundIndex = state.current;
-  const last = state.current + 1 >= state.rounds.length;
-  const doubled = ROUND_WEIGHTS[state.current] > 1;
+function Round({ round, phase, busy, commitBusy, act, keyboardRef }: RoundProps) {
+  const [step, setStep] = useState(START_STEP);
+  const [touched, setTouched] = useState(false);
+  /** The waiting button was pressed: the slider wiggles once and shows where the hand goes. */
+  const [nudge, setNudge] = useState(false);
+  const [asked, setAsked] = useState(false);
+  const reveal = phase === "reveal" && round.guess !== null && round.truth !== null && round.points !== null;
+  /** A reveal is drawn in two frames, so the shapes travel; a board loaded in a reveal starts settled. */
+  const [settled, setSettled] = useState(reveal);
+  const revealedAt = useRef(0);
   const rangeRef = useRef<HTMLInputElement>(null);
-  const outRef = useRef<HTMLDivElement>(null);
-  const moved = useRef(false);
-  const hintId = useId();
+  const action = useRef<HTMLDivElement>(null);
 
-  const isos = state.rounds.flatMap((r) => [r.reference.iso3, r.target.iso3]).join(",");
-  useEffect(() => { want(isos.split(",")); }, [isos, want]);
-
-  // Keep keyboard focus on the control of the moment once the player has used the board.
-  useEffect(() => {
-    if (!moved.current) return;
-    if (reveal) outRef.current?.querySelector("button")?.focus({ preventScroll: true });
-    else rangeRef.current?.focus({ preventScroll: true });
-  }, [reveal, roundIndex]);
-
-  const lockIn = () => {
+  function lockIn() {
+    if (commitBusy || reveal || !touched) return;
+    act({ t: "lock", s: step });
+  }
+  function goOn() {
+    if (commitBusy || !reveal || performance.now() - revealedAt.current < ARM_MS) return;
+    act({ t: "next" });
+  }
+  /** The untouched button is no dead end: it sends the player to the slider. */
+  function remind() {
+    rangeRef.current?.focus({ preventScroll: true });
+    setNudge(true);
+    setAsked(true);
+  }
+  function move(to: number) {
     if (busy || reveal) return;
-    moved.current = true;
-    dispatch({ t: "lock", s: step });
-  };
-  const goOn = () => {
-    if (busy || !reveal) return;
-    moved.current = true;
-    dispatch({ t: "next" });
-  };
+    setStep(Math.max(-SLIDER_STEPS, Math.min(SLIDER_STEPS, Math.round(to))));
+    setTouched(true);
+    setAsked(false);
+  }
+  function go() {
+    if (reveal) goOn();
+    else if (touched) lockIn();
+    else remind();
+  }
 
+  // Enter does what the button does, from anywhere on the page.
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (busy || isGameHelpOpen() || event.metaKey || event.ctrlKey || event.altKey || event.key !== "Enter" || event.repeat) return;
+      if (event.key !== "Enter" || event.repeat || event.metaKey || event.ctrlKey || event.altKey || isGameHelpOpen()) return;
       const target = event.target;
-      if (target instanceof HTMLButtonElement || target instanceof HTMLAnchorElement) return;
-      if (target instanceof HTMLElement && (target.isContentEditable || /^(TEXTAREA|SELECT)$/.test(target.tagName))) return;
-      if (target instanceof HTMLInputElement && target !== rangeRef.current) return;
+      if (target instanceof HTMLElement) {
+        // Enter on a focused button or link already presses it.
+        if (target.isContentEditable || /^(BUTTON|A|SUMMARY|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+        if (target instanceof HTMLInputElement && target.type !== "range") return;
+      }
       event.preventDefault();
-      if (reveal) goOn();
-      else lockIn();
+      keyboardRef.current = true;
+      go();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  if (state.phase === "results") return null;
-  const points = round.points ?? 0;
-  // The name columns follow the outlines, but never so narrow that a name breaks inside a word.
-  const share = Math.min(0.62, Math.max(0.38, stageLayout(round.reference, proportions(round.target)).refShare));
+  // The reveal arms Next after a beat. A keyboard player keeps a place to stand: the button
+  // after a lock, the slider on a new pair.
+  useEffect(() => {
+    if (reveal) revealedAt.current = performance.now();
+    if (!keyboardRef.current) return;
+    if (reveal) action.current?.querySelector("button")?.focus({ preventScroll: true });
+    else rangeRef.current?.focus({ preventScroll: true });
+  }, [reveal, keyboardRef]);
 
-  const onRangeKey = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+  // The first frame of a reveal is the picture that was on screen plus the trace of the guess. It
+  // has to be painted before the final transforms are committed, or nothing travels: so the
+  // switch waits two animation frames, in an effect and not in a layout effect. With reduced
+  // motion there is no first frame to wait for: the render below draws the final one directly.
+  useEffect(() => {
+    if (!reveal || settled) return;
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => setSettled(true));
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, [reveal, settled]);
+
+  const { reference, target } = round;
+  const shown = reveal && round.guess !== null ? round.guess : step;
+  const weight = round.doubled ? 2 : 1;
+  const points = (round.points ?? 0) * weight;
+  const last = round.index + 1 >= round.total;
+  const waiting = !reveal && !touched;
+  const fact = round.truth?.fact ?? "";
+
+  function press(event: ReactMouseEvent<HTMLElement>) {
+    keyboardRef.current = event.detail === 0;
+    // The second click of a double click belongs to "Lock in", not to Next.
+    if (reveal && event.detail >= 2) return;
+    go();
+  }
+  function onRangeKey(event: ReactKeyboardEvent<HTMLInputElement>) {
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
     // Page Up and Page Down move a quarter doubling; the arrows move one fine step.
-    if (event.key === "PageUp" || event.key === "PageDown") {
-      event.preventDefault();
-      const delta = event.key === "PageUp" ? 10 : -10;
-      setSlider({ round: state.current, step: Math.max(-SLIDER_STEPS, Math.min(SLIDER_STEPS, step + delta)) });
-    }
-  };
+    if (event.key !== "PageUp" && event.key !== "PageDown") return;
+    event.preventDefault();
+    move(step + (event.key === "PageUp" ? 10 : -10));
+  }
 
   return (
-    <div className="su" data-phase={state.phase}>
+    <div className="su" data-phase={reveal ? "reveal" : "sizing"}>
       <div className="su-ask">
-        <h2 className="su-title t-h2">How big is {round.target.called}?</h2>
-        {doubled ? <span className="su-double t-meta" aria-label="This round counts double">×2</span> : null}
+        <h2 className="su-title t-h3">
+          {/* "next to" and every article with its noun are held by no-break spaces: no line of the question ends with "next" or "the" */}
+          How big is <b>{heldName(target.called)}</b> next&nbsp;to <b>{heldName(reference.called)}</b>?
+          {round.doubled ? <> <span className="su-double t-meta" aria-label="This round counts double">Counts double</span></> : null}
+        </h2>
       </div>
 
       <div className="su-frame">
-        <Stage round={round} step={step} reveal={reveal} />
-        <div className="su-names" style={{ gridTemplateColumns: `${fixed(share, 3)}fr ${fixed(1 - share, 3)}fr` }}>
+        <div className="su-names">
           <p className="su-name">
-            <span className="su-name-line"><Flag iso2={round.reference.iso2} size="xs" alt="" eager /><b>{round.reference.name}</b></span>
-            <span className="su-area t-meta num">{formatArea(round.reference.area)}</span>
+            <span className="su-name-line"><Flag iso2={reference.iso2} size="xs" alt="" eager /><b>{reference.name}</b></span>
+            <span className="su-area-line t-meta"><span className="su-area num">{formatArea(reference.area)}</span><span className="su-tag">true size</span></span>
           </p>
           <p className="su-name su-name-target">
-            <span className="su-name-line"><Flag iso2={round.target.iso2} size="xs" alt="" eager /><b>{round.target.name}</b></span>
-            <span className="su-area t-meta num">{reveal ? formatArea(round.target.area) : "?"}</span>
+            <span className="su-name-line"><Flag iso2={target.iso2} size="xs" alt="" eager /><b>{target.name}</b></span>
+            <span className="su-area t-meta num">{reveal && round.truth ? formatArea(round.truth.area) : `about ${formatArea(areaForStep(reference.area, shown))}`}</span>
           </p>
+        </div>
+        <div className="su-stage-box">
+          <Stage
+            reference={reference}
+            target={target}
+            step={shown}
+            truthArea={reveal && round.truth ? round.truth.area : null}
+            settled={settled || (reveal && reducedMotion())}
+            label={reveal ? `${target.name} at its true size, ${fact}` : `${target.name} drawn at ${guessLine(reference.called, shown)}, beside ${reference.called} at its true size`}
+          />
         </div>
       </div>
 
-      {reveal ? (
-        <div className="su-out" ref={outRef}>
-          <p className="su-points"><b className="t-score-l num">{points * ROUND_WEIGHTS[state.current]}</b><span className="t-body">of {100 * ROUND_WEIGHTS[state.current]}</span></p>
-          <p className="su-fact t-body" role="status">{factLine(round)}</p>
-          <p className="su-key t-meta"><i className="su-key-truth" aria-hidden="true" />true size<i className="su-key-ghost" aria-hidden="true" />your size</p>
-          <Button block onClick={goOn} disabled={busy}>{last ? "See result" : "Next"}</Button>
-        </div>
-      ) : (
-        <div className="su-controls">
-          <p className="su-live t-body" id={hintId} aria-live="polite">{guessLine(round.reference, step)}</p>
-          <div className="su-range">
-            <span className="t-meta" aria-hidden="true">Smaller</span>
-            <input
-              ref={rangeRef}
-              type="range"
-              min={-SLIDER_STEPS}
-              max={SLIDER_STEPS}
-              step={1}
-              value={step}
-              aria-label={`Size of ${round.target.name}`}
-              aria-valuetext={guessLine(round.reference, step)}
-              aria-describedby={hintId}
-              disabled={busy}
-              onChange={(event) => { moved.current = true; setSlider({ round: state.current, step: Number(event.target.value) }); }}
-              onKeyDown={onRangeKey}
-            />
-            <span className="t-meta" aria-hidden="true">Larger</span>
+      <div className="su-foot">
+        {reveal ? (
+          /* hidden from a screen reader: the number counts up, and the status line below says all of it once */
+          <div className="su-out" aria-hidden="true">
+            <p className="su-key t-meta"><i className="su-key-truth" aria-hidden="true" />true size<i className="su-key-ghost" aria-hidden="true" />your guess</p>
+            <p className="su-points">
+              <b className="su-word t-h3">{roundWord(round.points ?? 0)}</b>
+              <CountUp value={points} duration={400} animate className="t-score-l" />
+              <span className="su-of t-body">of {100 * weight}</span>
+            </p>
+            <p className="su-fact t-body">{fact}</p>
           </div>
-          <Button block onClick={lockIn} disabled={busy}>Lock in</Button>
+        ) : (
+          <div
+            className={cn("su-controls", nudge && "su-nudge")}
+            data-asked={asked ? "" : undefined}
+            role="group"
+            aria-label={`Set the size of ${target.called}`}
+            onAnimationEnd={(event) => {
+              if (event.animationName === "su-nudge") setNudge(false);
+            }}
+          >
+            <div className="su-range">
+              <input
+                ref={rangeRef}
+                type="range"
+                min={-SLIDER_STEPS}
+                max={SLIDER_STEPS}
+                step={1}
+                value={step}
+                aria-label={`Size of ${target.called} next to ${reference.called}`}
+                aria-valuetext={guessLine(reference.called, step)}
+                disabled={busy}
+                onChange={(event) => move(Number(event.target.value))}
+                onKeyDown={onRangeKey}
+              />
+            </div>
+            <div className="su-steps">
+              <button type="button" className="su-step t-cta" disabled={busy || step <= -SLIDER_STEPS} onClick={() => move(step - 1)}>Smaller</button>
+              {/* not a live region: the slider's value text already speaks; two blocks, so the country keeps its line while the number moves */}
+              <p className="su-live" aria-live="off"><span>{guessRelation(step)}</span> <span>{reference.called}</span></p>
+              <button type="button" className="su-step t-cta" disabled={busy || step >= SLIDER_STEPS} onClick={() => move(step + 1)}>Larger</button>
+            </div>
+            {/* shown where a keyboard is at hand (the sheet decides); it stands in the room the outcome of a lock needs anyway */}
+            <p className="su-keys t-meta">Arrows size, Page keys for steps of ten, Enter locks</p>
+          </div>
+        )}
+
+        {/* a screen reader hears the outcome of a lock, and the task of each new pair */}
+        <p className="sr-only" role="status">
+          {reveal
+            ? `${roundWord(round.points ?? 0)}. ${points} of ${100 * weight}. ${fact}`
+            : `Pair ${round.index + 1} of ${round.total}. How big is ${target.called} next to ${reference.called}?${round.doubled ? " Counts double." : ""}`}
+        </p>
+        <div className="su-act" ref={action}>
+          <Button
+            block
+            className="su-cta"
+            aria-disabled={waiting ? true : undefined}
+            disabled={commitBusy && !waiting}
+            onClick={press}
+            onKeyDown={(event) => {
+              // A held key repeats the click; one press is one step.
+              if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault();
+            }}
+          >
+            {reveal ? (last ? "See result" : "Next") : touched ? "Lock in" : "Resize it first"}
+          </Button>
         </div>
-      )}
+      </div>
     </div>
   );
+}
+
+/**
+ * The board, driven by the server's view alone: the first country at its true size, the second
+ * at the size the slider says, on one ground line; after the lock the second travels to its
+ * true size and leaves the guess behind as a dashed trace, with the word, the points and one
+ * fact. Nothing here knows the size to find before the lock: the view does not carry it, and
+ * the two outlines share no scale.
+ */
+export function Board({ view, busy, commitBusy, act }: EstimateBoardProps<SizeUpView, SizeUpAction>) {
+  const keyboardRef = useRef(false);
+  const round = view.round;
+  if (!round) return null;
+  // What makes a round this round: its place and its two countries.
+  const roundKey = `${round.index}:${round.target.name}:${round.reference.name}`;
+  return <Round key={roundKey} round={round} phase={view.phase} busy={busy} commitBusy={commitBusy} act={act} keyboardRef={keyboardRef} />;
 }

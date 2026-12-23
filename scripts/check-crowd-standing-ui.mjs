@@ -70,13 +70,14 @@ const fixtures = [
   {key: 'draft-low', game: 'Country Draft', slug: 'country-draft', score: '95 / 195', run: run({scoreRaw: 95, scoreDisplay: '95', scoreSortValue: 95, rankPreview: {rank: 3, playerCount: 7}, crowd: {...crowds.draft, percent: 6, you: 2}}), line: 'How all 1,430 runs scored', join: true},
 ];
 const entry = React.createElement('div', {className: 'leaderboard-entry'}, React.createElement('p', {className: 't-meta text-mute'}, 'Leaderboard and name entry (fixture placeholder)'));
-const dailies = ['country-draft', 'geo-wordle', 'higher-or-lower', 'pinpoint', 'stat-guesser', 'blind-pick', 'flag-quiz'].map(slug => ({slug, title: slug}));
+// The nine dailies in table order, so the captures show the real day-complete card (five cells over four on a phone).
+const dailies = ['country-draft', 'geo-wordle', 'size-up', 'flag-mixer', 'higher-or-lower', 'pinpoint', 'stat-guesser', 'blind-pick', 'flag-quiz'].map(slug => ({slug, title: slug}));
 const clock = {resetAt: Date.parse('2026-12-21T23:00:00Z'), serverNow: Date.parse('2026-12-21T10:00:00Z')};
-const dayDone = {next: null, done: 7, total: 7, dayShare: 'fixture day', dateKey: day, dailies,
-  scores: {'country-draft': '142 / 195', 'geo-wordle': '4/6', 'higher-or-lower': '9 / 13', pinpoint: '820 / 1,200', 'stat-guesser': '310 / 600', 'blind-pick': '+86', 'flag-quiz': '9 flags'},
+const dayDone = {next: null, done: 9, total: 9, dayShare: 'fixture day', dateKey: day, dailies,
+  scores: {'country-draft': '142 / 195', 'geo-wordle': '4/6', 'size-up': '431 of 600', 'flag-mixer': '412 of 600', 'higher-or-lower': '9 / 13', pinpoint: '820 / 1,200', 'stat-guesser': '310 / 600', 'blind-pick': '+86', 'flag-quiz': '9 flags'},
   activity: null, ...clock};
 // The first daily of the day: the next game follows, as on the real screen. It is what the standing must not push down.
-const dayOpen = slug => ({next: slug === 'geo-wordle' ? {slug: 'pinpoint', title: 'Pinpoint'} : {slug: 'geo-wordle', title: 'GeoWordle'}, done: 1, total: 7, dateKey: day, dailies, scores: {}, activity: null, ...clock});
+const dayOpen = slug => ({next: slug === 'geo-wordle' ? {slug: 'pinpoint', title: 'Pinpoint'} : {slug: 'geo-wordle', title: 'GeoWordle'}, done: 1, total: 9, dateKey: day, dailies, scores: {}, activity: null, ...clock});
 function panel(fixture, {compact = false, mode = 'daily', rank = runRank(fixture.run), column = true} = {}) {
   return renderToStaticMarkup(React.createElement(ResultPanel, {mode, game: fixture.game, slug: fixture.slug, score: fixture.score, outcome: fixture.outcome, dateKey: day,
     rank, share: {text: 'fixture'}, daily: compact ? dayDone : dayOpen(fixture.slug), primaryAction: column ? entry : undefined}));

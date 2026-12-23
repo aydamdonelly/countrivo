@@ -30,6 +30,7 @@ export function shortDuration(text: string): string {
 const DEFAULT_UNITS: Record<string, string> = {
   "country-draft": "/195", "geo-wordle": "guesses", pinpoint: "/1,200", "flag-quiz": "flags",
   "higher-or-lower": "/13", "stat-guesser": "/600", "blind-pick": "vs best", "speed-flags": "flags",
+  "size-up": "/600", "flag-mixer": "/600",
 };
 
 /** A displayed daily score split for the day strip: `142 / 195` to `142` and `/195`. */

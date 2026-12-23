@@ -5,6 +5,12 @@
  * intro is new copy in the voice of section 10. Every number on a hub is computed from
  * the data at render, so nothing here states a count.
  */
+import { getDailyGames } from "@/lib/data/registry";
+
+/** `A, B and C`. */
+function listWords(words: readonly string[]): string {
+  return words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
+}
 
 /* ── /games ──────────────────────────────────────────────────────────────── */
 
@@ -20,7 +26,7 @@ export function gamesHubFaq(games: number, dailies: number): { q: string; a: str
   return [
     {
       q: "What are the best free geography games online?",
-      a: `Countrivo has ${games} free geography games: Country Draft, GeoWordle, Pinpoint, Flag Quiz, Higher or Lower and Stat Guesser have daily boards. Blind Pick has a daily board too. The thirty-second Speed Flags, the true-scale size game Size Up, the world capitals quiz Capital Quiz and the flag colour game Flag Mixer are unlimited practice.`,
+      a: `Countrivo has ${games} free geography games: ${listWords(getDailyGames().map((game) => game.title))} have daily boards. The thirty-second Speed Flags and the world capitals quiz Capital Quiz are unlimited practice, and every daily game has unlimited practice too.`,
     },
     {
       q: "Do I need an account to play?",

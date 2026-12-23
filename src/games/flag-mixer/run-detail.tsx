@@ -21,9 +21,10 @@ function swatch(packed: number | null): string | undefined {
 }
 
 /**
- * The rows behind a shared Flag Mixer run. A run page exists for daily runs only, so this is
- * dormant while the game is practice only; it reads nothing but the stored result, so it is
- * ready the day the game becomes a daily.
+ * The rows behind a shared Flag Mixer run. A run page exists for daily runs only, so it shows
+ * nothing before the game is listed as a daily. It reads nothing but the stored result, and
+ * the server hands that to another device only once the day is over (anonymousRunDetail in
+ * src/server/anonymous-runs.ts), so today's shades are never read from a shared run.
  */
 export function RunDetail({ run }: RunDetailProps) {
   const json = run.resultJson ?? {};

@@ -18,7 +18,7 @@ const dryRun = process.argv.includes("--dry-run");
 const hour = Number(process.env.REMINDER_HOUR ?? 18);
 const topic = process.env.APNS_TOPIC ?? "com.countrivo.app";
 const host = process.env.APNS_HOST ?? "api.push.apple.com";
-const body = JSON.stringify({ aps: { alert: { title: "Countrivo", body: "Today’s six geography games are ready." }, sound: "default" } });
+const body = JSON.stringify({ aps: { alert: { title: "Countrivo", body: "Today’s geography games are ready." }, sound: "default" } });
 
 function localParts(now: Date, timeZone: string): { date: string; hour: number } {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(now);

@@ -24,9 +24,9 @@ let checks = 0;
 const check = (value, label) => {assert(value, label); checks++;};
 const out = '.check-render/daily-clay';
 mkdirSync(out, {recursive:true});
-let games, Clay, GameCard, GameRow, readDone;
+let games, Clay, COLOR_FRAMES, GameCard, GameRow, readDone;
 try {
-  ({Clay} = tsxRequire('../src/ui/clay.tsx', import.meta.url));
+  ({Clay, COLOR_FRAMES} = tsxRequire('../src/ui/clay.tsx', import.meta.url));
   ({GameCard} = tsxRequire('../src/ui/game-card.tsx', import.meta.url));
   ({GameRow} = tsxRequire('../src/ui/game-row.tsx', import.meta.url));
   ({readDone} = tsxRequire('../src/server/progress.ts', import.meta.url));
@@ -34,13 +34,13 @@ try {
   const {getAllGames,getDailyGames}=tsxRequire('../src/lib/data/registry.ts',import.meta.url);
   const {mainDailies,practiceGames}=tsxRequire('../src/features/home/lists.ts',import.meta.url);
   const {dailyRefs}=tsxRequire('../src/features/play/server.ts',import.meta.url);
-  // 25 November 2026: registry order, Flag Quiz last among the seven dailies, then the practice drills.
-  const order=['country-draft','geo-wordle','higher-or-lower','pinpoint','stat-guesser','blind-pick','flag-quiz','speed-flags','size-up','capital-quiz','flag-mixer'];
+  // 22 December 2026: registry order, Size Up and Flag Mixer after GeoWordle, Flag Quiz last among the nine dailies, then the practice drills.
+  const order=['country-draft','geo-wordle','size-up','flag-mixer','higher-or-lower','pinpoint','stat-guesser','blind-pick','flag-quiz','speed-flags','capital-quiz'];
   const slugs=items=>items.map(item=>item.slug);
   check(JSON.stringify(slugs(getAllGames()))===JSON.stringify(order),'Central roster follows the registry order');
   check(JSON.stringify(slugs(all))===JSON.stringify(order),'All visual presentations follow the complete central roster');
   check(JSON.stringify(slugs(dailyRefs()))===JSON.stringify(slugs(getDailyGames())),'Next-game choices follow the central daily order');
-  check(JSON.stringify(slugs(mainDailies()))===JSON.stringify(order.slice(1,7)),'Daily list follows registry order after its Draft anchor');
+  check(JSON.stringify(slugs(mainDailies()))===JSON.stringify(order.slice(1,9)),'Daily list follows registry order after its Draft anchor');
   check(JSON.stringify(slugs(practiceGames()))===JSON.stringify(order.slice(1)),'Practice list follows the same central order');
   games = all.filter(game => getDailyGames().some(daily=>daily.slug===game.slug));
 } finally {
@@ -48,6 +48,12 @@ try {
   if (originalCss) Module._extensions['.css'] = originalCss;
   else delete Module._extensions['.css'];
 }
+// Dailies whose clay has no generated colour frame. Size Up's folded map (stat-area-km2) is one frame that is
+// in colour as it is, so it shows in its original tone and has no "-color" bitmap; it stays here for good.
+// A daily that is waiting for its colour frame is listed here until the frame is committed.
+const plainDone = new Set(['size-up']);
+const framed = games.filter(game => !plainDone.has(game.slug));
+check(games.every(game => plainDone.has(game.slug) !== COLOR_FRAMES.has(`${game.clay}/${game.done}`)), 'Every daily either has a generated colour frame or is named as one without');
 let renderId = 0;
 const render = (Component, props) => renderToStaticMarkup(React.createElement(Component, props), {identifierPrefix:`fixture-${renderId++}-`});
 const day = '2026-10-28', edition = 'daily-clay-test';
@@ -56,13 +62,15 @@ const done = (date = day, e = edition) => readDone({get:() => ({value:encodeURIC
 for (const game of games) {
   // 25 November 2026 design pass: every tile shows its generated colour frame, played or not;
   // a finished daily is marked by its score badge, never by colour alone.
+  // A daily without a generated frame shows its own frame in the original tone, in every state alike.
+  const tone = plainDone.has(game.slug) ? 'original' : 'color';
   for (const [kind, props, expected] of [
-    ['fresh', {}, 'color'],
-    ['in progress', {progress:'Board in progress'}, 'color'],
-    ['complete, including zero score', {score:done()[game.slug]}, 'color'],
-    ['practice with daily score', {practice:true,score:done()[game.slug]}, 'color'],
-    ['yesterday', {score:done('2026-10-27')[game.slug]}, 'color'],
-    ['another edition', {score:done(day,'old-edition')[game.slug]}, 'color'],
+    ['fresh', {}, tone],
+    ['in progress', {progress:'Board in progress'}, tone],
+    ['complete, including zero score', {score:done()[game.slug]}, tone],
+    ['practice with daily score', {practice:true,score:done()[game.slug]}, tone],
+    ['yesterday', {score:done('2026-10-27')[game.slug]}, tone],
+    ['another edition', {score:done(day,'old-edition')[game.slug]}, tone],
   ]) {
     const html = render(GameCard, {game,...props});
     check(html.includes(`data-clay-tone="${expected}"`), `${game.slug}: ${kind} has ${expected} in first HTML`);
@@ -70,8 +78,13 @@ for (const game of games) {
     check(html.includes(`/${game.done}-color.webp`) === (expected === 'color'), `${game.slug}: ${kind} shows the generated colour bitmap`);
   }
   const row=render(GameRow,{slug:game.slug,title:game.title,href:`/games/${game.slug}/play?mode=daily`,dailyCompleted:true});
-  check(row.includes('data-clay-tone="color"')&&row.includes(`/${game.done}-color.webp`), 'Daily rows share the generated completed artwork');
-  check(render(GameRow,{slug:game.slug,title:game.title,href:`/games/${game.slug}/play?mode=practice`}).includes('data-clay-tone="color"'), 'Practice rows show the colour artwork too');
+  check(row.includes(`data-clay-tone="${tone}"`)&&row.includes(`/${game.done}-color.webp`)===(tone==='color'), `${game.slug}: daily rows share the tile's artwork (${tone})`);
+  check(render(GameRow,{slug:game.slug,title:game.title,href:`/games/${game.slug}/play?mode=practice`}).includes(`data-clay-tone="${tone}"`), `${game.slug}: practice rows show the same artwork`);
+  // An object with a single frame has nothing to alternate with: the lead card draws one image and no stop motion.
+  if (game.idle === game.done && plainDone.has(game.slug)) {
+    const lead = render(GameCard, {game, lead:'next'});
+    check(!lead.includes('clay-animated') && (lead.match(/<img /g) ?? []).length === 1, `${game.slug}: a one-frame object is drawn once on the lead card, without stop motion`);
+  }
 }
 const allHtml = renderToStaticMarkup(React.createElement('div',null,...games.map(game => React.createElement(GameCard,{key:game.slug,game,score:'0'}))));
 check(!allHtml.includes('<filter')&&!allHtml.includes('clay-material'), 'The full completed set contains no procedural SVG material');
@@ -79,7 +92,7 @@ check(!allHtml.includes('<filter')&&!allHtml.includes('clay-material'), 'The ful
 if (!process.env.PLAYWRIGHT_MODULE) throw new Error('Set PLAYWRIGHT_MODULE to the installed playwright-core/index.mjs.');
 const {chromium,webkit} = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href);
 const sharp = createRequire(import.meta.url)('sharp');
-for(const game of games){
+for(const game of framed){
   for(const width of [128,256,480]){
     const file=`public/clay/${game.clay}/${game.done}-color${width===480?'':`.${width}`}.webp`;
     const metadata=await sharp(file).metadata();
@@ -90,7 +103,7 @@ const tokens = readFileSync('src/styles/tokens.css','utf8').replace(/@theme\s*\{
 const palette = {'country-draft':'draft','geo-wordle':'geo','pinpoint':'pin','blind-pick':'blind','higher-or-lower':'higher','stat-guesser':'stat'};
 const rules = Object.entries(palette).map(([slug,token]) => `[data-game="${slug}"]{--game-accent:var(--color-game-${token})}`).join('');
 const art = (game,tone) => `<div class="art" data-game="${game.slug}" data-tone="${tone}">${render(Clay,{object:game.clay,state:game.done,tone,loading:'eager',sizes:'480px'})}</div>`;
-const fixture = `<html><head><base href="${base}/"><style>${tokens}\n${readFileSync('src/ui/clay.css','utf8')}\n${rules}\n*{box-sizing:border-box}body{margin:0;background:transparent;font:14px system-ui}.pair{display:flex}.art,.clay-object{position:relative;display:block;width:480px;height:480px}.clay-object img{display:block;width:100%;height:100%;object-fit:contain}.clay-motion-frame{position:absolute;inset:0}h2{margin:0;padding:12px}.tile{background:var(--game-accent);border-radius:12px;display:flex;flex-direction:column;align-items:center;padding:16px}.tile .art,.tile .clay-object{width:112px;height:112px}.tile h2{font-size:18px;text-align:center}.proof{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:16px;background:var(--color-paper)}@media(max-width:500px){.proof{grid-template-columns:repeat(2,1fr);gap:12px;padding:12px}.tile .art,.tile .clay-object{width:72px;height:72px}.tile h2{font-size:16px}}</style></head><body>${games.map(game=>`<section class="pair">${art(game,'monochrome')}${art(game,'color')}</section>`).join('')}</body></html>`;
+const fixture = `<html><head><base href="${base}/"><style>${tokens}\n${readFileSync('src/ui/clay.css','utf8')}\n${rules}\n*{box-sizing:border-box}body{margin:0;background:transparent;font:14px system-ui}.pair{display:flex}.art,.clay-object{position:relative;display:block;width:480px;height:480px}.clay-object img{display:block;width:100%;height:100%;object-fit:contain}.clay-motion-frame{position:absolute;inset:0}h2{margin:0;padding:12px}.tile{background:var(--game-accent);border-radius:12px;display:flex;flex-direction:column;align-items:center;padding:16px}.tile .art,.tile .clay-object{width:112px;height:112px}.tile h2{font-size:18px;text-align:center}.proof{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:16px;background:var(--color-paper)}@media(max-width:500px){.proof{grid-template-columns:repeat(2,1fr);gap:12px;padding:12px}.tile .art,.tile .clay-object{width:72px;height:72px}.tile h2{font-size:16px}}</style></head><body>${framed.map(game=>`<section class="pair">${art(game,'monochrome')}${art(game,'color')}</section>`).join('')}</body></html>`;
 const pixelReports = [];
 for (const [name, browserType] of [['chromium',chromium],['webkit',webkit]]) {
   const browser = await browserType.launch({headless:true,...(name==='chromium'?{executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'}:process.env.PLAYWRIGHT_WEBKIT?{executablePath:process.env.PLAYWRIGHT_WEBKIT}:{})});
@@ -101,7 +114,7 @@ for (const [name, browserType] of [['chromium',chromium],['webkit',webkit]]) {
     await page.locator('img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
     check(await page.locator('filter').count()===0, `${name}: artwork uses no SVG material`);
     check(await page.locator('[data-tone="color"] img').evaluateAll(images=>images.every(image=>/-color(?:\.(?:128|256))?\.webp$/.test(new URL(image.currentSrc).pathname)&&getComputedStyle(image).filter==='none')), `${name}: decoded generated color bitmaps have no filter`);
-    for (const game of games) {
+    for (const game of framed) {
       const raw = [];
       for (const tone of ['monochrome','color']) {
         const node = page.locator(`.art[data-game="${game.slug}"][data-tone="${tone}"]`);

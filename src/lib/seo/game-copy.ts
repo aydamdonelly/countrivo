@@ -103,7 +103,7 @@ export const GAME_COPY: Record<string, GameCopy> = {
   },
   "size-up": {
     about: [
-      "Size Up is a free country size comparison game. A well-known country stands at its true size, and beside it a second country starts too big or too small. Slide until the two sizes look right, lock in, and the true outline appears over yours with the real area.",
+      "Size Up is a free country size comparison game. A well-known country stands at its true size, and beside it a second country starts at exactly the same size. Slide until it is as big as it really is, lock in, and the true outline appears over yours with the real area. Five pairs make a board, new every day and the same for everyone.",
       "Every outline is drawn in an equal-area projection centred on its own country, all at one scale, so Greenland-style map distortion plays no part: what you see is the real size. Areas come from the same country data as the country pages.",
     ],
     faq: [
@@ -127,7 +127,7 @@ export const GAME_COPY: Record<string, GameCopy> = {
     subline: "A flag has lost one of its colours. Mix it back from memory.",
     about: [
       "Flag Mixer is a free flag colour game. Each round shows a real flag with one of its colours swapped for a wrong one. Three sliders, hue, vividness and lightness, mix it back. Lock in and your flag sits beside the real one, with points for how close the two shades look and one line on how yours differs.",
-      "A round is five flags, from well-known flags in everyday reds and blues to unusual shades at the end. The answer is always the shade in our flag set, the open-source flag-icons collection, and never a claim about an official colour standard.",
+      "A board is five flags, new every day and the same for everyone, from well-known flags in everyday reds and blues to unusual shades at the end. The answer is always the shade in our flag set, the open-source flag-icons collection, and never a claim about an official colour standard.",
     ],
     faq: [
       { q: "How is Flag Mixer scored?", a: "Each flag scores 0 to 100 by how different your mix looks from the shade in our flag set. A difference too small to see scores 100, a clearly recognisable but imperfect match scores about 70, and a clearly different colour scores little or nothing. The last flag counts double, so 600 is the maximum and par is 400." },

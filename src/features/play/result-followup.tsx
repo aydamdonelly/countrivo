@@ -25,7 +25,7 @@ interface ResultFollowupProps {
 export function ResultFollowup({ slug, mode, score, run, publishedName, onPublished }: ResultFollowupProps) {
   const [blockedRows, setBlockedRows] = useState<number[]>([]);
   const board = run?.leaderboard;
-  const dailySlug = board?.gameSlug ?? (slug === "speed-flags" || slug === "size-up" || slug === "capital-quiz" || slug === "flag-mixer" ? "country-draft" : slug);
+  const dailySlug = board?.gameSlug ?? (slug === "speed-flags" || slug === "capital-quiz" ? "country-draft" : slug);
   const daily = gamePresentation(dailySlug);
   // A name change answers with a run that carries no crowd standing; the result card keeps the one it shows.
   const published = onPublished ? (next: ServerGameRun) => onPublished(keepCrowdStanding(run, next)) : undefined;
@@ -34,7 +34,7 @@ export function ResultFollowup({ slug, mode, score, run, publishedName, onPublis
       <header><h2 className="t-h3">{dailySlug === slug ? "Today’s leaderboard" : `${daily?.title ?? "Daily"} leaderboard`}</h2><span className="t-meta">Daily</span></header>
       {board?.available && board.entries.length ? <ol className="standing-list" aria-label="Published daily scores">{board.entries.filter(entry => !blockedRows.includes(entry.runId)).map(entry => <li className="standing-row" key={entry.runId}><RankMarker className="standing-rank" rank={entry.rank} /><span className="standing-name"><PlayerFlag iso2={entry.countryCode} className="standing-flag" /><span className="standing-label">{entry.displayName}</span></span><b className="standing-score num">{entry.scoreDisplay}</b><ReportName runId={entry.runId} name={entry.displayName} onBlocked={() => setBlockedRows(previous => [...previous, entry.runId])}/></li>)}</ol> : <p className="t-meta text-mute">{board?.available === false ? "The daily leaderboard couldn’t be opened." : "Today’s challenge is ready."}</p>}
       <p className="practice-unranked t-meta">Your practice score: <b>{score}</b> · unranked</p>
-      <GamePlayLink slug={dailySlug} href={`/games/${dailySlug}/play?mode=daily`} className="btn btn-secondary" pendingLabel="Opening">Play today’s {daily?.title ?? "game"} to join</GamePlayLink>
+      <GamePlayLink slug={dailySlug} href={`/games/${dailySlug}/play?mode=daily`} className="btn btn-secondary" pendingLabel="Opening"><span>Play today’s {daily?.title ?? "game"}<span className="practice-join-tail"> to join</span></span></GamePlayLink>
       <NavigationLink href={`/games/${dailySlug}/leaderboard`} className="standing-full t-meta">Full leaderboard<ChevronRightIcon size={16} /></NavigationLink>
     </section></>}
   </div>;

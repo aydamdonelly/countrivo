@@ -1,22 +1,23 @@
 # Countrivo
 
-> Countrivo is a free geography games site with seven daily games and unlimited practice. No account is needed. New daily boards arrive at midnight Europe/Berlin time, and everyone gets the same boards that day. The same games are in the Countrivo iPhone app.
+> Countrivo is a free geography games site with nine daily games and unlimited practice. No account is needed. New daily boards arrive at midnight Europe/Berlin time, and everyone gets the same boards that day. The same games are in the Countrivo iPhone app.
 
 ## Daily games
 
 - [Country Draft](https://countrivo.com/games/country-draft): the daily world draft. Five rounds: choose one of three countries, pick one of its famous people and give them a cabinet job. Points appear after each appointment; the maximum is 195.
 - [GeoWordle](https://countrivo.com/games/geo-wordle): a Wordle-style geography game. Find the hidden country in six guesses using distance and direction clues. Daily puzzle plus unlimited practice.
-- [Pinpoint](https://countrivo.com/games/pinpoint): place five countries on a blank world map. Closer pins score more, the fifth round counts double, maximum 1,200.
-- [Flag Quiz](https://countrivo.com/games/flag-quiz): a twenty-second flag sprint. Four names per flag, a wrong answer costs two seconds, score is the number of flags named.
+- [Size Up](https://countrivo.com/games/size-up): size a country by eye. A well-known country stands at its true size; slide a second country until it is as big as it really is beside it. Five pairs a day, the last counts double, maximum 600.
+- [Flag Mixer](https://countrivo.com/games/flag-mixer): one colour of a flag is wrong. Mix it back with three sliders and see how close your shade was. Five flags a day, the last counts double, maximum 600.
 - [Higher or Lower](https://countrivo.com/games/higher-or-lower): ten calls on one statistic a day, such as population or area. Is the next country higher or lower? The last three calls count double, maximum 13.
+- [Pinpoint](https://countrivo.com/games/pinpoint): place five countries on a blank world map. Closer pins score more, the fifth round counts double, maximum 1,200.
 - [Stat Guesser](https://countrivo.com/games/stat-guesser): guess five numbers about countries on a ruler with two reference countries. The last round counts double, maximum 600.
 - [Blind Pick](https://countrivo.com/games/blind-pick): eight countries arrive one at a time; place each on one of eight world rankings. The score is the gap to the best possible board, perfect is zero.
+- [Flag Quiz](https://countrivo.com/games/flag-quiz): a twenty-second flag sprint. Four names per flag, a wrong answer costs two seconds, score is the number of flags named.
 
 ## Practice
 
 - [Unlimited practice](https://countrivo.com/practice): fresh boards for every game, as often as you like, never on the leaderboard.
 - [Speed Flags](https://countrivo.com/games/speed-flags): thirty seconds, two names per flag, a wrong answer costs three seconds. Practice only.
-- [Flag Mixer](https://countrivo.com/games/flag-mixer): one colour of a flag is swapped for a wrong one. Mix it back with three sliders and see how close your shade was. Five flags a round, maximum 600. Practice only.
 - [Flags of Europe](https://countrivo.com/practice/europe-flags): practise the flags of European countries.
 
 ## Guides and reference

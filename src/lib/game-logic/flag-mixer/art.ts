@@ -28,6 +28,24 @@ export function paintArt(art: string, palette: readonly number[], mixSlot: numbe
     .replace(/\{p\}/g, prefix);
 }
 
+/**
+ * The template with colours taken out: the slot to mix is painted `paint`, every other slot
+ * `others`. The board draws its stripes through it: with white for the part to mix and black
+ * for the rest it is the content of an SVG mask that is open exactly where the part shows in
+ * the finished flag, so a star that lies on a field cuts its own shape out of the field's
+ * stripes. It holds no palette colour at all. Ids follow the `{p}` rule of `paintArt`, so a
+ * second copy of a template on a page takes its own prefix.
+ */
+export function paintMask(art: string, paletteSize: number, mixSlot: number, prefix: string, paint: string, others = "none"): string {
+  return art
+    .replace(/\{c(\d+)\}/g, (_match, index: string) => {
+      const i = Number(index);
+      if (i === mixSlot) return paint;
+      return i < paletteSize ? others : "none";
+    })
+    .replace(/\{p\}/g, prefix);
+}
+
 /** Everything a template may contain. The build script refuses a flag outside it; the check script re-reads the shipped file. */
 export const ART_TAGS: ReadonlySet<string> = new Set(["g", "path", "rect", "circle", "ellipse", "polygon", "polyline", "line", "defs", "clipPath", "use", "marker"]);
 export const ART_ATTRIBUTES: ReadonlySet<string> = new Set([

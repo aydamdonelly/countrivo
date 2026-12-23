@@ -113,7 +113,7 @@ interface StatsRow {
 }
 
 /**
- * Lifetime history over the seven registry games. `user_game_stats` still holds rows for the
+ * Lifetime history over the registry's daily games. `user_game_stats` still holds rows for the
  * games that were cut, and those rows are dropped here BEFORE anything is counted, so the
  * Numbers line and the Games list below it can never disagree (a profile used to read
  * `44 runs · 9 games` above a list of five).

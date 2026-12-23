@@ -3,6 +3,10 @@
   .play-root[data-game="higher-or-lower"] > .pb, .play-root[data-game="flag-quiz"] > .pb, .play-root[data-game="stat-guesser"] > .pb { display: none; }
   .quick-remote { display: flex; flex-direction: column; gap: 16px; }
   .quick-remote .qr-result { width: 100%; max-width: 720px; margin-inline: auto; scroll-margin-block: 16px; }
+  /* An error is never below the fold: where the notice row would be out of sight, it holds on to the bottom edge of the
+     screen (above the home indicator), over whatever stands there. Nothing scrolls and nothing above it moves. In
+     Higher or Lower the notice stands in the row under the buttons (.qr-under below), which holds on the same way. */
+  .quick-remote > .session-notice[data-state="error"], .qr-under[data-state="error"] { position: sticky; bottom: env(safe-area-inset-bottom, 0px); z-index: 1; background: var(--color-paper); }
   .qr-header { display: flex; align-items: center; gap: 12px; min-height: 56px; padding-block: 6px; }
   .qr-header > a { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; min-height: 44px; margin-left: -12px; }
   .qr-header > img { flex: none; object-fit: contain; }
@@ -13,28 +17,95 @@
   .play-root[data-game="higher-or-lower"] .quick-remote > .prog { max-width: none; }
   @media (min-width: 1024px) { .play-root:is([data-game="flag-quiz"], [data-game="stat-guesser"]) .qr-header { width: 100%; max-width: 720px; margin-inline: auto; } } /* the header lines up with the 720 board (the result widens it again, play.css) */ /* the pips and score span the two country cards */
   .qr-higher { display: flex; flex-direction: column; gap: 20px; }
-  /* the question sits between the cards and the two calls, so the calls have a subject */
-  .qr-question { text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
-  .qr-verdict-line { text-align: center; font-weight: 600; text-wrap: balance; overflow-wrap: anywhere; }
+  /* The question sits between the cards and the two calls, so the calls have a subject. It shares one reserved slot
+     with the verdict that replaces it (two lines on a phone, three on a narrow one, two on a tablet, one from
+     1024 px), and the verdict keeps the room of its question, so Next stands exactly where the calls stood. */
+  .qr-prompt { display: grid; align-items: center; min-height: 48px; }
+  /* Tall screens also hold the room for a long country: a third line for the question up to 479 px wide here (from
+     480 px no question of the pool needs one), a second line for the name in the cards below. The pair the timer
+     deals then changes no height, and its calls stand where Next stood. Measured over 2000 practice pairs of one day
+     at 344 to 1440 px; what is left is the one question in a thousand that needs a line more than its slot (four
+     lines up to 360 px, two from 1024 px). "Tall" is a small viewport of more than 600 px: with that room the buttons
+     of a 375 px phone end about 564 px down the page and the row under them about 624 px down. The clamp is the
+     switch (zero or negative on a shorter screen: the lower bound). A shorter screen, an iPhone SE in a browser with
+     its bars showing, keeps the compact board: there a name of two lines or a question of three still moves the
+     buttons by a line between two rounds, because the lines kept for them would push the buttons under the fold.
+     The legacy sheet (scripts/postcss-legacy.cjs) writes vh for svh, so an old browser measures its largest
+     viewport instead. */
+  @media (max-width: 479px) { .qr-prompt { min-height: clamp(48px, (100svh - 600px) * 9999, 72px); } }
+  .qr-prompt > p { grid-area: 1 / 1; min-width: 0; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+  .qr-prompt-room { visibility: hidden; }
+  .qr-verdict-line { font-weight: 600; }
   .qr-verdict-line.is-wrong { color: var(--color-ember); }
-  .qr-direction { display: inline-flex; vertical-align: middle; margin-left: 6px; color: var(--color-mute); }
   .qr-stage-title { display: flex; justify-content: center; align-items: center; gap: 10px; }
+  .qr-higher .qr-stage-title { min-height: 26px; } /* the x2 chip of the last three rounds is 26 px tall */
   .qr-multiplier { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; min-height: 26px; padding: 2px 8px; border-radius: var(--radius-chip); background: var(--color-card); font-weight: 600; }
   .qr-info { color: var(--color-mute); }
   .qr-info summary { display: flex; align-items: center; gap: 6px; width: fit-content; min-width: 44px; min-height: 44px; cursor: pointer; list-style: none; }
   .qr-info summary:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
   .qr-info p { margin: 4px 0 8px; }
+  /* Higher or Lower keeps one row under the buttons in both phases, so nothing next to them moves. On the right the
+     switch for the automatic Next, there before the first countdown ever runs. On the left Source while a reveal
+     rests, and the status line of a slow request, which a phone would otherwise show at or below its bottom edge.
+     An error needs the width: it takes a line of its own right under the buttons, and Source and the switch move
+     under it. Where that is below the fold the error holds on to the bottom edge of the screen (the sticky rule at
+     the top), and only the 44 px line of the switch under it stays out of sight. Where there is no switch (reduced
+     motion, forced colours) there may be no second line, so the block holds on with its own bottom edge.
+     Source and the status line are never there at the same time and share one cell, so neither moves when the
+     other comes or goes (a box that changes its place counts as a layout shift even while it is empty). Source
+     follows the notice in the document, so it lies on top and takes the tap. */
+  .qr-under { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; column-gap: 12px; width: 100%; max-width: 640px; min-height: 44px; margin-inline: auto; }
+  .qr-under > .session-notice, .qr-under > .qr-info { grid-area: 1 / 1; min-width: 0; }
+  .qr-under > .qr-auto { grid-area: 1 / 2; }
+  .qr-under[data-state="error"] > .session-notice { grid-area: 1 / 1 / 2 / 3; }
+  .qr-under[data-state="error"] > .qr-info { grid-area: 2 / 1; }
+  .qr-under[data-state="error"] > .qr-auto { grid-area: 2 / 2; }
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) { .qr-under[data-state="error"] { bottom: calc(env(safe-area-inset-bottom, 0px) - 44px); } }
+  .qr-auto { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--color-mute); cursor: pointer; }
+  .qr-auto:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+  .qr-auto-track { position: relative; flex: none; width: 34px; height: 20px; border-radius: var(--radius-btn); box-shadow: inset 0 0 0 1px var(--color-mute); }
+  .qr-auto-track::after { content: ""; position: absolute; top: 4px; left: 4px; width: 12px; height: 12px; border-radius: var(--radius-knob); background: var(--color-mute); }
+  .qr-auto[aria-checked="true"] .qr-auto-track { background: var(--color-ink); box-shadow: none; }
+  .qr-auto[aria-checked="true"] .qr-auto-track::after { background: var(--color-paper); transform: translateX(14px); }
+  /* Where the board never moves on by itself (reduced motion, forced colours) the switch would switch nothing. */
+  @media (prefers-reduced-motion: reduce), (forced-colors: active) { .qr-auto { display: none; } }
   .qr-stat { font-weight: 500; }
   .qr-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .qr-country { display: flex; flex-direction: column; gap: 4px; min-height: 176px; padding: 16px; background: var(--color-card); border-radius: var(--radius-card); }
-  .qr-country > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .qr-country > div > .t-h3 { min-width: 0; }
-  .qr-verdict { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; flex: none; }
-  .qr-value { font-family: var(--font-display); font-size: clamp(32px, 7vw, 48px); line-height: 1.1; margin-top: auto; padding-top: 12px; overflow-wrap: anywhere; }
+  /* The head of a card. On a phone: the flag and the verdict mark on one line, the name under them. The mark has its
+     place from the start, so the reveal adds no line and no card grows under a finger. */
+  .qr-country > div { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "flag mark" "name name"; align-items: center; gap: 8px; }
+  .qr-country > div > .flag { grid-area: flag; }
+  .qr-country > div > .t-h3 { grid-area: name; min-width: 0; min-height: clamp(24px, (100svh - 600px) * 9999, 48px); } /* two lines on a tall screen, see .qr-prompt */
+  /* The longest names of the pool would need a third line in a narrow card, and a line more moves the buttons. They are
+     set a step smaller instead, as far as the width asks for it (board.tsx marks them by their length). */
+  @media (max-width: 413px) { .qr-country > div > .t-h3[data-long="2"] { font-size: min(19px, 4.1vw); } }
+  @media (max-width: 374px) { .qr-country > div > .t-h3[data-long="1"] { font-size: min(19px, 5vw); } }
+  .qr-mark { grid-area: mark; display: flex; justify-content: flex-end; min-height: 24px; }
+  .qr-verdict { display: inline-flex; align-items: center; gap: 4px; }
+  /* The value. On a phone the word of a value ("million", "thousand") sits whole under its figure, at a size that fits
+     the longest of them. A game that shows such values keeps both lines for every value (data-lines, board.tsx): the
+     hidden one and a figure without a word stand on the first of them. The arrow takes no room. */
+  .qr-value { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: baseline; font-family: var(--font-display); font-size: min(8vw, clamp(32px, 7vw, 48px)); line-height: 1.1; margin-top: auto; padding-top: 12px; overflow-wrap: anywhere; }
+  .qr-value > span { min-width: 0; }
+  .qr-value-word { order: 2; flex-basis: 100%; overflow-wrap: normal; }
+  .qr-value[data-lines="2"] { min-height: calc(2.2em + 12px); }
+  .qr-direction { order: 1; align-self: center; width: 0; color: var(--color-mute); }
+  .qr-direction > svg { margin-left: 6px; }
+  @media (min-width: 768px) {
+    .qr-prompt { min-height: 48px; } /* two lines: on a tablet one question in seventy needs the second */
+    .qr-country > div { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "flag name mark"; }
+    .qr-country > div > .t-h3 { min-height: 0; }
+    .qr-mark { min-width: 76px; }
+    .qr-value-word { order: 0; flex-basis: auto; margin-left: 0.25em; }
+    .qr-value[data-lines="2"] { min-height: 0; }
+  }
   .qr-country > .t-meta { color: var(--color-mute); }
   .qr-country-reveal { animation: qr-stamp 420ms var(--ease-out); }
-  .qr-call-controls { display: flex; gap: 8px; }
+  /* One tap per round: the fill on Next runs exactly as long as AUTO_ADVANCE_MS in src/games/higher-or-lower/auto-advance.ts. */
+  .qr-call-controls { display: flex; gap: 8px; --qr-auto-advance: 1500ms; }
   .qr-call-controls > * { width: 100%; max-width: 640px; margin: 0 auto; min-height: 56px; }
+  .qr-call-controls > .btn.btn-primary { min-height: 56px; } /* Next is as tall as the calls it takes turns with */
   .qr-call { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; border-radius: var(--radius-btn); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-wait), var(--lift); color: var(--color-ink); font-size: 17px; font-weight: 600; }
   .qr-call:enabled:active { background: var(--color-line); }
   .qr-call > span { display: inline-flex; }
@@ -63,6 +134,8 @@
   .qr-history-double { display: inline-flex; align-items: center; margin-left: 8px; padding: 0 6px; border-radius: var(--radius-chip); background: var(--color-card); color: var(--color-ink); font-weight: 600; vertical-align: 2px; }
   .qr-history summary { cursor: pointer; min-height: 44px; font-weight: 500; }
   .qr-history-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; align-items: center; border-top: 1px solid var(--color-line); padding: 12px 0; }
+  /* Practice Higher or Lower is a streak: its recap rows carry no points column. */
+  .qr-history[data-points="none"] .qr-history-row { grid-template-columns: 18px minmax(0, 1fr); }
   .qr-history-row > span:nth-child(2) { display: flex; flex-direction: column; gap: 4px; }
   .qr-history-row small .ic { display:inline-block; vertical-align:middle; margin-inline:4px; }
   .qr-history-row small { color: var(--color-mute); }
@@ -71,9 +144,9 @@
   .qr-next small { color: var(--color-mute); }
   .qr-play { background: var(--color-ink); color: var(--color-on-ink); padding: 10px 16px; border-radius: var(--radius-ctl); }
   .qr-error { margin-top: 12px; }
-  @media (hover: hover) { .qr-call:enabled:hover { background: var(--color-surface-raised); box-shadow: inset 0 0 0 1px var(--color-faint), var(--lift); } .qr-call:enabled:active { background: var(--color-line); } }
-  @media (min-width: 1024px) { .qr-header { min-height: 64px; } .qr-pair { gap: 40px; } .qr-country { min-height: 220px; padding: 24px; } .qr-value { font-size: 64px; } .qr-call-controls { width: 100%; max-width: 640px; margin-inline: auto; } .qr-stat-game .t-big { font-size: 56px; } }
-  @media (max-width: 359px) { .qr-header { gap: 8px; } .qr-header > img { width: 32px; height: 32px; } .qr-header h1 { font-size: 18px; } .qr-country { padding: 12px; } .qr-country > div > .t-h3 { font-size: 18px; } .qr-value { font-size: 30px; } .qr-stat-game .t-big { font-size: 36px; } .qr-ref-label { font-size: 11px; } }
+  @media (hover: hover) { .qr-call:enabled:hover { background: var(--color-surface-raised); box-shadow: inset 0 0 0 1px var(--color-faint), var(--lift); } .qr-call:enabled:active { background: var(--color-line); } .qr-auto:hover { color: var(--color-ink); } }
+  @media (min-width: 1024px) { .qr-header { min-height: 64px; } .qr-pair { gap: 40px; } .qr-country { min-height: 220px; padding: 24px; } .qr-value { font-size: 64px; } .qr-prompt { min-height: 26px; } .qr-call-controls { width: 100%; max-width: 640px; margin-inline: auto; } .qr-stat-game .t-big { font-size: 56px; } }
+  @media (max-width: 359px) { .qr-header { gap: 8px; } .qr-header > img { width: 32px; height: 32px; } .qr-header h1 { font-size: 18px; } .qr-country { padding: 12px; } .qr-country > div > .t-h3 { font-size: 18px; } .qr-prompt { min-height: 72px; } .qr-stat-game .t-big { font-size: 36px; } .qr-ref-label { font-size: 11px; } }
   @keyframes qr-plop { 0% { transform: scale(1.05, 0.86); } 32% { transform: scale(0.94, 1.08); } 68% { transform: scale(1.03, 0.98); } 100% { transform: none; } }
   @keyframes qr-stamp {
     0% { transform:translate3d(0, 12px, 0) rotate(-0.8deg) scale(0.975); }
@@ -82,12 +155,18 @@
   }
   @media(prefers-reduced-motion:no-preference) {
     .qr-call { transition:transform 140ms var(--ease-out); }
+    /* calls that come to life (after the dealing guard, after an answer) ease in; a pressed call still turns ink at once */
+    .qr-call:enabled { transition:transform 140ms var(--ease-out), color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out); }
+    .qr-auto-track, .qr-auto-track::after { transition:transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out); }
     .qr-call:enabled:active { transform:translateY(2px) scale(0.975); }
     .qr-call[aria-pressed="true"]:disabled { transform:translateY(1px) scale(0.985); }
     .qr-country-reveal .qr-value { animation:qr-value-settle 400ms var(--ease-out); transform-origin:left bottom; }
     .qr-country-reveal .qr-verdict { animation:qr-verdict-settle 360ms var(--ease-out); }
+    .qr-call-controls > .btn[data-auto="armed"] { position: relative; isolation: isolate; overflow: hidden; }
+    .qr-call-controls > .btn[data-auto="armed"]::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--color-mute); transform-origin: left center; transform: scaleX(0); animation: qr-auto-fill var(--qr-auto-advance) linear forwards; }
   }
   @keyframes qr-value-settle { 0% {transform:scale(0.9);} 65% {transform:scale(1.035);} 100% {transform:none;} }
   @keyframes qr-verdict-settle { from {transform:translate3d(0, -5px, 0) scale(0.85);} to {transform:none;} }
+  @keyframes qr-auto-fill { to { transform: scaleX(1); } }
   @media (prefers-reduced-motion: reduce) { .qr-clay-reveal, .qr-country-reveal { animation: none; } }
 }

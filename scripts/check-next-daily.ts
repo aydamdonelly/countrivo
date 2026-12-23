@@ -13,13 +13,14 @@ function check(value: unknown, label: string) { assert.ok(value, label); checks+
 // still list their next dailies in table order, and no current daily reaches either of them.
 const table = getDailyGames().flatMap((game) => isGameSlug(game.slug) ? [{ slug: game.slug, title: game.title }] : []);
 const order: string[] = table.map((daily) => daily.slug);
-check(JSON.stringify(order) === JSON.stringify(["country-draft", "geo-wordle", "higher-or-lower", "pinpoint", "stat-guesser", "blind-pick", "flag-quiz"]), "The table order this check was written against");
+check(JSON.stringify(order) === JSON.stringify(["country-draft", "geo-wordle", "size-up", "flag-mixer", "higher-or-lower", "pinpoint", "stat-guesser", "blind-pick", "flag-quiz"]), "The table order this check was written against");
 
 // 1. With nothing else finished every game hands over to its successor; the last one wraps to the first.
 order.forEach((slug, index) => {
   check(nextDailyAfter(table, new Set([slug]), slug)?.slug === order[(index + 1) % order.length], `${slug} hands over to its successor`);
 });
-check(nextDailyAfter(table, new Set(["geo-wordle"]), "geo-wordle")?.slug === "higher-or-lower", "A GeoWordle start is offered Higher or Lower, not Country Draft");
+check(nextDailyAfter(table, new Set(["geo-wordle"]), "geo-wordle")?.slug === "size-up", "A GeoWordle start is offered Size Up, not Country Draft");
+check(nextDailyAfter(table, new Set(["geo-wordle", "size-up"]), "size-up")?.slug === "flag-mixer" && nextDailyAfter(table, new Set(["geo-wordle", "size-up", "flag-mixer"]), "flag-mixer")?.slug === "higher-or-lower", "Size Up hands over to Flag Mixer, Flag Mixer to Higher or Lower");
 
 // 2. Every set of finished games, every game just played, against an independent reference by rotation.
 for (let mask = 0; mask < 1 << order.length; mask++) {
@@ -45,15 +46,23 @@ check(nextDailyAfter([{ slug: "only" }], new Set<string>(), "only") === undefine
 const base = { dailies: table, dayScores: { "country-draft": "142 / 195" }, dateKey: "2026-12-21", activity: undefined };
 const mid = dailyProgress({ ...base, shotToday: ["country-draft"] }, "pinpoint", "880 of 1,200");
 check(mid.next?.slug === "stat-guesser", "After Pinpoint with Draft done: Stat Guesser");
-check(mid.done === 2 && mid.total === 7 && mid.dayShare === undefined, "Counts and the day share are untouched");
+check(mid.done === 2 && mid.total === 9 && mid.dayShare === undefined, "Counts and the day share are untouched");
 check(JSON.stringify(mid.dailies.map((daily) => daily.slug)) === JSON.stringify(order), "The day strip keeps table order");
 check(mid.scores.pinpoint === "880 of 1,200" && mid.scores["country-draft"] === "142 / 195", "Scores carry the game just played");
 const first = dailyProgress({ ...base, dayScores: {}, shotToday: [] }, "geo-wordle", "3/6");
-check(first.next?.slug === "higher-or-lower" && first.done === 1, "The first game of the day is GeoWordle: Higher or Lower is next");
+check(first.next?.slug === "size-up" && first.done === 1, "The first game of the day is GeoWordle: Size Up is next");
 const reload = dailyProgress({ ...base, shotToday: ["country-draft", "pinpoint"] }, "pinpoint", undefined);
 check(reload.next?.slug === "stat-guesser" && reload.done === 2, "A reload of a finished game (its slug already in shotToday) gives the same answer");
 const last = dailyProgress({ ...base, shotToday: order.filter((slug) => slug !== "geo-wordle") }, "geo-wordle", "3/6");
-check(last.next === undefined && typeof last.dayShare === "string" && last.done === 7, "The last game completes the day");
+check(last.next === undefined && typeof last.dayShare === "string" && last.done === 9, "The last game completes the day");
+// A device that finished every older daily before Size Up and Flag Mixer became dailies: the day is open again, and the two new games are what it is offered.
+const before = ["country-draft", "geo-wordle", "higher-or-lower", "pinpoint", "stat-guesser", "blind-pick", "flag-quiz"];
+const releaseDay = dailyProgress({ ...base, shotToday: before }, "flag-quiz", undefined);
+check(releaseDay.done === 7 && releaseDay.total === 9 && releaseDay.next?.slug === "size-up" && releaseDay.dayShare === undefined, "Every older daily finished before the release: 7 of 9, Size Up is next, the day is not complete");
+const releaseLast = dailyProgress({ ...base, dayScores: Object.fromEntries([...before, "size-up"].map((slug) => [slug, "1"])), shotToday: [...before, "size-up"] }, "flag-mixer", "412 of 600");
+check(releaseLast.done === 9 && releaseLast.next === undefined && typeof releaseLast.dayShare === "string", "The two new games complete that day again");
+const shared = (releaseLast.dayShare ?? "").split("\n");
+check(shared.length === 11 && shared[3] === "Size Up: 1" && shared[4] === "Flag Mixer: 412 of 600", "A full day shares a title line, nine score lines in table order and the link");
 const wrap = dailyProgress({ ...base, shotToday: ["pinpoint", "stat-guesser", "blind-pick"] }, "flag-quiz", "9 flags");
 check(wrap.next?.slug === "country-draft", "After Flag Quiz the offer wraps to the first unfinished game");
 

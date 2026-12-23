@@ -79,7 +79,7 @@ export const GAME_CONTENT: Record<string, GameContent> = {
     steps: ["No borders, no labels.", "Closer taps score more.", "The last one counts double."],
     facts: ["5 countries", "Par 720", "About 2 minutes"],
     rules: ["Tap the blank coastline map to place your pin", "Adjust your pin, then choose Drop pin", "Inside the country or within 25 km scores 200; further misses lose points by distance and countries passed", "Five rounds, with the last worth double. Maximum 1,200. Approximate borders from Natural Earth."],
-    related: ["geo-wordle", "country-draft", "flag-quiz", "stat-guesser"],
+    related: ["size-up", "geo-wordle", "country-draft", "flag-quiz"],
   },
   "geo-wordle": {
     how: "Find the hidden country in six guesses.",
@@ -91,7 +91,7 @@ export const GAME_CONTENT: Record<string, GameContent> = {
       "Compare the clues from each guess to narrow down the map",
       "Find the hidden country in six guesses. A new daily puzzle arrives at midnight Berlin time",
     ],
-    related: ["flag-quiz", "higher-or-lower", "blind-pick", "country-draft"],
+    related: ["size-up", "flag-quiz", "higher-or-lower", "country-draft"],
   },
   "stat-guesser": {
     how: "Guess five numbers about the world.",
@@ -117,16 +117,16 @@ export const GAME_CONTENT: Record<string, GameContent> = {
   },
   "size-up": {
     how: "Set the size of a country next to a well-known one, by eye, then see its true outline.",
-    steps: ["A well-known country stands at its true size.", "Slide to grow or shrink the country beside it.", "Lock in to see its true outline. The last counts double."],
+    steps: ["Two countries start at the same size. The left one is real.", "Slide until the right one is as big as it really is.", "Lock in to see its true outline. The last counts double."],
     facts: ["5 countries", "Up to 100 each", "Last counts double"],
     rules: [
       "A well-known country stands on the left at its true size, with its area",
-      "Beside it, a second country starts too big or too small. Slide to set its size, then lock in",
-      "The true outline appears dashed over yours, with the real area",
+      "Beside it, a second country starts at exactly the same area. Slide to its real size, then lock in",
+      "The true outline appears over your guess, with the real area",
       "Exact scores 100; twice or half the area still scores 70; ten times off scores 0",
-      "Five countries make a round and the last counts double, so 600 is the maximum",
+      "Five countries make a board and the last counts double, so 600 is the maximum and par is 420",
     ],
-    related: ["pinpoint", "stat-guesser", "geo-wordle", "capital-quiz"],
+    related: ["flag-mixer", "pinpoint", "stat-guesser", "geo-wordle"],
   },
   "capital-quiz": {
     how: "A country is named. Pick its capital from four cities, then see the answer.",
@@ -143,16 +143,16 @@ export const GAME_CONTENT: Record<string, GameContent> = {
   },
   "flag-mixer": {
     how: "One colour of a flag is swapped for a wrong one. Mix it back by eye, then see how close you were.",
-    steps: ["One colour of a flag is swapped for a wrong one.", "Mix it back with three sliders, then lock in.", "The closer the shade, the more points. The last flag counts double."],
+    steps: ["One colour of the flag is wrong. Stripes mark it.", "Mix the right shade with three sliders.", "Lock in to see the real flag. The last flag counts double."],
     facts: ["5 flags", "Up to 100 a flag", "Last flag counts double"],
     rules: [
-      "Each round shows a flag with one of its colours swapped for a wrong one",
+      "Each round shows a flag with one colour swapped for a wrong one; stripes mark the part until you start mixing",
       "Three sliders mix the colour: hue, vividness and lightness",
       "Lock in to see your flag beside the one in our flag set",
       "Up to 100 points a flag, more the closer your shade looks",
-      "Five flags make a round; the last counts double, so 600 is the maximum and par is 400",
+      "Five flags make a board; the last counts double, so 600 is the maximum and par is 400",
     ],
-    related: ["flag-quiz", "speed-flags", "stat-guesser", "pinpoint"],
+    related: ["size-up", "flag-quiz", "speed-flags", "stat-guesser"],
   },
   "speed-flags": {
     how: "Thirty seconds. Two names per flag. A wrong one costs 3 seconds.",
@@ -164,6 +164,7 @@ export const GAME_CONTENT: Record<string, GameContent> = {
       "A wrong answer takes 3 seconds off the clock",
       "Score: the number of flags you get right",
     ],
+    related: ["flag-quiz", "flag-mixer", "capital-quiz", "geo-wordle"],
   },
 };
 

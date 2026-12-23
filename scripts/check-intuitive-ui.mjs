@@ -31,7 +31,7 @@ try {
   page.on('request',request=>{if(request.method()==='POST'&&request.headers()['next-action'])posts++;});
   page.on('pageerror',error=>errors.push(error.message));
   await page.route('**/*',async route=>{if(route.request().method()==='POST'&&route.request().headers()['next-action'])await route.abort();else await route.continue();});
-  for(const [name,path] of [['home','/'],['practice','/practice'],...['country-draft','flag-quiz','higher-or-lower','stat-guesser','geo-wordle','pinpoint','blind-pick','speed-flags'].map(slug=>[slug,`/games/${slug}/play?mode=practice`])]) {
+  for(const [name,path] of [['home','/'],['practice','/practice'],...['country-draft','flag-quiz','higher-or-lower','stat-guesser','geo-wordle','size-up','flag-mixer','pinpoint','blind-pick','speed-flags'].map(slug=>[slug,`/games/${slug}/play?mode=practice`])]) {
    const response=await page.goto(base+path,{waitUntil:'networkidle'});
    await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].filter(image=>{const r=image.getBoundingClientRect();return image.checkVisibility()&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;}).map(image=>image.decode().catch(()=>{})));});
    check(response?.status()===200,`${name}@${width} HTTP`);

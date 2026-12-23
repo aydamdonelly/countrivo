@@ -1,5 +1,7 @@
 import type { Codec } from "@/games/types";
-import type { MixerAction } from "./module";
+
+/** `lock` carries the three slider values; `next` closes the reveal. */
+export type MixerAction = { t: "lock"; h: number; s: number; l: number } | { t: "next" };
 
 /**
  * The action log: the version tag `m1`, then one token per action. `l{h}.{s}.{l};` locks a mix
@@ -7,16 +9,39 @@ import type { MixerAction } from "./module";
  * stored log reads at a glance), `n` closes the reveal. A finished run is five locks and five
  * closes, 72 characters at most; anything over 80 is refused.
  *
- * Only the action type is imported, so this file pulls no flag data into the play page.
+ * The session layer uses this codec as its validator: a move is accepted only when it can be
+ * written and read back (src/server/game-sessions.ts, plan). So `enc` throws on everything
+ * that is not exactly a lock of three whole numbers in range or a next, and `dec` throws on
+ * every token it does not fully consume. The file imports types only and no flag data.
  */
 const VERSION = "m1";
 const MAX_LENGTH = 80;
 const PART = "(0|[1-9]\\d{0,2})";
 const LOCK = new RegExp(`^l${PART}\\.${PART}\\.${PART};`);
 
+function whole(value: unknown, max: number): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= max;
+}
+
+/**
+ * One action as its token. Typed as unknown because the value arrives from a request: anything
+ * but a next or a lock of three whole numbers in range throws, so an unknown `t` is never
+ * written as a next and a numeric string never as a number. Keys the token has no place for
+ * (a `points` a client might add) are simply not written: what is stored and scored is the
+ * token read back.
+ */
+function token(action: unknown): string {
+  if (typeof action !== "object" || action === null || Array.isArray(action) || !("t" in action)) throw new Error("flag-mixer: not an action");
+  if (action.t === "next") return "n";
+  if (action.t === "lock" && "h" in action && "s" in action && "l" in action && whole(action.h, 359) && whole(action.s, 100) && whole(action.l, 100)) {
+    return `l${action.h}.${action.s}.${action.l};`;
+  }
+  throw new Error("flag-mixer: not an action");
+}
+
 export const codec: Codec<MixerAction> = {
   enc(log) {
-    return VERSION + log.map((a) => (a.t === "lock" ? `l${a.h}.${a.s}.${a.l};` : "n")).join("");
+    return VERSION + log.map(token).join("");
   },
   dec(s) {
     if (s === "") return [];

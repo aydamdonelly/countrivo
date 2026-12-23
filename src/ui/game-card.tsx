@@ -1,5 +1,5 @@
 import type { GamePresentation } from '@/content/table';
-import { gameLengthLine } from '@/content/table';
+import { gameLengthParts } from '@/content/table';
 import { Clay, gameClayFrame } from '@/ui/clay';
 import { cn } from '@/lib/utils';
 import { GamePlayLink } from '@/ui/game-play-link';
@@ -17,7 +17,7 @@ export interface GameCardProps {
   active?: boolean;
   /** The home's lead card: chip, promise, length and the page's one primary "Play". */
   lead?: 'start' | 'next';
-  /** Marks a recently launched game New until it has been played. */
+  /** Marks a recently launched game New until it has been played; on the lead card it stands beside the lead chip. */
   isNew?: boolean;
   className?: string;
 }
@@ -42,13 +42,15 @@ export function GameCard({ game, practice, score, progress, heading = 'h2', acti
     : progress ? <span className="tile-score">Continue</span>
     : isNew ? <span className="tile-score tile-new">New</span> : null;
   if (lead && !done) {
+    const [length, minutes] = gameLengthParts(game);
     return <article className={cn('game-tile game-lead', className)} data-game={game.slug} data-state={state}>
       <GamePlayLink slug={game.slug} href={href} prefetch warmOnRender className="game-tile-main" pendingLabel="Opening" ariaLabel={label}>
         <span className="lead-copy">
-          <span className="lead-chip">{progress ? 'Continue' : lead === 'start' ? 'Start here' : 'Next'}</span>
+          <span className="lead-chips"><span className="lead-chip">{progress ? 'Continue' : lead === 'start' ? 'Start here' : 'Next'}</span>{isNew && !progress ? <span className="lead-chip">New</span> : null}</span>
           <Heading className="game-tile-title">{game.title}</Heading>
           <span className="lead-promise">{game.promise}</span>
-          <span className="lead-length">{gameLengthLine(game)}</span>
+          {/* Two halves that never break inside. Side by side they are joined by a dot (drawn by the sheet); on a narrow card they stand on two lines. */}
+          <span className="lead-length"><span>{length}</span>{' '}<span>{minutes}</span></span>
         </span>
         <Clay object={game.clay} state={frame.state} tone={frame.tone} alternate={frame.tone === 'original' ? game.idle : undefined} sizes="(min-width: 1024px) 160px, 124px" loading="eager" />
         <span className="btn btn-primary btn-block lead-play"><PlayIcon size={18} />{progress ? 'Continue' : 'Play'} {game.title}</span>

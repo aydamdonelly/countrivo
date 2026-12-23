@@ -34,6 +34,16 @@ export function needsShareAttributionSchema(event: UsageEvent): boolean {
   return event.event === 'share_arrival' || event.action === 'share' || event.action === 'streak';
 }
 
+/**
+ * Slugs whose database checks arrive with supabase/migrations/20261222110000_countrivo_nine_dailies_slugs.sql.
+ * The server action records an event that names one of them in a batch of its own, so a database
+ * without that migration drops only those events. Remove the split once the migration is confirmed live.
+ */
+const LATE_SLUGS: readonly string[] = ["size-up", "flag-mixer"];
+export function namesLateSlug(event: UsageEvent): boolean {
+  return (event.game !== undefined && LATE_SLUGS.includes(event.game)) || (event.targetGame !== undefined && LATE_SLUGS.includes(event.targetGame));
+}
+
 function member<T extends string>(value: unknown, values: readonly T[]): value is T {
   return typeof value === 'string' && values.some(item => item === value);
 }

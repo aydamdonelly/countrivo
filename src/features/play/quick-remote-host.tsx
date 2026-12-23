@@ -4,7 +4,7 @@ import { ChallengeResult } from "@/ui/challenge-result";
 import { DailyHabit } from '@/ui/daily-habit';
 
 import { NavigationLink as Link } from "@/ui/navigation-link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import { commitQuickSession, startQuickPractice } from "@/app/actions/quick-session";
 import { isFlagSprint, type QuickAction, type QuickView } from "@/games/quick-views";
 import type { HostProps } from "@/games/types";
@@ -25,6 +25,7 @@ import { SessionNotice } from "./session-notice";
 import { clearProgress, secondsUntilReset, writeDone, writeLockoutBelt } from "./persist";
 import "./quick-remote.css";
 import { Board as HigherBoard } from "@/games/higher-or-lower/board";
+import { useSwapGuard } from "@/games/higher-or-lower/auto-advance";
 import { Board as FlagBoard } from "@/games/flag-quiz/legacy-board";
 import { Board as FlagSprintBoard } from "@/games/flag-quiz/board";
 import { Result as FlagSprintResult } from "@/games/flag-quiz/result";
@@ -59,14 +60,16 @@ function QuickAnswers({ view }: { view: QuickView }) {
   if (isFlagSprint(view)) return <FlagSprintResult view={view} />;
   if (!view.history.length) return null;
   const right = view.history.filter((row) => row.correct).length;
-  return <details className="qr-history" open>
+  // Practice Higher or Lower is a streak: its calls carry no points, so the rows show none.
+  const scored = !(view.kind === "higher-or-lower" && view.mode === "practice");
+  return <details className="qr-history" data-points={scored ? undefined : "none"} open>
     <summary>Answers<span className="disclosure-count">{view.kind === "stat-guesser" ? `${view.history.length} numbers` : `${right} of ${view.history.length} right`}</span></summary>
     {view.history.map((row, index) => {
       const tone = toneOf(row);
       return <div className="qr-history-row" data-tone={tone} key={`${index}-${row.label}`}>
         <span className="qr-history-mark">{tone === "right" ? <CheckIcon size={18} title={view.kind === "stat-guesser" ? "Close" : "Right"} /> : tone === "near" ? <MinusIcon size={18} title="Near" /> : <CrossIcon size={18} title={view.kind === "stat-guesser" ? "Far" : "Wrong"} />}</span>
         <span><b className="t-body">{row.label}{row.doubled ? <span className="qr-history-double t-meta" aria-label="counted double">×2</span> : null}</b>{row.note ? <small className="t-meta">{row.note}</small> : <small className="t-meta"><span className="sr-only">Your guess: </span>{row.guess}<ChevronRightIcon size={14} /><span className="sr-only">. Answer: </span>{row.answer}</small>}</span>
-        <b className="t-score num">+{row.points}</b>
+        {scored ? <b className="t-score num">+{row.points}</b> : null}
       </div>;
     })}
   </details>;
@@ -102,6 +105,8 @@ function RemoteSession(p: HostProps & { initialView: QuickView; initialToken: st
   const [failedAction, setFailedAction] = useState<QuickAction | null>(null);
   const [animate, setAnimate] = useState(false);
   const busyRef = useRef(false);
+  // A result the board's own timer opened: a tap that was on its way to the button must not land on the result.
+  const resultGuard = useSwapGuard();
   const mountedAt = useRef(0);
   const started = useRef(false);
   useEffect(() => { mountedAt.current = Date.now(); }, []);
@@ -112,7 +117,7 @@ function RemoteSession(p: HostProps & { initialView: QuickView; initialToken: st
     image.src = clayFlagSrc(next.flagSrc);
   }, [view]);
 
-  const send = useCallback(async (action: QuickAction) => {
+  const send = useCallback(async (action: QuickAction, automatic = false) => {
     if (busyRef.current) return;
     busyRef.current = true; setBusy(true); setPendingAction(action); setError(null); setFailedAction(null);
     const next = action.t === "next" && view.phase === "reveal" ? view.nextView : null;
@@ -122,6 +127,7 @@ function RemoteSession(p: HostProps & { initialView: QuickView; initialToken: st
     if (!started.current) { started.current = true; trackPlay("play_start", view.kind, p.mode); }
     try {
       const response = await commitQuickSession({ sessionToken: token, revision, action });
+      if (automatic && response.view.phase === "finished") resultGuard.start();
       setView(response.view); setToken(response.sessionToken); setRevision(response.revision);
       if (response.success) setAnimate(true);
       if (response.run) setRun(response.run);
@@ -138,7 +144,7 @@ function RemoteSession(p: HostProps & { initialView: QuickView; initialToken: st
       }
     } catch { setError("Your move was not confirmed. Check your connection."); setFailedAction(action); }
     finally { busyRef.current = false; setBusy(false); setPendingAction(null); setPreview(null); }
-  }, [token, revision, p.mode, p.dateKey, p.edition, p.resetAt, p.serverNow, view]);
+  }, [token, revision, p.mode, p.dateKey, p.edition, p.resetAt, p.serverNow, view, resultGuard]);
 
   async function practice() {
     if (busyRef.current) return;
@@ -148,15 +154,21 @@ function RemoteSession(p: HostProps & { initialView: QuickView; initialToken: st
     finally { busyRef.current = false; setBusy(false); }
   }
 
+  // Swallows the tap that was still on its way when the timer opened the result: no click, no focus, no navigation.
+  const guardResult = (event: MouseEvent<HTMLElement>) => { if (resultGuard.stale(event)) { event.preventDefault(); event.stopPropagation(); } };
   const stage = preview ?? view;
   const sprint = isFlagSprint(view);
+  const notice = <SessionNotice busy={busy} error={error} pendingLabel={pendingAction?.t === "start" ? "Starting the clock…" : pendingAction?.t === "finish" ? "Opening your result…" : sprint ? "" : pendingAction?.t === "next" ? view.round + 1 >= view.total ? "Opening your result…" : "Opening the next round…" : "Confirming your choice…"} onRetry={failedAction ? () => void send(failedAction) : undefined} />;
+  // The Higher or Lower board places the notice itself, under its buttons, where a phone still shows it; the notice of
+  // every other stage stands under the stage.
+  const noticeInBoard = view.phase !== "finished" && stage.kind === "higher-or-lower";
   return <div className="quick-remote">
     <header className="qr-header"><Link href={p.mode === "daily" ? "/" : "/practice"} prefetch pendingLabel="Opening your games…" aria-label="Back to games"><ChevronLeftIcon size={24} /></Link>
       {/* eslint-disable-next-line @next/next/no-img-element -- local clay frame changes only after commit */}
       <img src={clayFor(stage)} width={40} height={40} alt="" className={animate && stage.phase !== "playing" ? "qr-clay-reveal" : undefined} /><h1 className="t-h3">{p.displayTitle ?? p.title}</h1><small className="t-meta">{p.mode === "daily" ? "Daily" : "Practice"}</small><GameHelp slug={view.kind} title={p.title} />
     </header>
     <ChallengeResult challenge={challenge} run={run} />
-    {view.phase === "finished" ? <div ref={resultRef} className="qr-result" tabIndex={-1} role="region" aria-label={`${p.title} result`}>
+    {view.phase === "finished" ? <div ref={resultRef} className="qr-result" tabIndex={-1} role="region" aria-label={`${p.title} result`} onMouseDownCapture={guardResult} onClickCapture={guardResult}>
       <ResultPanel feedback={<ResultFeedback slug={view.kind}/>} slug={view.kind} dateKey={p.mode === "daily" ? p.dateKey : undefined}
         daily={p.mode === "daily" ? { ...dailyProgress(p, view.kind, run?.scoreDisplay ?? view.score), resetAt: p.resetAt, serverNow: clockOrigin.serverNow, clientStartedAt: clockOrigin.clientNow } : undefined}
         mode={p.mode} game={p.title} score={view.score} outcome={quickOutcome(view)} rank={runRank(run)}
@@ -167,7 +179,7 @@ function RemoteSession(p: HostProps & { initialView: QuickView; initialToken: st
         actions={p.mode === "practice" ? <Button onClick={() => void practice()} disabled={busy} pending={busy} pendingLabel="Opening" block>One more</Button> : undefined}>
         {p.mode === "daily" ? <details className="result-week"><summary>Your week</summary><DailyHabit dateKey={p.dateKey} activity={p.activity} reminder={false} /></details> : null}
       </ResultPanel>
-    </div> : isFlagSprint(stage) ? <FlagSprintBoard view={stage} busy={busy} pendingChoice={pendingAction?.t === "answer" ? pendingAction.i : null} send={send} /> : <><Progress {...stage.progress} />{stage.kind === "higher-or-lower" ? <HigherBoard view={stage} busy={busy} pendingChoice={pendingAction?.t === "guess" ? pendingAction.c : null} send={send} /> : stage.kind === "flag-quiz" ? <FlagBoard view={stage} busy={busy} pendingChoice={pendingAction?.t === "answer" ? pendingAction.i : null} send={send} /> : <StatBoard key={stage.round} view={stage} busy={busy && !preview} commitBusy={busy} send={send} animate={animate} />}</>}
-    <SessionNotice busy={busy} error={error} pendingLabel={pendingAction?.t === "start" ? "Starting the clock…" : pendingAction?.t === "finish" ? "Opening your result…" : sprint ? "" : pendingAction?.t === "next" ? view.round + 1 >= view.total ? "Opening your result…" : "Opening the next round…" : "Confirming your choice…"} onRetry={failedAction ? () => void send(failedAction) : undefined} />
+    </div> : isFlagSprint(stage) ? <FlagSprintBoard view={stage} busy={busy} pendingChoice={pendingAction?.t === "answer" ? pendingAction.i : null} send={send} /> : <><Progress {...stage.progress} />{stage.kind === "higher-or-lower" ? <HigherBoard view={stage} busy={busy} failed={error !== null} pendingChoice={pendingAction?.t === "guess" ? pendingAction.c : null} send={send} notice={noticeInBoard ? notice : undefined} /> : stage.kind === "flag-quiz" ? <FlagBoard view={stage} busy={busy} pendingChoice={pendingAction?.t === "answer" ? pendingAction.i : null} send={send} /> : <StatBoard key={stage.round} view={stage} busy={busy && !preview} commitBusy={busy} send={send} animate={animate} />}</>}
+    {noticeInBoard ? null : notice}
   </div>;
 }

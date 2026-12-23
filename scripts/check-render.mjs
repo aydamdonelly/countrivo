@@ -38,11 +38,11 @@ for(const width of [320,390,1440]){
   console.log(`checked editorial surfaces @${width}`);
   await context.close();
 }
-const daily=['country-draft','geo-wordle','pinpoint','flag-quiz','higher-or-lower','stat-guesser'];
+const daily=['country-draft','geo-wordle','size-up','flag-mixer','pinpoint','flag-quiz','higher-or-lower','stat-guesser'];
 for (const width of [320,390]) {
 const context=await browser.newContext({viewport:{width,height:844},reducedMotion:'reduce'});
 const page=await context.newPage();
-for(const slug of [...daily,'blind-pick','speed-flags','flag-mixer']){
+for(const slug of [...daily,'blind-pick','speed-flags']){
   const route=`/games/${slug}/play?mode=${daily.includes(slug)?'daily':'practice'}`;
   const response=await page.goto(base+route,{waitUntil:'networkidle'});await settled(page);
   check(response?.status()===200,`${slug} play HTTP @${width}`);
@@ -60,7 +60,7 @@ await context.close();
 }
 const noJs=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});
 const plain=await noJs.newPage();
-for(const slug of ['country-draft','geo-wordle','flag-quiz','higher-or-lower','stat-guesser','blind-pick']){
+for(const slug of ['country-draft','geo-wordle','size-up','flag-mixer','flag-quiz','higher-or-lower','stat-guesser','blind-pick']){
   await plain.goto(`${base}/games/${slug}/play?mode=practice`,{waitUntil:'networkidle'});
   const controls=plain.locator('.no-script-controls');
   check(await controls.isVisible(),slug+' no-JS controls visible');

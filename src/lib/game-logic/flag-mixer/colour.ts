@@ -74,6 +74,28 @@ export function rgbToHsl(rgb: Rgb): Hsl {
   return { h: Math.round(h) % 360, s: Math.round(s * 100), l: Math.round(l * 100) };
 }
 
+/** `#rrggbb` for a native colour input, the one place a flag colour is spelled that way. */
+export function cssHex(rgb: Rgb): string {
+  return `#${rgb.map((channel) => Math.max(0, Math.min(255, Math.round(channel))).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/**
+ * A native colour input's value as the nearest slider position, or null for anything that is
+ * not `#rrggbb`. The form without JavaScript locks through this, so the mix that is scored is
+ * one the sliders can hold.
+ */
+export function mixFromHex(value: unknown): Hsl | null {
+  if (typeof value !== "string" || !/^#[0-9a-f]{6}$/i.test(value)) return null;
+  const n = Number.parseInt(value.slice(1), 16);
+  const nearest = rgbToHsl(unpackRgb(n));
+  const mix: Hsl = {
+    h: ((Math.round(nearest.h) % 360) + 360) % 360,
+    s: Math.max(0, Math.min(100, Math.round(nearest.s))),
+    l: Math.max(0, Math.min(100, Math.round(nearest.l))),
+  };
+  return isHsl(mix) ? mix : null;
+}
+
 function linear(channel: number): number {
   const c = channel / 255;
   return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);

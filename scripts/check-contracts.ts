@@ -34,6 +34,7 @@ import { LADDER, answerAt, farEnough } from "../src/lib/game-logic/higher-or-low
 import { rulerFor } from "../src/lib/game-logic/stat-guesser/engine";
 import type { Action, GameModule, PayloadContext, SubmitGameRunInput } from "../src/games/types";
 import type { GameSlug } from "../src/ui/types";
+import { gamePresentation } from "../src/content/table";
 
 import { gameModule as countryDraft } from "../src/games/country-draft/module";
 import { gameModule as blindPick, type BlindPickState } from "../src/games/blind-pick/module";
@@ -45,12 +46,12 @@ import { legacyGameModule as legacyFlagQuiz, type QuizState } from "../src/games
 import { gameModule as pinpoint } from "../src/games/pinpoint/module";
 import type { PinpointState } from "../src/lib/game-logic/pinpoint/engine";
 import { gameModule as speedFlags } from "../src/games/speed-flags/module";
-import { gameModule as sizeUp, type SizeUpState } from "../src/games/size-up/module";
-import { sizeUpShapeError } from "../src/lib/game-logic/size-up/engine";
+import { gameModule as sizeUp } from "../src/games/size-up/module";
+import { START_STEP, sizeUpShapeError, type SizeUpState } from "../src/lib/game-logic/size-up/rules";
 import { gameModule as capitalQuiz, type CapitalState } from "../src/games/capital-quiz/module";
 import { gameModule as flagMixer } from "../src/games/flag-mixer/module";
-import { rgbToHsl } from "../src/lib/game-logic/flag-mixer/colour";
-import { targetOf, type FlagMixerState } from "../src/lib/game-logic/flag-mixer/engine";
+import { distance, hslToRgb, pointsFor, rgbToHsl } from "../src/lib/game-logic/flag-mixer/colour";
+import { START_MAX_POINTS, targetOf, type FlagMixerState } from "../src/lib/game-logic/flag-mixer/rules";
 
 import type { DraftState } from "../src/lib/game-logic/country-draft/types";
 import { guessableCountries, type GeoWordleState } from "../src/lib/game-logic/geo-wordle/engine";
@@ -443,14 +444,14 @@ const speedFlagsDriver: Driver<SpeedFlagsState> = {
 const sizeUpDriver: Driver<SizeUpState> = {
   // Five locks, each a different distance from the truth, each closed with an explicit next.
   module: sizeUp as unknown as GameModule<SizeUpState, Action>,
-  resultKeys: ["v", "total", "points", "weights", "guesses", "references", "targets", "areas"],
+  resultKeys: ["v", "total", "points", "weights", "guesses", "references", "targets", "areas", "referenceAreas"],
   tamper: (p) => ({ ...p, scoreRaw: Math.min(600, p.scoreRaw + 1) }),
   play(state, push) {
     const m = this.module;
     let s = state;
     let n = 0;
     while (!m.done(s) && n < 20) {
-      s = step(m, s, (s.phase === "sizing" ? { t: "lock", s: Math.max(-100, Math.min(100, s.rounds[s.current].start + s.current * 7)) } : { t: "next" }) as Action, push);
+      s = step(m, s, (s.phase === "sizing" ? { t: "lock", s: Math.max(-100, Math.min(100, START_STEP + s.current * 7)) } : { t: "next" }) as Action, push);
       n += 1;
     }
     return s;
@@ -512,7 +513,10 @@ const flagMixerDriver: Driver<FlagMixerState> = {
         s = step(m, s, { t: "lock", h: mix.h, s: mix.s, l: mix.l } as Action, push);
       } else s = step(m, s, { t: "next" } as Action, push);
     }
-    check(s.points.slice(0, 3).every((p) => p === 100) && s.points.slice(3).every((p) => p === 0), "three matched flags score 100 each, two untouched ones score 0");
+    // The opening colour is built without a look at the colour to mix (rules.ts, startFor), so an
+    // untouched flag scores what its opening happens to be worth: nearly always 0, never above the bound.
+    const untouched = s.rounds.slice(3).map((round) => pointsFor(distance(hslToRgb(round.start), targetOf(round))));
+    check(s.points.slice(0, 3).every((p) => p === 100) && s.points.slice(3).every((p, i) => p === untouched[i] && p <= START_MAX_POINTS), "three matched flags score 100 each, two untouched ones score what their opening is worth");
     return s;
   },
 };
@@ -725,14 +729,61 @@ function checkRoster(): void {
   const slugs = list.map((g) => g.slug);
   eq(
     slugs,
-    ["country-draft", "geo-wordle", "higher-or-lower", "pinpoint", "stat-guesser", "blind-pick", "flag-quiz", "speed-flags", "size-up", "capital-quiz", "flag-mixer"],
+    ["country-draft", "geo-wordle", "size-up", "flag-mixer", "higher-or-lower", "pinpoint", "stat-guesser", "blind-pick", "flag-quiz", "speed-flags", "capital-quiz"],
     "game-registry.json holds the roster in order",
   );
   eq(Object.keys(drivers).slice().sort(), slugs.slice().sort(), "every registry slug has a contract driver");
   const dailies = list.filter((g) => (g as { tier?: string; availableModes?: string[] }).tier === "main" && (g as { availableModes?: string[] }).availableModes?.includes("daily")).map((g) => g.slug);
-  eq(dailies, ["country-draft", "geo-wordle", "higher-or-lower", "pinpoint", "stat-guesser", "blind-pick", "flag-quiz"], "seven daily games in order, Flag Quiz among them");
+  eq(dailies, ["country-draft", "geo-wordle", "size-up", "flag-mixer", "higher-or-lower", "pinpoint", "stat-guesser", "blind-pick", "flag-quiz"], "nine daily games in order, Size Up and Flag Mixer after GeoWordle");
   const practiceOnly = list.filter((g) => !(g as { availableModes?: string[] }).availableModes?.includes("daily")).map((g) => g.slug);
-  eq(practiceOnly, ["speed-flags", "size-up", "capital-quiz", "flag-mixer"], "Speed Flags, Size Up, Capital Quiz and Flag Mixer are the practice-only drills, never dailies");
+  eq(practiceOnly, ["speed-flags", "capital-quiz"], "Speed Flags and Capital Quiz are the practice-only drills, never dailies");
+
+  // A daily never ships with the globe on its share card: every one has its own clay object in the card data.
+  const cards: Record<string, unknown> = JSON.parse(readFileSync(path.join(process.cwd(), "src/data/clay-og.json"), "utf8"));
+  for (const slug of dailies) {
+    const card = cards[slug];
+    check(typeof card === "string" && card.startsWith("data:image/png;base64,"), `${slug} has a clay object for its share card`);
+  }
+
+  // Par lives in three places: the tiles and share cards (`par` in src/content/table.ts, typed), the result
+  // panel (`parByGame`, keyed by title) and the leaderboard page (`PAR`, keyed by slug). The last two are plain
+  // tables, and the leaderboard page of a daily without its key has no target line: a new daily fails here.
+  const titles = new Map(list.map((g) => [g.slug, (g as { title?: string }).title ?? ""]));
+  const parBySlug = tableLiteral("src/features/social/leaderboard-page.tsx", "const PAR:");
+  const parByTitle = tableLiteral("src/ui/result-panel.tsx", "const parByGame:");
+  check(parBySlug.length > 0 && parByTitle.length > 0, "both par tables were found in their source files");
+  for (const slug of dailies) {
+    const title = titles.get(slug) ?? "";
+    check(hasKey(parBySlug, slug), `${slug} has its par on the leaderboard page (PAR)`);
+    check(title.length > 0 && hasKey(parByTitle, title), `${slug} has its par in the result panel (parByGame, "${title}")`);
+  }
+  // The two estimation games print plain numbers in all three places, so here the numbers themselves are compared.
+  for (const [slug, par] of [["size-up", 420], ["flag-mixer", 400]] as const) {
+    const title = titles.get(slug) ?? "";
+    check(new RegExp(`"${slug}"\\s*:\\s*\\{[^}]*score:\\s*${par}\\s*\\}`).test(parBySlug), `${slug}: the leaderboard page's par is ${par}`);
+    check(new RegExp(`"${title}"\\s*:\\s*${par}\\b`).test(parByTitle), `${slug}: the result panel's par is ${par}`);
+    eq(gamePresentation(slug)?.par, String(par), `${slug}: the tile's par is ${par}`);
+  }
+}
+
+/** The text between the braces of an object literal that starts after `marker` in a source file ("" when not found). */
+function tableLiteral(file: string, marker: string): string {
+  const source = readFileSync(path.join(process.cwd(), file), "utf8");
+  const from = source.indexOf(marker);
+  const open = from < 0 ? -1 : source.indexOf("{", source.indexOf("=", from));
+  if (open < 0) return "";
+  let depth = 0;
+  for (let at = open; at < source.length; at += 1) {
+    if (source[at] === "{") depth += 1;
+    else if (source[at] === "}" && --depth === 0) return source.slice(open + 1, at);
+  }
+  return "";
+}
+
+/** A key of an object literal, written quoted (`"size-up":`) or, where it is one word, bare (`pinpoint:`). */
+function hasKey(literal: string, key: string): boolean {
+  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?:"${escaped}"|(?<![\\w"-])${escaped})\\s*:`).test(literal);
 }
 
 console.log(`check-contracts: playing every board on ${DATE_KEY} (seed ${SEED})`);

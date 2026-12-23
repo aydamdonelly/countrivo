@@ -11,18 +11,24 @@ interface ClayProps {
   tone?: 'original' | 'monochrome' | 'color';
 }
 
+/**
+ * `cl-05/wave2` is Flag Mixer's flag (22 December 2026): an interim frame, tinted from the grey
+ * one, blue over yellow with a green stripe so it does not repeat Flag Quiz's red and yellow.
+ */
 export const COLOR_FRAMES: ReadonlySet<string> = new Set([
   'cl-01/coins', 'cl-02/pressed', 'cl-03/deep',
-  'cl-07/flip', 'cl-04/level', 'cl-06/slide', 'cl-05/rosette', 'cl-08/empty',
+  'cl-07/flip', 'cl-04/level', 'cl-06/slide', 'cl-05/rosette', 'cl-08/empty', 'cl-05/wave2',
 ]);
 
 export function Clay({ object, state = "rest", alternate, className, sizes = '(min-width: 1024px) 200px, 120px', loading = 'lazy', tone = 'original' }: ClayProps) {
   const frameName = (frame: string) => tone === 'color' && COLOR_FRAMES.has(`${object}/${frame}`) ? `${frame}-color` : frame;
   const still = frameName(state);
-  const motion = alternate ? frameName(alternate) : undefined;
+  // An object with one frame (Size Up's folded map) has nothing to alternate with: no second, identical image.
+  const second = alternate ? frameName(alternate) : undefined;
+  const motion = second && second !== still ? second : undefined;
   const sources = (frame: string) => [128, 256, 480].map(width => `/clay/${object}/${frame}${width === 480 ? '' : `.${width}`}.webp ${width}w`).join(', ');
   return (
-    <span className={cn("clay-object", alternate && "clay-animated", className)} data-clay-tone={tone} aria-hidden="true">
+    <span className={cn("clay-object", motion && "clay-animated", className)} data-clay-tone={tone} aria-hidden="true">
       {/* eslint-disable-next-line @next/next/no-img-element -- small pre-sized local clay assets */}
       <img className="clay-still" src={`/clay/${object}/${still}.webp`} srcSet={sources(still)} sizes={sizes} loading={loading} width={480} height={480} alt="" decoding="async" />
       {motion ? (

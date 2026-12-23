@@ -1,26 +1,33 @@
 /*
- * Size Up adapter: the pure engine in src/lib/game-logic/size-up.
+ * Size Up adapter: the dealer and the rules of src/lib/game-logic/size-up behind the generic
+ * session layer (src/server/game-sessions.ts through src/server/estimate-sessions.ts).
  *
- * Practice only. The whole board is local, like Capital Quiz: a finished run is sent with its
- * log and replayed on the server from the ticket's seed before it is saved. The slider position
- * is board state until the lock; only `lock` and `next` are actions.
+ * The module runs on the server for the daily board and for practice: it deals from the areas
+ * and the outlines, replays the stored action log and builds the saved payload. No client
+ * file imports it (scripts/check-estimate-graph.ts); the board talks to the server through
+ * the actions of src/app/actions/estimate-session.ts and only ever sees the sanitized view.
+ * The slider position is board state until the lock; only `lock` and `next` are actions.
  */
+import { dateSeed } from "@/lib/daily-seed";
 import { mulberry32 } from "@/lib/seeded-random";
-import {
-  MAX_SCORE,
-  ROUND_WEIGHTS,
-  createSizeUp,
-  lock,
-  next,
-  roundPoints,
-  type SizeUpState,
-} from "@/lib/game-logic/size-up/engine";
+import { shapesFingerprint, sizeUpEntries } from "@/lib/data/size-up";
+import { REFERENCE_ISO3, createSizeUp } from "@/lib/game-logic/size-up/engine";
+import { MAX_SCORE, ROUND_WEIGHTS, lock, next, roundPoints, type SizeUpState } from "@/lib/game-logic/size-up/rules";
 import { buildSizeUpShare } from "@/lib/share/size-up";
 import type { GameModule } from "@/games/types";
-import { codec } from "./codec";
+import { codec, type SizeUpAction } from "./codec";
+import { pointsTone } from "./format";
 
-export type { SizeUpState };
-export type SizeUpAction = { t: "lock"; s: number } | { t: "next" };
+/** Bump when rules.ts or the dealer changes what a seed deals or how a lock scores. */
+const RULES_VERSION = 2;
+/**
+ * The version of everything a practice ticket is replayed against: the rules, the areas, the
+ * reference list and the outlines. A deploy that changes any of them gives an open practice
+ * board a fresh deal instead of a replay against other data. A safe integer of at least 1,
+ * which is what a ticket accepts; daily and archived boards ignore it, their state is the
+ * frozen snapshot.
+ */
+const CONTENT_VERSION = 1 + (dateSeed(`${RULES_VERSION}:${JSON.stringify(sizeUpEntries)}:${JSON.stringify(REFERENCE_ISO3)}:${shapesFingerprint}`) % 2147483646);
 
 /** Round indices that scored under 50 (an ember pip). */
 function misses(s: SizeUpState): number[] {
@@ -29,20 +36,16 @@ function misses(s: SizeUpState): number[] {
 
 export const gameModule: GameModule<SizeUpState, SizeUpAction> = {
   slug: "size-up",
+  contentVersion: CONTENT_VERSION,
 
   create(seed) {
     return createSizeUp(mulberry32(seed));
   },
 
   reduce(s, a) {
-    switch (a.t) {
-      case "lock":
-        return lock(s, a.s);
-      case "next":
-        return next(s);
-      default:
-        return s;
-    }
+    if (a.t === "lock") return lock(s, a.s);
+    if (a.t === "next") return next(s);
+    return s;
   },
 
   codec,
@@ -57,14 +60,15 @@ export const gameModule: GameModule<SizeUpState, SizeUpAction> = {
       value: String(s.total),
       extra: `of ${MAX_SCORE}`,
       misses: misses(s),
+      // The pair being sized is current; during its reveal it is answered, so none is.
+      current: s.phase === "sizing" ? s.current : null,
     };
   },
 
-  // The board prints the points and the fact; the tone still drives the juice.
+  // The board prints the points and the fact itself; the verdict only carries the tone.
   verdict(prev, nextState, a) {
-    if (a.t !== "lock" || nextState.phase !== "reveal" || prev.phase !== "sizing") return null;
-    const points = nextState.rounds[nextState.current].points ?? 0;
-    return { tone: points >= 80 ? "good" : points >= 50 ? "neutral" : "bad", text: "" };
+    if (a.t !== "lock" || nextState === prev) return null;
+    return { tone: pointsTone(nextState.rounds[nextState.current]?.points ?? 0), text: "" };
   },
 
   payload(s, ctx) {
@@ -85,7 +89,9 @@ export const gameModule: GameModule<SizeUpState, SizeUpAction> = {
         guesses: s.rounds.map((r) => r.guess),
         references: s.rounds.map((r) => r.reference.iso3),
         targets: s.rounds.map((r) => r.target.iso3),
+        // From the board that was dealt, not from today's data file: the run page states the true relation from these two.
         areas: s.rounds.map((r) => r.target.area),
+        referenceAreas: s.rounds.map((r) => r.reference.area),
       },
       startedAt: ctx.startedAt,
     };
@@ -93,10 +99,10 @@ export const gameModule: GameModule<SizeUpState, SizeUpAction> = {
 
   scoreLabel: (s) => `${s.total} of ${MAX_SCORE}`,
 
-  share: (s) => buildSizeUpShare({ total: s.total, max: MAX_SCORE, points: roundPoints(s) }),
+  share: (s, ctx) => buildSizeUpShare({ total: s.total, max: MAX_SCORE, practice: ctx.mode === "practice", points: roundPoints(s) }, ctx.dateKey),
 
-  // The board binds its own keys: the slider owns the arrows, Enter locks in or goes on.
-  keyHint: "Arrows size · Enter lock in",
+  // The board binds Enter itself and prints this line under its button on desktop.
+  keyHint: "Arrows size, Page keys for steps of ten, Enter locks",
   keepBoardOnResult: false,
   submits: true,
 };

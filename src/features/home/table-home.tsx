@@ -90,10 +90,11 @@ export function TableHome({games, done, progress, opening, dateKey, resetAt, ser
       </>}
     </header>
     {fullSet && dayShare ? <div className="home-day-done"><DayComplete home next={undefined} done={finished} total={games.length} dayShare={dayShare} dateKey={dateKey} dailies={dailies} scores={done} activity={activity} resetAt={resetAt} serverNow={serverNow} /></div> : null}
-    <div className="game-index daily-game-grid">
+    {/* `day-grid` is the grid of the day's dailies (22 December 2026, nine games): its column counts differ from the practice home's, and `has-lead` says a lead card is in it. */}
+    <div className={practice ? 'game-index daily-game-grid' : leadGame ? 'game-index daily-game-grid day-grid has-lead' : 'game-index daily-game-grid day-grid'}>
       {/* 25 November 2026: the games keep their fixed order; the next game grows in its own place instead of jumping to the front. */}
       {games.map(game => game === leadGame
-        ? <GameCard key={game.slug} game={game} progress={progress[game.slug]} lead={returning ? 'next' : 'start'} />
+        ? <GameCard key={game.slug} game={game} progress={progress[game.slug]} lead={returning ? 'next' : 'start'} isNew={Boolean(game.newUntil && dateKey <= game.newUntil)} />
         : <GameCard key={game.slug} game={game} practice={practice} score={done[game.slug]} progress={progress[game.slug]} active={false} isNew={Boolean(game.newUntil && dateKey <= game.newUntil)} />)}
     </div>
     {practice ? null : <section className="home-more" aria-labelledby="home-more-title">

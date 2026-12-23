@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T22:29:30.435Z",
+  "generatedAt": "2026-12-22T13:02:57.542Z",
   "entries": {
     "category:arable-land-pct": {
       "hash": "a7c59c68f53a5320",
@@ -1062,32 +1062,32 @@
       "lastModified": "2026-12-10T13:53:15.018Z"
     },
     "game:flag-mixer": {
-      "hash": "ee76ba10339661de",
-      "lastModified": "2026-12-21T18:50:19.000Z"
+      "hash": "0c66efd5e62d8635",
+      "lastModified": "2026-12-22T13:02:57.542Z"
     },
     "game:flag-quiz": {
       "hash": "8f96e7693d97ecc8",
       "lastModified": "2026-12-10T14:11:24.996Z"
     },
     "game:geo-wordle": {
-      "hash": "39073390d1210335",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "192398c939f90bc5",
+      "lastModified": "2026-12-22T13:02:57.542Z"
     },
     "game:higher-or-lower": {
       "hash": "fe4aea31b3158ae4",
       "lastModified": "2026-12-02T02:10:11.077Z"
     },
     "game:pinpoint": {
-      "hash": "3c3762939e9b5a79",
-      "lastModified": "2026-11-25T13:51:00.911Z"
+      "hash": "333387cc7b509271",
+      "lastModified": "2026-12-22T13:02:57.542Z"
     },
     "game:size-up": {
-      "hash": "40e66924b58cd173",
-      "lastModified": "2026-12-21T18:50:19.000Z"
+      "hash": "c0b830c76bccfd8d",
+      "lastModified": "2026-12-22T13:02:57.542Z"
     },
     "game:speed-flags": {
-      "hash": "b154e9ba97365020",
-      "lastModified": "2026-10-13T09:56:04.740Z"
+      "hash": "f83d2afda8d56969",
+      "lastModified": "2026-12-22T13:02:57.542Z"
     },
     "game:stat-guesser": {
       "hash": "8c8077d44afbcb83",
@@ -1170,8 +1170,8 @@
       "lastModified": "2026-12-02T02:10:11.077Z"
     },
     "practice:hub": {
-      "hash": "0236905855d8f9d9",
-      "lastModified": "2026-12-21T22:29:30.435Z"
+      "hash": "6c85ec1ec85f085f",
+      "lastModified": "2026-12-22T13:02:57.542Z"
     },
     "practice:urban-geography": {
       "hash": "e77d415e12211e6b",

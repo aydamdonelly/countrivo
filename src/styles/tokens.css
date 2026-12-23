@@ -26,6 +26,8 @@
   --color-game-stat:   #efaec4;
   --color-game-blind:  #bec4f0;
   --color-game-speed:  #e6cf80;
+  --color-game-size:   #9fd9bf;   /* Size Up: mint, in the widest gap between the other tints */
+  --color-game-mix:    #e8bae1;   /* Flag Mixer: orchid, beside Flag Quiz's lilac, so the two flag games read as one family */
   --color-geo-cold:    #d0e8ec;   /* GeoWordle "cold" heat: the geo tile at 40% over paper (precomputed, no color-mix for old Safari) */
 
   /* text on ink (anchor card, result panel) */

@@ -28,7 +28,8 @@ try {
     const tiles = page.locator('.daily-game-grid .game-tile');
     assert.equal(await tiles.count(), dailyCount, `All ${dailyCount} daily games must be present (from the registry)`);
     const columns = await page.locator('.daily-game-grid').evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length);
-    assert.equal(columns, width < 768 ? 2 : width < 1024 ? 3 : 4, 'Games use two phone columns and four desktop columns');
+    // The fresh home has a lead card: two columns on phones, four under the lead from 768 px, five from 1024 px (the lead over two).
+    assert.equal(columns, width < 768 ? 2 : width < 1024 ? 4 : 5, 'Games use two phone columns, four under the lead on tablets and five on desktop');
     const firstRowVisible = await tiles.first().evaluate(tile => tile.getBoundingClientRect().bottom <= innerHeight);
     assert(firstRowVisible, 'The lead game card is fully visible in the first viewport');
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'The page fits its viewport');

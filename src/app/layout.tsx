@@ -17,12 +17,14 @@ import { APP_STORE_ID, ORGANIZATION } from "@/lib/seo/site";
  * (header, tab bar) and the viewer come from the route-group layouts.
  */
 
-/** `Seven daily geography games plus two practice games`, counted from the registry so the copy cannot drift. */
+/** `Nine daily geography games plus two practice games`, counted from the registry so the copy cannot drift. */
 const DAILY_COUNT = getDailyGames().length;
 const DRILL_COUNT = getDrillGames().length;
 const DAILY_WORD = numberWord(DAILY_COUNT) ?? String(DAILY_COUNT);
 const DRILL_WORD = numberWord(DRILL_COUNT) ?? String(DRILL_COUNT);
 const OFFER = `${DAILY_WORD[0].toUpperCase()}${DAILY_WORD.slice(1)} daily geography games plus ${DRILL_WORD} practice games`;
+/** The title of the home page and of every share without its own: the count is the registry's. */
+const SITE_TITLE = `Countrivo | Free Geography Games, ${DAILY_WORD[0].toUpperCase()}${DAILY_WORD.slice(1)} Short Games a Day`;
 const SITE = "https://countrivo.com";
 /** --color-paper, written as rgb() so no hex literal lives outside tokens.css. */
 const PAPER = "rgb(251, 250, 246)";
@@ -32,14 +34,14 @@ export const metadata: Metadata = {
   // Smart App Banner: Safari on iPhone offers the Countrivo app on every page.
   itunes: { appId: APP_STORE_ID },
   title: {
-    default: "Countrivo | Free Geography Games, Seven Short Games a Day",
+    default: SITE_TITLE,
     template: "%s | Countrivo",
   },
   description: `${OFFER}, all free: GeoWordle, Country Draft, flag quizzes and country stats puzzles. New boards every day and unlimited practice. No signup.`,
   openGraph: {
     type: "website",
     siteName: "Countrivo",
-    title: "Countrivo | Free Geography Games, Seven Short Games a Day",
+    title: SITE_TITLE,
     description: `${OFFER}. A new board every day, flag quizzes, country stats and strategy puzzles. Free, no signup.`,
   },
   twitter: {
