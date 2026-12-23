@@ -65,7 +65,7 @@ export interface AnonymousBoard {
   available: boolean;
 }
 
-const LEADERBOARD_TAG = "anonymous-leaderboards";
+export const LEADERBOARD_TAG = "anonymous-leaderboards";
 export function invalidateAnonymousLeaderboards(): void { updateTag(LEADERBOARD_TAG); }
 const emptyBoard = (): RankedBoard => ({ count: 0, average: 0, entries: [], countries: [] });
 const unavailableBoard = (): AnonymousBoard => ({ entries: [], playerCount: 0, averageScore: 0, countries: [], available: false });

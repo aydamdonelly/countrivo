@@ -1,12 +1,11 @@
 import { NavigationLink as Link } from "@/ui/navigation-link";
 import { notFound } from "next/navigation";
-import { getDailyGames, getGameBySlug } from "@/lib/data/games";
+import { getGameBySlug } from "@/lib/data/games";
 import { getCountryByIso3 } from "@/lib/data/countries";
 import { getTodayDateKey } from "@/lib/daily-seed";
 import { anonymousBoard, blockedLeaderboardRuns, deviceDailyRows, mapAnonymousRun } from "@/server/anonymous-runs";
 import { getArchivedBoard } from "@/server/board-snapshots";
 import { getEdition } from "@/server/edition";
-import { getSimulatedRivals } from "@/server/leaderboard-bots";
 import { flagFormat } from "@/server/quick-sessions";
 import { LeaderboardEntryForm } from "@/features/play/leaderboard-entry";
 import { Flag } from "@/ui/flag";
@@ -17,8 +16,9 @@ import { Button } from "@/ui/button";
 import { Clay, gameClayFrame } from "@/ui/clay";
 import { gamePresentation } from "@/content/table";
 import { boardDate } from "@/ui/result-format";
-import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "@/ui/icons";
+import { ChevronLeftIcon, ChevronRightIcon } from "@/ui/icons";
 import { BlockedPlayersSettings, LeaderboardRetry, ReportName } from "./report-name";
+import { LeaderboardGamePicker } from "./overall-leaderboard";
 import "./leaderboard.css";
 
 export interface LeaderboardPageProps { slug: string; date?: string; tab?: string }
@@ -40,8 +40,8 @@ export async function LeaderboardPage({ slug, date, tab }: LeaderboardPageProps)
   const day = validDate && date <= today ? date : today;
   const past = day < today ? await getArchivedBoard(slug, day) : null;
   const edition = day === today ? await getEdition() : past?.edition ?? "";
-  const [board, owned, practice, blocked] = await Promise.all([
-    anonymousBoard(slug, day, { edition }), deviceDailyRows(day, edition), getSimulatedRivals(slug, day, edition), blockedLeaderboardRuns(slug, day, edition),
+  const [board, owned, blocked] = await Promise.all([
+    anonymousBoard(slug, day, { edition }), deviceDailyRows(day, edition), blockedLeaderboardRuns(slug, day, edition),
   ]);
   const mine = owned.find(row => row.game_slug === slug);
   const ownRun = mine ? await mapAnonymousRun(mine) : null;
@@ -60,9 +60,7 @@ export async function LeaderboardPage({ slug, date, tab }: LeaderboardPageProps)
     <div className="lb-title">
       <span className="lb-plate" data-game={slug} aria-hidden="true">{clayFrame && presentation ? <Clay object={presentation.clay} state={clayFrame.state} tone={clayFrame.tone} sizes="44px" loading="eager" /> : null}</span><div><p className="t-meta text-mute">Leaderboard</p><h1 className="t-h1">{game.title}</h1></div>
     </div>
-    <details className="lb-game-picker"><summary className="t-meta">Change game<ChevronDownIcon size={16} className="lb-game-chevron" /></summary><nav className="lb-games" aria-label="Pick a game's leaderboard">{getDailyGames().map(item => <Link key={item.slug} href={`/games/${item.slug}/leaderboard?date=${day}`} aria-current={item.slug === slug ? "page" : undefined}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- local clay game object */}
-      <img src={`/clay/${item.slug}.png`} width={40} height={40} alt="" /><span>{item.title}</span></Link>)}</nav></details>
+    <LeaderboardGamePicker current={slug} day={day} />
     <div className="lb-board">
       <nav className="lb-date" aria-label="Pick a day"><Link href={href(shiftDateKey(day, -1))} aria-label="Previous day" pendingLabel={<><span aria-hidden="true">…</span><span className="sr-only">Opening…</span></>}><ChevronLeftIcon size={20} /></Link>
         <div><h2 className="t-h3">{boardDate(day)}</h2><p className="t-meta text-mute">{board.available ? `${board.playerCount.toLocaleString("en-US")} published ${board.playerCount === 1 ? "player" : "players"}` : "Daily board"}</p></div>
@@ -104,7 +102,6 @@ export async function LeaderboardPage({ slug, date, tab }: LeaderboardPageProps)
       {blocked.enabled ? <BlockedPlayersSettings /> : null}
       <p className="t-meta text-mute lb-caption">{slug === "geo-wordle" ? "Fewer guesses wins." : slug === "blind-pick" ? "Fewer extra rank points wins." : "More points wins."} Equal scores share a place.{day < today ? " This board is closed." : ""}</p>
       <p className="t-meta text-mute lb-target">Daily target (Par) <b className="num">{target.label}</b></p>
-      {practice.length ? <details className="lb-demo"><summary>Practice rivals <span className="t-meta text-mute">Simulated bots</span></summary><p className="t-meta text-mute mb-3">Computer opponents. Excluded from player counts and ranks.</p><ol aria-label="Simulated practice opponents">{practice.map((rival, index) => <li className="lb-row lb-country-row" key={rival.name}><span className="rank">{index + 1}</span><div className="lb-player-name">{rival.name}<span className="lb-bot">Bot</span></div><span className="score">{rival.score}</span></li>)}</ol></details> : null}
     </div>
   </div>;
 }
