@@ -5,6 +5,49 @@ pages 00 Design System to 08 Static. The owner's October instructions supersede 
 August blueprint. This document describes the implementation rather than treating
 sample Figma counts, scores or country facts as live data.
 
+## State of the code, 24 December 2026
+
+The sections below this one are the record of how the site got here, in order. Where one of
+them disagrees with this section, this section is right.
+
+- **One table a day.** The nine dailies are one set: every game stands in the same frame,
+  `PlayShell` in `src/features/play/shell` (chain of nine, bar, the game, today's board, the
+  next game), with one result screen in `src/features/play/result`. A game supplies its board
+  and its `story.tsx`; it has no bar, leaderboard, result or next card of its own. The home page
+  is the same frame with the first open game in it.
+- **The day.** `src/lib/day-table.ts` (pure), `src/server/day-table.ts` (reads) and
+  `src/types/day.ts`. Each game gives up to 100 points by the place on its board; the day and the
+  week add them up. The leaderboard page (`src/features/social/leaderboard-page.tsx`) shows a
+  game, the whole day and the week.
+- **Names.** A finished daily is listed as Guest until its player types a name into the own row
+  (`name-entry.tsx`), on the result or on the leaderboard page. One name covers the day; it can be
+  changed or taken off. There are no percentiles and no simulated rivals on any page.
+- **Two languages.** English at the root, German under `/de` with the same slugs
+  (`src/app/(en)`, `src/app/de`, `src/proxy.ts`, `src/i18n`). Countries, lists, statistics,
+  sources, credits and admin are English only. Stored data holds no German.
+- **New places.** Party rooms (`/party`: `src/features/party`, `src/lib/party`,
+  `src/server/party.ts`), the place of the week (`/weekly`: `src/features/weekly`,
+  `src/server/weekly.ts`), map quizzes (`/quiz`, `/world-map-quiz`: `src/features/quiz`), the
+  page of a device's own days with a transfer code (`/you`), a public feedback board (`/feedback`).
+- **Gone.** The August and October interfaces under `src/ui` that no route reached, the result
+  panel with its sticky "Up next" bar, the calendar file, the habit row, GeoWordle's worked
+  example, the friends, profile and sign-in routes (old links go to the home page), the result's
+  own leaderboard read (`ServerGameRun.leaderboard`, `rankPreview`, `percentile`).
+- **Server work for a finished daily.** The move that ends a daily makes 8 database calls with
+  cold caches (9 for a device that hides names), one fewer than before: the place comes from the
+  row of the day table and is read from the board only when that row is missing.
+- **Migrations.** `supabase/migrations`, the newest `20261224130000_countrivo_name_habit.sql`.
+  The seven of 24 December add usage fields, device transfer, the place of the week, party rooms and
+  the language of a reminder; `120000` holds "forget this browser" and the daily cleanup whole (no
+  other file of the release defines them), and `130000` counts only real changes of a name.
+- **Checks.** `scripts/checks.tsv` lists every check script by what it needs: `static` (no
+  server, database or browser), `pw` and `server` and `prod` (Chrome through Playwright; the last
+  on a production build), `never` (writes to production or calls an outside service).
+  `scripts/check-all.mjs` runs a group. Before a release: `npm run typecheck`, `npm run lint`,
+  `npm run check` (the group `static`, theme and contracts included), `npm run build`, then the
+  groups `pw`, `server` and `prod` against a local server whose POSTs cannot reach the real
+  database, then a walkthrough with screenshots.
+
 ## Delivered surfaces
 
 - Shared header, daily strip (nine objects since 22 December 2026: Size Up and Flag Mixer after GeoWordle), notched game trays, peeking next card,
@@ -101,9 +144,9 @@ payloads, and daily seeds are HMAC-derived with a server secret. Opaque flag ass
 remove country names from quiz URLs. Public DB access exposes only the leaderboard
 projection/config, never solutions, run seeds or device identifiers.
 
-A completed result is private until its owner chooses a name. Equal scores share ranks.
-Percentiles require 20 real named entries. Simulated rivals are labelled Bot, separate
-from the real list, and excluded from player counts, ranks and statistics. Clearing
+Until 23 December 2026 a completed result was private until its owner chose a name; since
+then it is listed as Guest. Equal scores share ranks. Percentiles and the simulated rivals
+labelled Bot are no longer shown; real counts, ranks and statistics never included them. Clearing
 cookies creates a new anonymous device; this is a casual leaderboard, not a promise
 of cheating-proof identity.
 
@@ -145,7 +188,7 @@ client data when refining the scoring system.
 ## Verification
 
 Production build, strict TypeScript, lint and theme guard. Contract tests exercise
-all eight adapters and payloads, including score tampering/replay rejection. Country
+all eleven game modules and payloads, including score tampering/replay rejection. Country
 Draft checks cover35-point seat caps and exact board ceilings. Geometry checks cover
 small islands, polygon winding, dateline/projection edges, scores and target secrecy.
 Discovery checks cover route calculations, aliases and ranked-stat practice.
@@ -188,7 +231,7 @@ measures the local deck and prefetched navigation without moves. `check-render.m
 
 ## October 15 growth and return visits
 
-The GeoWordle landing restores an optional worked example generated by its engine.
+The GeoWordle landing restored an optional worked example generated by its engine (removed in the rebuild).
 Country Draft and GeoWordle metadata describe the actual games. Category tables and
 structured data share the same sovereign-country inventory, order and count.
 `/practice/europe-flags` is a real regional game, including European alternatives;
@@ -198,8 +241,9 @@ Urban October is an editorial occasion, not a claim of measured search demand.
 
 One daily game counts toward a compact weekly record. A missed day preserves the
 personal best and previous activity; there is no paid streak repair. Calendar reminders
-are optional local ICS downloads, requiring the player to import them. Results put the
-next unfinished daily before optional naming and answer details. Signed score challenge
+were optional local ICS downloads until the rebuild, which removed them. Results put the
+next unfinished daily before optional naming and answer details (since the rebuild the name
+field is in the player's own row on the first screen and the next game stands at the lower edge). Signed score challenge
 links open the same frozen daily or archived board without exposing choices or identity.
 
 Leaderboards use full-board counts and competition ranks, including an owner's row

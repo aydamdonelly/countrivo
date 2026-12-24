@@ -1,6 +1,6 @@
-export type GameMode = "daily" | "practice" | "archive" | "custom";
+type GameMode = "daily" | "practice" | "archive" | "custom";
 
-export type GameTier = "main" | "drill";
+type GameTier = "main" | "drill";
 
 export interface GameMeta {
   slug: string;
@@ -17,15 +17,4 @@ export interface GameMeta {
   route: string;
   /** Announced on the site, not playable yet. */
   comingSoon?: boolean;
-}
-
-export interface GameResult {
-  gameSlug: string;
-  mode: GameMode;
-  score: number;
-  maxScore: number;
-  optimalScore?: number;
-  dateKey: string;
-  timestamp: number;
-  details: Record<string, unknown>;
 }

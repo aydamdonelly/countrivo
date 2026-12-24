@@ -14,29 +14,23 @@ export interface CookieReader {
 }
 
 /** A module codec's decoder; readProgress discards a log the codec cannot decode. */
-export interface LogDecoder {
+interface LogDecoder {
   dec(log: string): unknown;
 }
 
 export const DONE_COOKIE = "cv_done";
-/** Hard cap on a progress cookie; the host stops persisting rather than truncate mid-token. */
-export const PROGRESS_MAX_BYTES = 900;
 
 export function progressCookieName(slug: string): string {
   return `cv_p_${slug}`;
 }
 
-export interface ProgressCookie {
+interface ProgressCookie {
   dateKey: string;
   edition: string;
   /** Epoch ms of the first action. */
   startedAt: number;
   /** The encoded action log ("" when fresh). */
   log: string;
-}
-
-export function encodeProgress(p: ProgressCookie): string {
-  return `${p.dateKey}|${p.edition}|${Math.max(0, Math.floor(p.startedAt)).toString(36)}|${p.log}`;
 }
 
 export function parseProgress(raw: string): ProgressCookie | null {
@@ -52,7 +46,7 @@ export function parseProgress(raw: string): ProgressCookie | null {
   return { dateKey, edition, startedAt, log };
 }
 
-export interface ResumedProgress {
+interface ResumedProgress {
   log: string;
   /** ISO timestamp for HostProps.startedAt (keeps the server's too_fast check honest across reloads). */
   startedAt: string;
@@ -83,7 +77,7 @@ export function readProgress(cookies: CookieReader, slug: string, dateKey: strin
   return { log: parsed.log, startedAt: new Date(parsed.startedAt).toISOString() };
 }
 
-export interface DoneCookie {
+interface DoneCookie {
   d: string;
   e: string;
   g: Record<string, string>;
@@ -127,9 +121,4 @@ export function readDone(cookies: CookieReader, dateKey: string, edition: string
 /** `cv_done` with one more game recorded; a cookie from another day or edition starts fresh. */
 export function mergeDone(existing: Record<string, string>, dateKey: string, edition: string, slug: string, scoreLabel: string): DoneCookie {
   return { d: dateKey, e: edition, g: { ...existing, [slug]: scoreLabel } };
-}
-
-/** True when an encoded progress value fits the cookie budget (blueprint 8.6). */
-export function progressWithinBudget(encoded: string): boolean {
-  return new TextEncoder().encode(encoded).length <= PROGRESS_MAX_BYTES;
 }

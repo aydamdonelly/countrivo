@@ -188,8 +188,11 @@ export function pointsFor(d: number): number {
   return Math.max(0, Math.min(100, Math.round(raw)));
 }
 
-/** The everyday name of a slider hue, for the slider's spoken value. */
-export function hueName(h: number): string {
+/** The eight colour names of the hue circle, as a slider and a difference name them. */
+export type HueWord = "red" | "orange" | "yellow" | "green" | "turquoise" | "blue" | "violet" | "pink";
+
+/** The everyday name of a slider hue, for the slider's caption and its spoken value. */
+export function hueName(h: number): HueWord {
   if (h < 15 || h >= 345) return "red";
   if (h < 45) return "orange";
   if (h < 70) return "yellow";

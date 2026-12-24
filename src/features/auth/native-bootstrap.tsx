@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useText } from "@/i18n/context";
 
 /**
  * Runs the one-time native (Capacitor) initialisation. No-op on the website. Mounted
@@ -8,6 +9,7 @@ import { useEffect, useState } from "react";
  */
 export function NativeBootstrap() {
   const [offline, setOffline] = useState(false);
+  const line = useText({ en: "You’re offline. Your next move needs a connection.", de: "Du bist offline. Für den nächsten Zug brauchst du eine Verbindung." });
   useEffect(() => {
     // The native shell injects its bridge before the remote page loads.
     const capacitor: unknown = Reflect.get(window, "Capacitor");
@@ -16,5 +18,5 @@ export function NativeBootstrap() {
     document.documentElement.dataset.native = "true";
     void import("@/lib/native/bootstrap").then(({ bootstrapNative }) => bootstrapNative(setOffline)).catch(() => {});
   }, []);
-  return offline ? <p className="native-offline t-meta" role="status">You&apos;re offline. Your next move needs a connection.</p> : null;
+  return offline ? <p className="native-offline t-meta" role="status">{line}</p> : null;
 }

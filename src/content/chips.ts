@@ -27,20 +27,3 @@ export const CHIP_LABELS: Record<string, string> = {
   "population-density": "Density",
   latitude: "Furthest north",
 };
-
-/** The chip label for a category slug; falls back to the slug so nothing renders empty. */
-export function chipLabel(slug: string): string {
-  return CHIP_LABELS[slug] ?? slug;
-}
-
-/** The eight fixed chips on the Country Draft landing (blueprint 7.3). */
-export const LANDING_DRAFT_CHIPS = [
-  "Population",
-  "Land area",
-  "GDP per person",
-  "Life expectancy",
-  "Tourists",
-  "Forest cover",
-  "Coffee",
-  "Internet users",
-] as const;

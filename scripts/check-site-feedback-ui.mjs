@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 
 const base = process.env.COUNTRIVO_QA_BASE ?? 'http://localhost:3290';
 if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) throw new Error('This check is local only.');
+const PAGE = `${base}/leaderboard`;
 if (!process.env.PLAYWRIGHT_MODULE) throw new Error('Set PLAYWRIGHT_MODULE to installed playwright-core/index.mjs.');
 const { chromium } = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href);
 const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
@@ -40,20 +41,26 @@ try {
       posts.unshift({ ...posts[0], id: 104, message: input.message });
       return respond(route, { success: true });
     });
+    // The home is a board since 23 December 2026 and keeps its foot short: no feedback line there, one link to the feedback page.
     await page.goto(base, { waitUntil: 'networkidle' });
+    check(await page.getByRole('button', { name: 'Give feedback', exact: true }).count() === 0 && await page.getByRole('dialog').count() === 0, 'The home carries no feedback line and opens no dialog');
+    check(await page.locator('footer a[href="/feedback"]').count() === 1 && await page.locator('footer a[href="/feedback"]').isVisible(), 'The foot of the home has one visible link to the feedback page');
+    // Every other page with a foot offers the line: here the leaderboard of the day.
+    await page.goto(PAGE, { waitUntil: 'networkidle' });
     const invitation = page.getByRole('button', { name: 'Give feedback', exact: true });
-    check(await invitation.count() === 1, 'Home has one clear feedback invitation');
-    // 25 November 2026: feedback is one quiet line below the games, never a tinted banner above them.
+    check(await invitation.count() === 1, 'The page has one clear feedback invitation');
+    // 25 November 2026: feedback is one quiet line below the content, never a tinted banner above it.
     check(await invitation.evaluate(node => {
-      const games = document.querySelector('.daily-game-grid');
-      return games && Boolean(node.compareDocumentPosition(games) & Node.DOCUMENT_POSITION_PRECEDING);
-    }), 'Feedback is offered after the game grid');
+      const content = [...document.querySelectorAll('main h1, main h2, main table, main ol')];
+      return content.length > 0 && content.every(part => Boolean(node.compareDocumentPosition(part) & Node.DOCUMENT_POSITION_PRECEDING));
+    }), 'Feedback is offered after the content of the page');
     check(await invitation.evaluate(node => node.classList.contains('site-feedback-line') && getComputedStyle(node).backgroundColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(node).boxShadow === 'none'), 'The feedback line has no fill and no lift');
     await invitation.scrollIntoViewIfNeeded();
-    check(await invitation.locator('img').evaluate(image => image.complete && image.naturalWidth > 0), 'The invitation shows the existing clay artwork');
+    // The picture is lazy: it starts to load when the line comes into view, so the check gives it the time a slow machine needs.
+    check(await invitation.locator('img').evaluate(image => new Promise(resolve => { const done = () => resolve(image.complete && image.naturalWidth > 0); if (image.complete) return done(); image.addEventListener('load', done, { once: true }); image.addEventListener('error', done, { once: true }); setTimeout(done, 10000); })), 'The invitation shows the existing clay artwork');
     check(await invitation.evaluate(node => node.getAnimations({ subtree: true }).every(animation => animation.playState !== 'running' || Number(animation.effect.getTiming().duration) <= 1)), 'Reduced motion leaves the invitation static');
-    check(await page.getByRole('dialog').count() === 0, 'The invitation leaves the home page playable until opened');
-    await page.screenshot({ path: `${out}/home-${viewport.width}x${viewport.height}.png`, fullPage: true });
+    check(await page.getByRole('dialog').count() === 0, 'The invitation leaves the page usable until opened');
+    await page.screenshot({ path: `${out}/page-${viewport.width}x${viewport.height}.png`, fullPage: true });
     await invitation.click();
     const feedback = page.getByRole('dialog', { name: 'We’re listening.', exact: true });
     await feedback.waitFor();
@@ -164,7 +171,7 @@ try {
       posts++;
       return respond(route, { success: true });
     });
-    await page.goto(base, { waitUntil: 'domcontentloaded' });
+    await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
     const invitation = page.getByRole('button', { name: 'Give feedback', exact: true });
     const invitationAnimations = await invitation.evaluate(node => {
       const animations = node.getAnimations({ subtree: true });
@@ -172,6 +179,8 @@ try {
       return animations.length;
     });
     check(invitationAnimations === 0, 'The quiet feedback line stays still, even with normal motion');
+    // The line stands in the foot, below the first screen of this page, and its picture is lazy: it loads once it is in view.
+    await invitation.scrollIntoViewIfNeeded();
     await invitation.locator('img').evaluate(image => image.decode());
     check(await invitation.locator('.site-feedback-line-question').evaluate(node => node.getAnimations({ subtree: true }).length === 0), 'Invitation text stays still');
     await invitation.screenshot({ path: `${out}/motion-invitation-250ms.png` });

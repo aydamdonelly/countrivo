@@ -27,7 +27,7 @@ export type FeedbackReply =
   | { success: true }
   | { success: false; code: "invalid" | "rate_limited" | "unavailable"; error: string };
 
-export type FeedbackValidation =
+type FeedbackValidation =
   | { valid: true; value: ValidFeedback }
   | { valid: false; reply: FeedbackReply };
 

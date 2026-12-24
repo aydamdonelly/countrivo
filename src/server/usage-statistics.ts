@@ -1,7 +1,7 @@
 import 'server-only';
 import type { gameDatabase } from './anonymous-identity';
 
-export interface UsageCount {
+interface UsageCount {
   event: string;
   game: string | null;
   mode: string | null;
@@ -12,7 +12,7 @@ export interface UsageCount {
   target_game: string | null;
   total: number;
 }
-export interface UsageRunCount {
+interface UsageRunCount {
   game: string;
   mode: string;
   started: number;
@@ -21,7 +21,7 @@ export interface UsageRunCount {
   average_score: number | null;
 }
 /** Arrivals from shared links (`?via=...`) and the runs those browsers played afterwards. */
-export interface UsageShareCount {
+interface UsageShareCount {
   /** Landing game for visits, played game for runs; null for a visit that landed off a game page. */
   game: string | null;
   visits: number;

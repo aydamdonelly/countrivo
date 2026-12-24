@@ -1,85 +1,78 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { Button } from "@/ui/button";
-import { Sheet } from "@/ui/sheet";
-import { BellIcon } from "@/ui/icons/bell";
-import { savePushToken } from "@/app/actions/push";
-import { downloadReminder, validReminderTime } from "@/lib/reminder-calendar";
+import { refreshReminder, reminderPermission, turnReminderOff, turnReminderOn } from "@/features/reach/reminder";
+import { readReminder, reminderWanted } from "@/features/reach/reminder-memory";
+import { useLocale, useText } from "@/i18n/context";
+import type { Localized } from "@/i18n/locale";
+import "@/features/reach/reminder-ask.css";
 
-type ReminderState = "web" | "offer" | "asking" | "on";
-
-/** Registers for notifications and stores the token; resolves once iOS hands one over or refuses. */
-async function registerForReminders(): Promise<boolean> {
-  const { PushNotifications } = await import("@capacitor/push-notifications");
-  return new Promise<boolean>((resolve) => {
-    void (async () => {
-      const done = await PushNotifications.addListener("registration", (token) => {
-        void savePushToken({ token: token.value, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }).then((reply) => resolve(reply.success));
-        void done.remove();
-        void failed.remove();
-      });
-      const failed = await PushNotifications.addListener("registrationError", () => {
-        resolve(false);
-        void done.remove();
-        void failed.remove();
-      });
-      await PushNotifications.register();
-    })().catch(() => resolve(false));
-  });
+interface Words {
+  title: string; on: string; off: string; offLine: string; denied: string; failed: string; switchLabel: string;
+  remind: string; reminderOn: string; asking: string; sheetTitle: string; sheetLine: string; at: string; add: string; added: string;
 }
 
+const TEXT: Localized<Words> = {
+  en: {
+    title: "Daily reminder", on: "At 8:00, and never when you have already played.", off: "Off", offLine: "One notification at 8:00 when the new games are up.",
+    denied: "Notifications are off for Countrivo. You can allow them in Settings, under Countrivo.", failed: "That did not work. Your device gave no answer.", switchLabel: "Remind me every day at 8:00",
+    remind: "Remind me", reminderOn: "Reminder on", asking: "One moment", sheetTitle: "Daily reminder", sheetLine: "Adds one short event a day to your own calendar. You can remove it there.", at: "Remind me at", add: "Add to calendar", added: "Open the calendar file to save your reminder.",
+  },
+  de: {
+    title: "Tägliche Erinnerung", on: "Um 8 Uhr, und nie, wenn du schon gespielt hast.", off: "Aus", offLine: "Eine Mitteilung um 8 Uhr, wenn die neuen Spiele da sind.",
+    denied: "Mitteilungen sind für Countrivo aus. Du kannst sie in den Einstellungen unter Countrivo erlauben.", failed: "Das hat nicht geklappt. Dein Gerät hat nicht geantwortet.", switchLabel: "Jeden Tag um 8 Uhr erinnern",
+    remind: "Erinnere mich", reminderOn: "Erinnerung an", asking: "Einen Moment", sheetTitle: "Tägliche Erinnerung", sheetLine: "Legt einen kurzen Termin pro Tag in deinen eigenen Kalender. Dort kannst du ihn wieder löschen.", at: "Erinnere mich um", add: "In den Kalender", added: "Öffne die Kalenderdatei, um die Erinnerung zu sichern.",
+  },
+};
+
+type OptinState = "web" | "off" | "on" | "denied" | "busy";
+
 /**
- * The tertiary "Remind me" next to the countdown (25 November 2026). Inside the iOS app it
- * asks for the one evening notification (already allowed: the token is refreshed silently
- * and the control reads "Reminder on"). On the web, and when iOS notifications are off, it
- * opens a small sheet that adds a daily event to the player's own calendar.
+ * The reminder switch for You. Inside the iPhone app only: on the website, and while the plugin does not
+ * answer, it renders nothing, so the page that holds it needs no check of its own. On is a token on the
+ * server (the system dialog comes with the first switch-on), off forgets it. When iOS has refused, the
+ * row says where that is undone, because only Settings can.
  */
-export function RemindMe() {
-  const [state, setState] = useState<ReminderState>("web");
-  const [open, setOpen] = useState(false);
-  const [time, setTime] = useState("18:00");
-  const [added, setAdded] = useState(false);
-  const title = useId();
+export function ReminderOptin({ className }: { className?: string }) {
+  const t = useText(TEXT), locale = useLocale();
+  const [state, setState] = useState<OptinState>("web");
+  const [failed, setFailed] = useState(false);
+  const label = useId();
   useEffect(() => {
     let active = true;
-    void (async () => {
-      const { Capacitor } = await import("@capacitor/core");
-      if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "ios") return;
-      const { PushNotifications } = await import("@capacitor/push-notifications");
-      const permission = await PushNotifications.checkPermissions();
-      if (permission.receive === "granted") {
-        await registerForReminders();
-        if (active) setState("on");
-      } else if (permission.receive !== "denied" && active) setState("offer");
-    })().catch(() => undefined);
+    void reminderPermission().then(async permission => {
+      if (!active || permission === "web") return;
+      if (permission === "denied") { setState("denied"); return; }
+      if (permission === "granted" && reminderWanted(readReminder())) {
+        setState("on");
+        void refreshReminder(locale);
+      } else setState("off");
+    });
     return () => { active = false; };
-  }, []);
+  }, [locale]);
 
-  async function turnOn() {
-    setState("asking");
-    try {
-      const { PushNotifications } = await import("@capacitor/push-notifications");
-      const permission = await PushNotifications.requestPermissions();
-      if (permission.receive !== "granted") { setState("web"); return; }
-      setState((await registerForReminders()) ? "on" : "offer");
-    } catch {
-      setState("offer");
+  async function flip() {
+    const turningOn = state === "off";
+    setState("busy");
+    setFailed(false);
+    if (turningOn) {
+      const result = await turnReminderOn(locale, null);
+      setState(result === "saved" ? "on" : result === "refused" ? "denied" : "off");
+      setFailed(result === "failed");
+    } else {
+      const stopped = await turnReminderOff();
+      setState(stopped ? "off" : "on");
+      setFailed(!stopped);
     }
   }
 
-  if (state === "on") return <span className="remind-me remind-on t-meta"><BellIcon size={16} />Reminder on</span>;
-  return <>
-    <button type="button" className="btn btn-tertiary remind-me" aria-busy={state === "asking" || undefined} disabled={state === "asking"}
-      onClick={() => { if (state === "offer") void turnOn(); else { setAdded(false); setOpen(true); } }}>
-      <BellIcon size={16} />{state === "asking" ? "Asking" : "Remind me"}
-    </button>
-    <Sheet open={open} onClose={() => setOpen(false)} labelledBy={title} className="remind-sheet">
-      <h2 id={title} className="t-h3">Daily reminder</h2>
-      <p className="t-body text-mute">Adds one short event a day to your own calendar. You can remove it there.</p>
-      <label className="remind-time t-body">Remind me at<input type="time" value={time} onChange={(event) => { setTime(event.target.value); setAdded(false); }} /></label>
-      <Button block onClick={() => { if (!validReminderTime(time)) return; downloadReminder(time); setAdded(true); }}>Add to calendar</Button>
-      <p className="t-meta text-mute" role="status">{added ? "Open the calendar file to save your reminder." : ""}</p>
-    </Sheet>
-  </>;
+  if (state === "web") return null;
+  const on = state === "on";
+  return <div className={className ? `remind-row ${className}` : "remind-row"} data-state={state}>
+    <div className="remind-row-copy" role="status">
+      <b id={label}>{t.title}</b>
+      <span>{failed ? t.failed : state === "denied" ? t.denied : on ? t.on : t.offLine}</span>
+    </div>
+    {state === "denied" ? null : <button type="button" role="switch" className="remind-switch" aria-checked={on} aria-labelledby={label} aria-busy={state === "busy" || undefined} disabled={state === "busy"} data-usage={on ? "remind_later" : "remind"} onClick={() => void flip()} />}
+  </div>;
 }

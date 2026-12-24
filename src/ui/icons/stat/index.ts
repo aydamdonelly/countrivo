@@ -24,7 +24,7 @@ import { ArableIcon } from "./arable-land-pct";
 import { FdiIcon } from "./fdi-inflow";
 
 /** One drawn icon per statistic category (blueprint 4.5), keyed by category slug. */
-export const STAT_ICONS = {
+const STAT_ICONS = {
   population: PopulationIcon,
   "area-km2": AreaIcon,
   "gdp-per-capita": GdpPerCapitaIcon,
@@ -48,11 +48,7 @@ export const STAT_ICONS = {
   "fdi-inflow": FdiIcon,
 } as const;
 
-export type StatSlug = keyof typeof STAT_ICONS;
-
-export const STAT_SLUGS = Object.keys(STAT_ICONS) as StatSlug[];
-
-export interface StatIconProps extends GlyphProps {
+interface StatIconProps extends GlyphProps {
   /** A category slug; an unknown slug draws the hash (the number sign). */
   slug: string;
 }

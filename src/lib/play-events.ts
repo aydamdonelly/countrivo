@@ -12,7 +12,7 @@ import { track } from "@vercel/analytics";
  *
  * Every event carries `game` (the slug) and `mode` (daily or practice), nothing else.
  */
-export type PlayEvent = "play_start" | "play_finish" | "run_saved" | "share";
+type PlayEvent = "play_start" | "play_finish" | "run_saved" | "share";
 
 export function trackPlay(event: PlayEvent, game: string, mode: string): void {
   try {

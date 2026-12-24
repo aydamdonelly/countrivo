@@ -1,0 +1,29 @@
+/* The column of a practice drill: the own best, the last runs, more practice. Tokens only. */
+@layer components {
+  .drill-side { display: flex; flex-direction: column; min-width: 0; }
+  .drill-head h2 { font-family: var(--font-display); font-size: 21px; line-height: 26px; font-weight: 600; }
+  .drill-side h3 { margin-top: 20px; margin-bottom: 4px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--color-mute); }
+  .drill-best { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; margin-top: 2px; }
+  .drill-best b { font-family: var(--font-display); font-size: 44px; line-height: 48px; font-weight: 600; color: var(--color-ember); }
+  .drill-best small, .drill-none { font-size: 14px; line-height: 20px; color: var(--color-mute); }
+  .drill-none { margin-top: 6px; }
+  .drill-runs li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 10px; min-height: 36px; padding: 7px 0; border-top: 1px solid var(--color-line); font-size: 14px; line-height: 20px; }
+  .drill-runs li:last-child { border-bottom: 1px solid var(--color-line); }
+  .drill-runs b { font-family: var(--font-display); font-size: 17px; line-height: 22px; font-weight: 600; }
+  .drill-runs li[data-best] b { color: var(--color-ember); }
+  .drill-runs span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .drill-runs small { font-size: 13px; color: var(--color-mute); white-space: nowrap; }
+  .drill-more { display: grid; gap: 6px; }
+  .drill-link { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 56px; padding: 6px 10px 6px 8px; border-radius: var(--radius-card); background: var(--game-field, var(--color-card)); color: var(--color-ink); }
+  .drill-clay { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; background: var(--game-accent, var(--color-line)); }
+  .drill-clay .clay-object { width: 32px; height: 32px; }
+  .drill-name { min-width: 0; font-size: 15px; line-height: 19px; font-weight: 600; }
+  .drill-name small { display: block; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--color-mute-field); }
+  .drill-link .navigation-status-label { display: none; }
+  @media (hover: hover) { .drill-link:hover .drill-name { text-decoration: underline; text-decoration-color: var(--color-wait); text-underline-offset: 3px; } }
+  /* under a phone's result the best is already told by the hero: the column starts with the runs */
+  @media (max-width: 1023px) {
+    .play[data-phase="done"] .drill-head, .play[data-phase="done"] .drill-best, .play[data-phase="done"] .drill-none { display: none; }
+    .play[data-phase="done"] .drill-side h3:first-of-type { margin-top: 0; }
+  }
+}

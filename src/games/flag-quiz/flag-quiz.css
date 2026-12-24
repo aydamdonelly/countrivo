@@ -1,122 +1,118 @@
-/* Flag Quiz board (concept 5.4, panes FQ1 and FQ2). Tokens only. The flag sits in a fixed
-   3:2 box so nothing moves when the next flag arrives; the options sit in the bottom part
-   of the screen on phones and in a 2 x 2 grid under the flag on desktop. */
+/*
+ * Flag Quiz inside the frame. The flag is the stage: it takes all the height the stage has and keeps its box when
+ * the next flag arrives. The four names wait in the dock as big targets, two by two. The clock is a bar and the
+ * seconds above it, ember under five. Nothing moves when an answer comes back.
+ */
 @layer components {
-  .fq { display: flex; flex-direction: column; }
-  .fq-top { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px 0 24px; }
-
-  /* the fixed 3:2 box; the flag is drawn at its full height inside it, centred, and the
-     edge ring hugs the flag, not the box */
-  .fq-box { width: 100%; max-width: 320px; aspect-ratio: 3 / 2; display: flex; align-items: center; justify-content: center; }
-  .fq-box .flag { width: 88.889%; aspect-ratio: 4 / 3; }   /* 4:3 art at the full height of a 3:2 box */
-
-  .fq-opts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .fq-opt.opt { height: auto; min-height: 56px; padding: 12px 16px; font-weight: 400; transition: background-color var(--dur-fast), color var(--dur-fast); }
-  .fq-opt.opt .lbl { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
-  .fq-opt .fq-ic { flex: none; margin-left: auto; }
-  .fq-opt[data-state="right"] { background: var(--color-ink); color: var(--color-paper); }
-  .fq-opt[data-state="wrong"] { background: var(--color-ember); color: var(--color-paper); }
-  .fq-opt[data-state="answer"] { outline: 2px solid var(--color-ink); outline-offset: -2px; }
-  @media (hover: hover) and (pointer: fine) {
-    .fq-opt[data-state="idle"]:hover { background: var(--color-line); }
-  }
-
-  .fq .qr-flag-next { margin-top: 16px; }
-  @media(prefers-reduced-motion:no-preference) {
-    .fq-opt.opt { transition:transform 140ms var(--ease-out), background-color var(--dur-fast), color var(--dur-fast); }
-    .fq-opt:enabled:active { transform:translateY(2px) scale(0.985); }
-    .fq-opt[aria-pressed="true"][data-state="idle"] { transform:translateY(1px) scale(0.99); }
-    .fq[data-phase="reveal"] .fq-box .flag { animation:flag-settle 420ms var(--ease-out); }
-    .fq-opt[data-state="right"], .fq-opt[data-state="answer"] { animation:answer-settle 360ms var(--ease-out); }
-    .fq-opt[data-state="wrong"] { animation:answer-correct 300ms var(--ease-out); }
-  }
-  @keyframes flag-settle { 0% {transform:translate3d(0, -5px, 0) rotate(-1.5deg);} 65% {transform:rotate(0.5deg);} 100% {transform:none;} }
-  @keyframes answer-settle { 0% {transform:scale(0.985);} 60% {transform:scale(1.012);} 100% {transform:none;} }
-  @keyframes answer-correct { 0%,100% {transform:none;} 30% {transform:translateX(-3px);} 65% {transform:translateX(2px);} }
-
-  /* phones and tablets: the flag centred in the space above, the options at the bottom */
-  @media (max-width: 1023px) {
-    .fq { min-height: calc(100vh - 184px); min-height: calc(100svh - 184px); }
-    .fq-top { flex: 1; justify-content: center; }
-  }
-  @media (max-width: 1023px) and (max-height: 700px) {
-    .fq-box { max-width: 256px; }
-    .fq-top { padding-bottom: 16px; }
-  }
-
-  /* desktop: the flag at 400, the options 2 x 2 at 352 in the 720 column */
-  @media (min-width: 1024px) {
-    .fq-top { padding: 32px 0 20px; }
-    .fq-box { max-width: 400px; }
-    .fq-opts { grid-template-columns: repeat(2, minmax(0, 352px)); justify-content: center; column-gap: 16px; row-gap: 8px; }
-    .fq-opt.opt { min-height: 48px; }
-    .fq-family { width: 100%; max-width: 720px; margin: 0 auto; }
-  }
-}
-
-/* Flag Quiz sprint. Tokens only. The clock and count sit above a fixed 3:2 flag box, the four
-   names wait at the bottom of the screen on phones and sit 2 x 2 under the flag on desktop.
-   Nothing moves when the next flag arrives. */
-@layer components {
-  .fs { display: flex; flex-direction: column; gap: 12px; max-width: 720px; width: 100%; margin: 0 auto; }
+  .fs { gap: 8px; }
 
   /* ready */
-  .fs-ready { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 8px 0 16px; text-align: center; }
-  .fs-clay { width: 112px; height: 112px; }
-  .fs-seconds { display: flex; align-items: baseline; gap: 8px; }
-  .fs-rule { max-width: 30ch; }
-  .fs-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0; margin: 4px 0 0; list-style: none; }
-  .fs-chips li { padding: 6px 10px; border-radius: var(--radius-chip); background: var(--color-card); color: var(--color-ink); }
-  .fs-start { display: flex; flex-direction: column; gap: 8px; text-align: center; }
-  .fs-start .fs-start-button { min-height: 56px; }
+  .fs-ready { display: flex; flex-direction: column; flex: 1 1 auto; align-items: center; justify-content: center; gap: 10px; text-align: center; }
+  .fs-clay { width: 128px; height: 128px; }
+  .fs-seconds { display: flex; align-items: baseline; gap: 10px; font-family: var(--font-display); font-weight: 600; }
+  .fs-seconds b { font-size: 72px; line-height: 72px; }
+  .fs-seconds span { font-size: 26px; line-height: 32px; }
+  .fs-rule { max-width: 26ch; font-size: 17px; line-height: 24px; text-wrap: balance; }
+  .fs-facts { display: grid; gap: 2px; margin-top: 6px; font-size: 14px; line-height: 20px; color: var(--color-mute); }
+  .play-dock > .fs-start-button { min-height: 56px; }
 
-  /* running */
-  .fs-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
-  .fs-clock, .fs-count { display: flex; align-items: baseline; gap: 4px; }
-  .fs-clock .t-meta, .fs-count .t-meta { color: var(--color-mute); }
-  .fs[data-hot] .fs-clock b { color: var(--color-ember); }
-  .fs-bar { height: 4px; border-radius: 2px; background: var(--color-card); overflow: hidden; }
-  .fs-bar i { display: block; height: 100%; background: var(--color-ink); transform-origin: left center; }
+  /* running: the clock */
+  .fs-head { display: flex; align-items: center; gap: 12px; }
+  .fs-clock { display: inline-flex; align-items: baseline; gap: 3px; flex: none; min-width: 78px; font-family: var(--font-display); font-weight: 600; }
+  .fs-clock b { font-size: 34px; line-height: 38px; }
+  .fs-clock span { font-size: 17px; line-height: 22px; color: var(--color-mute); }
+  .fs-bar { flex: 1 1 auto; height: 8px; border-radius: 4px; background: var(--color-paper); overflow: hidden; }
+  .fs-bar i { display: block; height: 100%; border-radius: 4px; background: var(--color-ink); transform-origin: left center; }
+  .fs[data-hot] .fs-clock b, .fs[data-hot] .fs-clock span { color: var(--color-ember-field); }
   .fs[data-hot] .fs-bar i { background: var(--color-ember); }
-  .fs-last { min-height: 20px; color: var(--color-mute); overflow-wrap: anywhere; }
-  .fs-penalty { color: var(--color-ember); }
-  .fs-penalty b { margin-right: 6px; }
-  .fs-box { width: 100%; max-width: 320px; aspect-ratio: 3 / 2; margin: 0 auto; display: flex; align-items: center; justify-content: center; }
-  .fs-box .flag { width: 88.889%; aspect-ratio: 4 / 3; }
-  .fs-opts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .fs-opt.opt { height: auto; min-height: 56px; padding: 12px 16px; font-weight: 400; }
-  .fs-opt.opt .lbl { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
-  .fs-opt:disabled { cursor: default; color: var(--color-ink); }
-  .fs-opt[aria-pressed="true"], .fs-opt[aria-pressed="true"]:disabled { background: var(--color-ink); color: var(--color-paper); }
-  .fs-time { text-align: center; }
-  @media (hover: hover) and (pointer: fine) {
-    .fs-opt:enabled:hover { background: var(--color-line); }
+
+  /* how the answer before went */
+  .fs-last { display: flex; align-items: center; justify-content: center; min-height: 24px; font-size: 14px; line-height: 20px; color: var(--color-mute); text-align: center; }
+  .fs-told { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--color-ink); }
+  .fs-told i { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--color-ink); color: var(--color-paper); }
+  .fs-told:not([data-ok]) { color: var(--color-ember-field); }
+  .fs-told:not([data-ok]) i { background: var(--color-ember); }
+  .fs-told b { font-weight: 600; }
+  .fs-double { padding: 1px 8px; border-radius: var(--radius-chip); background: var(--color-ink); color: var(--color-paper); font-size: 12px; line-height: 18px; font-weight: 600; }
+
+  /* the flag: as large as the stage allows, four to three */
+  .fs-box { position: relative; display: grid; place-items: center; flex: 1 1 0; min-height: 120px; container-type: size; }
+  .fs-box img { display: block; width: min(100cqw, 100cqh * 4 / 3, 560px); height: auto; aspect-ratio: 4 / 3; object-fit: contain; }
+  .fs-time { position: absolute; inset: auto 0 50%; transform: translateY(50%); justify-self: center; padding: 6px 16px; border-radius: var(--radius-note); background: var(--color-ink); color: var(--color-paper); font-family: var(--font-display); font-size: 24px; line-height: 30px; font-weight: 600; text-align: center; width: max-content; margin-inline: auto; }
+  .fs[data-out] .fs-box img { opacity: 0.35; }
+  .fs[data-stage="over"] { align-items: center; justify-content: center; }
+  .fs[data-stage="over"] .fs-time { position: static; transform: none; }
+
+  /* the ten-flag quiz: the right name under the flag */
+  .fs-answer { display: grid; justify-items: center; align-content: start; gap: 2px; min-height: 76px; text-align: center; }
+  .fs-answer .fs-told { font-family: var(--font-display); font-size: 22px; line-height: 28px; }
+  .fs-picked, .fs-fact { font-size: 14px; line-height: 20px; color: var(--color-mute); text-wrap: balance; }
+  .fs-fact small { font-size: 12px; }
+
+  /* the dock: four names, two by two */
+  .fs-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  /* who plays by keys stands on the four answers as a whole: a frame around all of them reads as a mistake, and their numbers say what to press */
+  .fs-opts:focus-visible { outline: none; }
+  .fs-opt { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 64px; padding: 4px 10px; border-radius: var(--radius-btn); background: var(--color-paper); color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-ctl-line), var(--lift); font-size: 16px; line-height: 19px; font-weight: 600; text-align: center; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+  /* A long word (Zentralafrikanische) is divided at a syllable, never in the middle of one; the line height follows the type size. */
+  .fs-opt-name { min-width: 0; line-height: 1.2; overflow-wrap: break-word; text-wrap: balance; }
+  .fs-opt-name[data-long] { font-size: 0.875em; hyphens: auto; }
+  .fs-opt-key { position: absolute; top: 4px; right: 8px; font-size: 11px; line-height: 14px; font-weight: 400; color: var(--color-mute); }
+  @media (hover: none) { .fs-opt-key { display: none; } }
+  .fs-opt:disabled { cursor: default; }
+  /* the pressed name reacts when the finger goes down and stays so until the answer is back */
+  .fs-opt:enabled:active, .fs-opt[aria-pressed="true"] { background: var(--color-ink); color: var(--color-paper); box-shadow: none; }
+  .fs-opt[aria-pressed="true"] .fs-opt-key, .fs-opt:enabled:active .fs-opt-key { color: var(--color-on-ink-kicker); }
+  @media (hover: hover) and (pointer: fine) { .fs-opt:enabled:hover { background: var(--color-surface-raised); } .fs-opt:enabled:active { background: var(--color-ink); } }
+  @media (max-width: 359px) { .fs-opt { font-size: 15px; line-height: 18px; padding-inline: 6px; } }
+  /* a phone on its side: the names stand below each other in the narrow column beside the flag, each on one line */
+  @media (min-width: 480px) and (max-width: 1023px) and (max-height: 520px) and (orientation: landscape) { .fs-opts { grid-template-columns: minmax(0, 1fr); } .fs-opt { min-height: 52px; } }
+
+  /* the review */
+  .fs-seen { display: grid; gap: 8px; }
+  .fs-seen-rows { display: grid; margin: 0; padding: 0; list-style: none; }
+  .fs-seen-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 44px; padding-block: 6px; border-bottom: 1px solid var(--color-line); color: var(--color-ink); }
+  .fs-seen-row:last-child { border-bottom: 0; }
+  .fs-seen-row:not([data-ok]) > svg { color: var(--color-ember); }
+  .fs-seen-text { display: grid; min-width: 0; }
+  .fs-seen-text b { font-size: 15px; line-height: 20px; font-weight: 600; }
+  .fs-seen-text small { font-size: 13px; line-height: 18px; color: var(--color-mute); }
+
+  @media (min-width: 1024px) {
+    .fs { gap: 12px; }
+    .fs-clay { width: 168px; height: 168px; }
+    .fs-seconds b { font-size: 96px; line-height: 96px; }
+    .fs-seconds span { font-size: 32px; line-height: 40px; }
+    .fs-rule { font-size: 19px; line-height: 28px; }
+    .fs-facts { font-size: 15px; line-height: 22px; }
+    .fs-head { width: 100%; max-width: 640px; margin-inline: auto; }
+    .fs-clock { min-width: 104px; }
+    .fs-clock b { font-size: 44px; line-height: 48px; }
+    .fs-last { min-height: 26px; font-size: 16px; line-height: 22px; }
+    .play-dock > .fs-opts.play-dock-row { max-width: 640px; }
+    .fs-opts { gap: 10px; }
+    .fs-opt { min-height: 60px; font-size: 17px; line-height: 22px; }
   }
+  /* a laptop window: the start stays in view */
+  @media (min-width: 1024px) and (max-height: 859px) {
+    .fs-ready { gap: 6px; }
+    .fs-clay { width: 120px; height: 120px; }
+    .fs-seconds b { font-size: 76px; line-height: 76px; }
+    .fs-seconds span { font-size: 27px; line-height: 34px; }
+    .fs-clock b { font-size: 36px; line-height: 40px; }
+    .fs-opt { min-height: 54px; }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     .fs-bar i { transition: transform 100ms linear; }
-    .fs-opt:enabled:active { transform: translateY(2px) scale(0.985); }
-    .fs-penalty { display: inline-block; animation: answer-correct 300ms var(--ease-out); }
-  }
-
-  /* the result rows */
-  .fs-result { display: flex; flex-direction: column; gap: 8px; margin-top: 24px; text-align: left; }
-  .fs-result .fs-seen { margin-top: 8px; }
-
-  /* phones and tablets: the flag centred in the free height, the names at the bottom */
-  @media (max-width: 1023px) {
-    .fs { min-height: calc(100vh - 150px); min-height: calc(100svh - 150px); }
-    .fs[data-stage="ready"] .fs-ready { flex: 1; justify-content: center; }
-    .fs[data-stage="running"] .fs-box { margin-block: auto; }
-  }
-  @media (max-width: 1023px) and (max-height: 700px) {
-    .fs-box { max-width: 240px; }
-    .fs-clay { width: 80px; height: 80px; }
-  }
-
-  /* desktop: the flag at 400, the names 2 x 2 at 352 */
-  @media (min-width: 1024px) {
-    .fs-box { max-width: 400px; }
-    .fs-opts { grid-template-columns: repeat(2, minmax(0, 352px)); justify-content: center; column-gap: 16px; }
-    .fs-opt.opt { min-height: 48px; }
+    .fs-opt { transition: background-color 60ms, color 60ms, transform 60ms; }
+    .fs-opt:enabled:active, .fs-opt[aria-pressed="true"] { transform: translateY(1px) scale(0.985); }
+    /* 300 ms, on the flag that is already the next one */
+    .fs[data-stage="running"] .fs-told { animation: fs-told 300ms var(--ease-out); }
+    .fs[data-stage="running"] .fs-told:not([data-ok]) { animation-name: fs-miss; }
+    @keyframes fs-told { from { transform: scale(0.9); opacity: 0.4; } }
+    @keyframes fs-miss { 0% { transform: translateX(0); } 30% { transform: translateX(-4px); } 65% { transform: translateX(3px); } 100% { transform: none; } }
+    .fs[data-stage="running"] .fs-box img { animation: fs-flag 120ms var(--ease-out); }
+    @keyframes fs-flag { from { opacity: 0.5; transform: scale(0.97); } }
   }
 }

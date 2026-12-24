@@ -16,10 +16,6 @@ export function getCountryBySlug(slug: string): Country | undefined {
   return bySlug.get(slug);
 }
 
-export function getCountriesByRegion(region: string): Country[] {
-  return countries.filter((c) => c.region === region);
-}
-
 export function getCountriesByContinent(continent: string): Country[] {
   return countries.filter((c) => c.continent === continent);
 }

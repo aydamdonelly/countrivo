@@ -17,15 +17,7 @@ import { practiceSeedFor } from "@/server/practice-seeds";
 import type { EstimateResponse } from "@/games/estimate-views";
 import type { MixerView } from "@/lib/game-logic/flag-mixer/view";
 import type { SizeUpView } from "@/lib/game-logic/size-up/view";
-
-/**
- * The test commitGameSession makes before it answers "This daily board has closed.", repeated
- * here so the reply can say so in a field instead of in its wording. Not exported: a
- * "use server" file exports actions only.
- */
-async function closedDay(ticket: { mode: string; dateKey: string; edition: string }): Promise<boolean> {
-  return ticket.mode === "daily" && (ticket.dateKey !== getTodayDateKey() || ticket.edition !== await getEdition());
-}
+import type { Locale } from "@/i18n/locale";
 
 /**
  * The session layer restarts a practice board whose content changed since its ticket was sealed, and deals the
@@ -47,28 +39,26 @@ function ticketOf(input: { sessionToken: string; revision: number } | null | und
   return ticket && ticket.slug === slug ? ticket : null;
 }
 
-export async function commitFlagMixerSession(input: { sessionToken: string; revision: number; action: MixerAction }): Promise<EstimateResponse<MixerView>> {
+export async function commitFlagMixerSession(input: { sessionToken: string; revision: number; action: MixerAction; locale?: Locale }): Promise<EstimateResponse<MixerView>> {
   const ticket = ticketOf(input, "flag-mixer");
   if (!ticket) throw new Error("Invalid session");
-  const reply = await restartedToday(await commitGameSession(await flagMixerSessionModule(ticket.mode, ticket.dateKey, ticket.edition, ticket.archived), flagMixerSessionView, input), ticket, startFlagMixerPractice);
-  return !reply.success && await closedDay(ticket) ? { ...reply, closed: true } : reply;
+  return restartedToday(await commitGameSession(await flagMixerSessionModule(ticket.mode, ticket.dateKey, ticket.edition, ticket.archived), flagMixerSessionView, input), ticket, () => startFlagMixerPractice(input.locale));
 }
 
-export async function startFlagMixerPractice(): Promise<EstimateResponse<MixerView>> {
+export async function startFlagMixerPractice(locale?: Locale): Promise<EstimateResponse<MixerView>> {
   const dateKey = getTodayDateKey(), edition = await getEdition();
   return prepareGameSession(await flagMixerSessionModule("practice", dateKey, edition), flagMixerSessionView,
-    { slug: "flag-mixer", mode: "practice", dateKey, edition, seed: await practiceSeedFor("flag-mixer", dateKey, edition), startedAt: new Date().toISOString() });
+    { slug: "flag-mixer", mode: "practice", dateKey, edition, locale, seed: await practiceSeedFor("flag-mixer", dateKey, edition), startedAt: new Date().toISOString() });
 }
 
-export async function commitSizeUpSession(input: { sessionToken: string; revision: number; action: SizeUpAction }): Promise<EstimateResponse<SizeUpView>> {
+export async function commitSizeUpSession(input: { sessionToken: string; revision: number; action: SizeUpAction; locale?: Locale }): Promise<EstimateResponse<SizeUpView>> {
   const ticket = ticketOf(input, "size-up");
   if (!ticket) throw new Error("Invalid session");
-  const reply = await restartedToday(await commitGameSession(await sizeUpSessionModule(ticket.mode, ticket.dateKey, ticket.edition, ticket.archived), sizeUpSessionView, input), ticket, startSizeUpPractice);
-  return !reply.success && await closedDay(ticket) ? { ...reply, closed: true } : reply;
+  return restartedToday(await commitGameSession(await sizeUpSessionModule(ticket.mode, ticket.dateKey, ticket.edition, ticket.archived), sizeUpSessionView, input), ticket, () => startSizeUpPractice(input.locale));
 }
 
-export async function startSizeUpPractice(): Promise<EstimateResponse<SizeUpView>> {
+export async function startSizeUpPractice(locale?: Locale): Promise<EstimateResponse<SizeUpView>> {
   const dateKey = getTodayDateKey(), edition = await getEdition();
   return prepareGameSession(await sizeUpSessionModule("practice", dateKey, edition), sizeUpSessionView,
-    { slug: "size-up", mode: "practice", dateKey, edition, seed: await practiceSeedFor("size-up", dateKey, edition), startedAt: new Date().toISOString() });
+    { slug: "size-up", mode: "practice", dateKey, edition, locale, seed: await practiceSeedFor("size-up", dateKey, edition), startedAt: new Date().toISOString() });
 }

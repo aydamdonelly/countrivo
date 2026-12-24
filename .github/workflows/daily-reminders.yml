@@ -1,6 +1,7 @@
-# Opt-in iOS daily reminder: every hour, tokens whose local time is 18:00 and whose device has
-# not finished a daily on today's Berlin board get one notification. Without the APNs secrets the
-# script prints "not configured" and exits successfully.
+# Opt-in iOS daily reminder: every hour, phones where it is 8:00 (and up to three hours later, for
+# an hour this job missed) and whose device has not finished a daily on today's Berlin board get one
+# notification in their language. Without the APNs secrets the script prints "not configured" and
+# exits successfully. Needs the migration 20261224110000_countrivo_reminder_language.sql.
 name: Daily reminders
 
 on:

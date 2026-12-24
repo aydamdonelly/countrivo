@@ -38,13 +38,15 @@ import { join, resolve } from "path";
 import { LISTS } from "../src/content/lists";
 import { ENTITY_COPY } from "../src/content/entity";
 import { getGameContent } from "../src/content/games";
-import { getGameCopy } from "../src/lib/seo/game-copy";
-import { getGameSeo } from "../src/lib/seo/game-metadata";
+import { GAME_COPY } from "../src/lib/seo/game-copy";
+import { gameSeoTexts } from "../src/lib/seo/game-metadata";
+import { countryStories } from "../src/lib/data/country-stories";
 import { PRACTICE_PAGES } from '../src/lib/seo/practice-pages';
+import { SITE_PAGES, SITE_PAGE_SLUGS } from '../src/lib/seo/site-pages';
 import { TOPIC_PAGES } from '../src/lib/seo/topic-pages';
 import { TABLE_GAMES } from '../src/content/table';
 import { worldStandings } from '../src/lib/data/world';
-import { QUIZ_TOPICS } from '../src/content/quiz-topics';
+import { ALL_QUIZ_TOPICS, quizStamp } from '../src/content/quiz-topics';
 import { quizFacts } from '../src/lib/data/quiz';
 import { getAllCategories, getCategoryBySlug } from "../src/lib/data/categories";
 import { getCountryByIso3 } from "../src/lib/data/countries";
@@ -113,7 +115,6 @@ const games: GameRecord[] = JSON.parse(
 );
 
 const stats: StatTable = JSON.parse(readFileSync(join(DATA_DIR, "stats.json"), "utf-8"));
-const sovereignIso3: string[] = JSON.parse(readFileSync(join(DATA_DIR, "sovereign.json"), "utf-8"));
 
 // --------------- hashing ---------------
 
@@ -140,6 +141,7 @@ function hash(value: unknown): string {
 // --------------- build fingerprints ---------------
 
 const hashes: Record<string, string> = {};
+const COUNTRY_VIEW = readFileSync(join(REPO_ROOT, 'src/features/seo/country-page.tsx'), 'utf8');
 
 for (const country of countries) {
   hashes[`country:${country.slug}`] = hash({
@@ -148,6 +150,9 @@ for (const country of countries) {
     // The page prints its sovereign-state standings (src/lib/data/world.ts), not the
     // all-places ranks.json, so the fingerprint follows what is shown.
     standings: worldStandings(country.iso3).map(({ category, rank, count, sovereign }) => [category.slug, rank, count, sovereign]),
+    // The story the page tells and the view that lays out its lead, size answer and quiz links.
+    story: countryStories[country.iso3]?.story.en ?? null,
+    view: COUNTRY_VIEW,
   });
 }
 
@@ -205,56 +210,61 @@ for (const game of games) {
   hashes[`game:${game.slug}`] = hash({
     game,
     content: getGameContent(game.slug),
-    copy: getGameCopy(game.slug),
-    metadata: getGameSeo(game.slug),
+    // Both languages: /games/{slug} and /de/games/{slug} share this key.
+    copy: GAME_COPY[game.slug] ?? null,
+    metadata: gameSeoTexts(game.slug),
+    article: readFileSync(join(REPO_ROOT, "src/features/seo/game-article.tsx"), "utf8"),
     entity: ENTITY_COPY[game.slug] ?? null,
-    ...(game.slug === "geo-wordle"
-      ? { guide: readFileSync(join(REPO_ROOT, "src/features/seo/geo-wordle-guide.tsx"), "utf8") }
-      : {}),
   });
 }
 
+// The two topic pages that are no quiz by region: their copy lives in their own view.
+const QUIZ_STAMPS = new Set(ALL_QUIZ_TOPICS.map(quizStamp));
 for (const slug of PRACTICE_PAGES) {
+  if (QUIZ_STAMPS.has(`practice:${slug}`)) continue;
   hashes[`practice:${slug}`] = hash({
-    page: readFileSync(join(REPO_ROOT, `src/app/(seo)/practice/${slug}/page.tsx`), 'utf8'),
+    page: readFileSync(join(REPO_ROOT, `src/app/(en)/(seo)/practice/${slug}/page.tsx`), 'utf8'),
     view: readFileSync(join(REPO_ROOT, `src/features/seo/${slug}.tsx`), 'utf8'),
     styles: readFileSync(join(REPO_ROOT, `src/features/seo/${slug}.css`), 'utf8'),
-    countries: countries.filter(country => slug === 'europe-flags' ? country.continent === 'Europe' : ['JPN', 'BRA', 'NGA', 'IND'].includes(country.iso3)),
+    countries: countries.filter(country => ['JPN', 'BRA', 'NGA', 'IND'].includes(country.iso3)),
     ...(slug === 'urban-geography' ? { values: Object.fromEntries(Object.entries(stats).map(([iso3, values]) => [iso3, { urban: values['urban-population-pct'], population: values.population }])), categories: categories.filter(category => ['urban-population-pct', 'population'].includes(category.slug)) } : {}),
   });
 }
-// Root-level topic pages (/world-map-quiz, /games-like-worldle): their copy lives in the view,
-// the map quiz also prints worked examples from Pinpoint's scoring and per-continent counts.
 for (const slug of TOPIC_PAGES) {
+  if (QUIZ_STAMPS.has(`topic:${slug}`)) continue;
   hashes[`topic:${slug}`] = hash({
-    page: readFileSync(join(REPO_ROOT, `src/app/(seo)/${slug}/page.tsx`), 'utf8'),
+    page: readFileSync(join(REPO_ROOT, `src/app/(en)/(seo)/${slug}/page.tsx`), 'utf8'),
     view: readFileSync(join(REPO_ROOT, `src/features/seo/${slug}.tsx`), 'utf8'),
     styles: readFileSync(join(REPO_ROOT, `src/features/seo/${slug}.css`), 'utf8'),
-    ...(slug === 'world-map-quiz' ? {
-      scoring: readFileSync(join(REPO_ROOT, 'src/lib/game-logic/pinpoint/scoring.ts'), 'utf8'),
-      countries: countries.filter(country => sovereignIso3.includes(country.iso3)).map(country => [country.iso3, country.continent]),
-    } : {}),
   });
 }
-// /quiz/{slug}: the topic copy, the shared view and every answer, count and family the page prints.
-for (const topic of QUIZ_TOPICS) {
+// The quizzes by region, /quiz/{slug} and the two that keep an address of their own (/practice/europe-flags,
+// /world-map-quiz): the topic copy in both languages, the shared view and every answer, count and family the
+// page prints. A map quiz also changes with the rules of its board.
+for (const topic of ALL_QUIZ_TOPICS) {
   const facts = quizFacts(topic);
-  hashes[`quiz:${topic.slug}`] = hash({
+  hashes[quizStamp(topic)] = hash({
     topic,
     view: readFileSync(join(REPO_ROOT, 'src/features/seo/quiz-topic.tsx'), 'utf8'),
     styles: readFileSync(join(REPO_ROOT, 'src/features/seo/quiz.css'), 'utf8'),
     pool: facts.pool.map(country => [country.iso3, country.displayName, country.slug, country.subregion]),
     families: facts.families.map(family => [family.id, family.line, family.members.map(country => country.iso3)]),
     capitals: facts.capitals.map(row => [row.country.iso3, row.capitals, row.asked, row.note]),
+    ...(topic.kind === 'map' ? { rules: readFileSync(join(REPO_ROOT, 'src/lib/game-logic/map-quiz/engine.ts'), 'utf8') } : {}),
   });
 }
 hashes['quiz:hub'] = hash({
-  page: readFileSync(join(REPO_ROOT, 'src/app/(seo)/quiz/page.tsx'), 'utf8'),
+  page: readFileSync(join(REPO_ROOT, 'src/app/(en)/(seo)/quiz/page.tsx'), 'utf8'),
   view: readFileSync(join(REPO_ROOT, 'src/features/seo/quiz-hub.tsx'), 'utf8'),
-  topics: QUIZ_TOPICS.map(topic => [topic.slug, topic.name, topic.publishAfter]),
+  topics: ALL_QUIZ_TOPICS.map(topic => [topic.slug, topic.name, topic.de.name, topic.publishAfter]),
 });
+// /about and /de/about share one key, like every page told in two languages.
+for (const slug of SITE_PAGE_SLUGS) {
+  const [first, ...more] = SITE_PAGES[slug].map(file => readFileSync(join(REPO_ROOT, file), 'utf8'));
+  hashes[`page:${slug}`] = hash({ view: first, ...(more.length ? { more } : {}) });
+}
 hashes['practice:hub'] = hash({
-  page: readFileSync(join(REPO_ROOT, 'src/app/(seo)/practice/page.tsx'), 'utf8'),
+  page: readFileSync(join(REPO_ROOT, 'src/app/(en)/(seo)/practice/page.tsx'), 'utf8'),
   games: TABLE_GAMES,
   topics: PRACTICE_PAGES,
 });
@@ -300,7 +310,7 @@ function sourceCommitDate(relPath: string): string {
 /** Which source file each key namespace derives from. */
 function seedDateFor(key: string): string {
   // These pages are introduced or materially revised with this namespace.
-  if (key.startsWith('practice:') || key.startsWith('topic:') || key.startsWith('quiz:')) return now;
+  if (key.startsWith('practice:') || key.startsWith('topic:') || key.startsWith('quiz:') || key.startsWith('page:')) return now;
   if (key.startsWith("game:")) return sourceCommitDate("src/data/game-registry.json");
   if (key.startsWith("category:")) return sourceCommitDate("src/data/categories.json");
   // country: and list: are both driven by the stats/ranks pipeline; take the

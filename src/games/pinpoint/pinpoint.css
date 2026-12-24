@@ -1,38 +1,91 @@
+/*
+ * Pinpoint. The map is the whole stage: the question stands above it, the verdict of a pin below it, the one
+ * button in the dock. `--k` on the map is the share of the world it shows, so pins and labels keep their size
+ * on screen at every zoom; `--pp-u` is how many map units make one pixel when the whole world is shown.
+ */
 @layer components {
- .geography-next {display:flex;align-items:center;gap:16px;margin-top:24px;padding:16px;background:var(--color-card);border-radius:var(--radius-card);}.geography-next>div{flex:1;}.geography-next img{object-fit:contain;}
- .pp-board {display:flex;flex-direction:column;gap:20px;width:100%;}
- .pp-heading {text-align:center;padding:8px 0 4px;}
- .pp-heading h2 {font-family:var(--font-display);font-size:clamp(36px,8vw,64px);line-height:1.05;font-weight:600;overflow-wrap:anywhere;}
- .pp-multiplier {display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:26px;margin-top:8px;padding:2px 8px;border-radius:var(--radius-chip);background:var(--color-card);font-weight:600;}
- .pp-map-wrap {position:relative;overflow:hidden;border-radius:var(--radius-card);background:var(--color-card);}
- .pp-map-wrap::after {content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--color-wait);pointer-events:none;}
- .pp-map {display:block;width:100%;height:auto;aspect-ratio:2 / 1;touch-action:none;cursor:crosshair;}
- .pp-coast {fill:var(--color-paper);stroke:var(--color-mute);stroke-width:1.25px;}
- .pp-answer-land {fill:var(--color-game-pin);stroke:var(--color-ink);stroke-width:2px;}
- /* Land borders appear only once the pin is committed: placing stays a blank coastline map. */
- .pp-borders {fill:none;stroke:var(--color-faint);stroke-width:0.75px;stroke-linejoin:round;pointer-events:none;}
- .pp-map:focus-visible {outline:3px solid var(--color-ember);outline-offset:-3px;}
- .pp-crosshair {display:none;} .pp-map:focus-visible .pp-crosshair {display:block;}
- .pp-zoom {position:absolute;bottom:12px;right:12px;display:flex;flex-direction:row;gap:4px;}
- .pp-zoom-below {position:static;justify-content:flex-end;margin-top:-12px;}
- .pp-neighbour {font-family:var(--font-sans);fill:var(--color-mute);stroke:var(--color-paper);stroke-width:3px;stroke-linejoin:round;paint-order:stroke;vector-effect:non-scaling-stroke;pointer-events:none;}
- .pp-where {margin-top:8px;color:var(--color-ink);}
- .pp-zoom button {width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:var(--radius-ctl);background:var(--color-paper);color:var(--color-ink);font-size:24px;font-weight:600;}
- .pp-zoom button {border:1px solid var(--color-mute);}
- .pp-zoom button:focus-visible {outline:3px solid var(--color-ember);outline-offset:2px;}
- .pp-zoom button:disabled {color:var(--color-mute);}
- .pp-action button {width:100%;min-height:56px;}
- .pp-detail {color:var(--color-mute);} .pp-detail summary {display:flex;align-items:center;gap:6px;min-height:44px;width:fit-content;cursor:pointer;list-style:none;} .pp-detail p {margin:4px 0 8px;} .pp-detail summary:focus-visible {outline:2px solid var(--color-ink);outline-offset:2px;}
- .pp-score {display:flex;align-items:center;justify-content:space-between;gap:16px;}
- .pp-score b {flex:none;font-size:40px;line-height:1;} .pp-score>div {min-width:0;} .pp-score p {margin-top:6px;}
- .pp-legend {display:flex;flex-wrap:wrap;gap:8px 16px;} .pp-legend>span {display:flex;align-items:center;gap:6px;} .pp-legend i {display:inline-block;width:12px;height:12px;flex:none;} .pp-legend-pin {background:var(--color-ink);border-radius:50%;} .pp-legend-land {background:var(--color-game-pin);border:1px solid var(--color-ink);border-radius:2px;} .pp-legend-border {border:2px solid var(--color-ember);border-radius:50%;}  .pp-feedback p + p {margin-top:8px;}
- .pp-results {display:flex;flex-direction:column;gap:8px;} .pp-result {display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--color-line);}
- .pp-result small {display:block;margin-top:4px;}
- .pp-places-map {display:block;width:100%;height:auto;aspect-ratio:12 / 5;border-radius:var(--radius-ctl);background:var(--color-card);}
- .pp-places-map .pp-answer-land {stroke-width:1px;} .pp-places-map .pp-borders {stroke-width:0.5px;}
- .pp-place-number {font-family:var(--font-display);font-weight:600;fill:var(--color-ink);stroke:var(--color-paper);stroke-width:3px;stroke-linejoin:round;paint-order:stroke;vector-effect:non-scaling-stroke;}
- .pp-dropped {animation:pp-drop 480ms steps(4,end);transform-box:fill-box;transform-origin:bottom;}
- @keyframes pp-drop {from {transform:translateY(-24px);opacity:0.4;} to {transform:none;opacity:1;}}
- @media(min-width:1024px) {.pp-action{display:flex;justify-content:flex-end;}.pp-action button{width:260px;}}
- @media(prefers-reduced-motion:reduce) {.pp-dropped{animation:none;}}
+  .play-stage.pp { padding: 0; }
+  .pp { --pp-u: 1.85; --pp-pin: 2.1; }
+  .pp-ask { flex: none; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 16px; font-family: var(--font-display); font-size: 26px; line-height: 30px; font-weight: 600; }
+  .pp-ask .flag { flex: none; }
+  .pp-ask-name { flex: 1 1 auto; display: grid; min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
+  .pp-ask-name > span, .pp-ask-name::after { grid-area: 1 / 1; align-self: center; min-width: 0; }
+  .pp-ask-name::after { content: attr(data-asked); visibility: hidden; }
+  .pp-double { flex: none; display: inline-flex; align-items: center; gap: 6px; max-width: 44%; padding: 4px 8px 4px 4px; border-radius: var(--radius-ctl); background: var(--color-paper); font-family: var(--font-sans); font-size: 12px; line-height: 15px; font-weight: 500; color: var(--color-mute); }
+  .pp-double b { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; border-radius: var(--radius-chip); background: var(--color-ink); color: var(--color-paper); font-size: 14px; }
+  .pp-mapbox { position: relative; flex: 1 1 auto; min-height: 200px; overflow: hidden; background: var(--color-card); }
+  .pp-map { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  .pp-map[data-live] { cursor: crosshair; }
+  .pp-map:focus { outline: none; }
+  .pp-map:focus-visible { outline: 3px solid var(--color-ember); outline-offset: -3px; }
+  .pp-ground { stroke: var(--color-mute); stroke-width: 1px; }
+  .pp-cross { display: none; fill: none; stroke: var(--color-ink); stroke-width: 1.5px; }
+  .pp-map:focus-visible .pp-cross { display: block; }
+  .pp-pin path { fill: var(--color-ink); stroke: var(--color-paper); stroke-width: 1px; }
+  .pp-pin circle { fill: var(--color-paper); }
+  .pp-pin-live { cursor: grab; }
+  .pp-answer { fill: var(--color-game-pin); stroke: var(--color-ink); stroke-width: 1.5px; stroke-linejoin: round; }
+  .pp-route { stroke: var(--color-ink); stroke-width: 1.5px; stroke-dasharray: 5 4; stroke-linecap: round; }
+  .pp-target { fill: var(--color-paper); stroke: var(--color-ink); stroke-width: 1.5px; }
+  .pp-neighbour { font-family: var(--font-sans); font-size: calc(var(--k) * var(--pp-u) * 11px); fill: var(--color-mute); stroke: var(--color-paper); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; vector-effect: non-scaling-stroke; pointer-events: none; }
+  /* the countries that lay nearer the pin than its target: each one cost 30 */
+  .pp-nearer path, .pp-nearer circle { fill: var(--color-wait); stroke: var(--color-ink); stroke-width: 0.75px; stroke-linejoin: round; }
+  @media (prefers-reduced-motion: no-preference) {
+    .play[data-telling="run"] .pp-nearer { animation: rv-gap 200ms var(--ease-out) backwards; }
+    .pp-pin-live path, .pp-pin-live circle { animation: pp-set 200ms steps(4, end); }
+    @keyframes pp-set { from { transform: translateY(-14px); opacity: 0; } }
+  }
+
+  .pp-said { flex: none; display: grid; gap: 4px; padding: 10px 16px 2px; }
+  .pp-verdict { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .pp-verdict b { min-width: 0; font-family: var(--font-display); font-size: 26px; line-height: 30px; font-weight: 600; overflow-wrap: anywhere; }
+  .pp-points { flex: none; font-family: var(--font-display); font-size: 30px; line-height: 32px; font-weight: 600; }
+  .pp-why { font-size: 14px; line-height: 19px; color: var(--color-ink); }
+  .pp-story { font-size: 14px; line-height: 19px; color: var(--color-mute); text-wrap: pretty; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+
+  /* the result: five places on one world */
+  .pp-places { display: block; width: 100%; height: auto; aspect-ratio: 12 / 5; border-radius: var(--radius-note); background: var(--color-card); }
+  .pp-places .pp-ground { stroke: var(--color-faint); stroke-width: 0.75px; }
+  .pp-places .pp-answer { stroke-width: 1px; }
+  .pp-places .pp-route { stroke-width: 1px; stroke-dasharray: 3 3; }
+  .pp-place-pin { fill: var(--color-ink); stroke: var(--color-paper); stroke-width: 1.25px; }
+  .pp-place-dot { fill: var(--color-game-pin); stroke: var(--color-ink); stroke-width: 1px; }
+  .pp-place-number { font-family: var(--font-display); font-size: 17px; font-weight: 600; fill: var(--color-ink); stroke: var(--color-card); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; vector-effect: non-scaling-stroke; pointer-events: none; }
+  .pp-review .rrow .nm { white-space: normal; }
+  .pp-review-name { display: flex; align-items: center; gap: 10px; }
+  .pp-review-name > span { min-width: 0; }
+  .pp-review-name b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+  .pp-review-name small { font-size: 13px; line-height: 18px; }
+
+  /* a long name keeps its line: the mark alone says that the last pin counts double */
+  @media (max-width: 767px) { .pp-ask[data-long] .pp-double > span { display: none; } .pp-ask[data-long] .pp-double { padding: 4px; } }
+  @media (max-width: 389px) { .pp-ask { font-size: 23px; line-height: 27px; } .pp-double > span { display: none; } .pp-double { padding: 4px; } }
+  /* a phone on its side: the map gives way so question, map and button stand together */
+  @media (max-width: 1023px) and (max-height: 520px) {
+    .pp-mapbox { min-height: 96px; }
+    .pp-ask { min-height: 44px; padding-block: 4px; font-size: 22px; line-height: 26px; }
+    .pp-said { padding-top: 6px; gap: 2px; }
+    .pp-story { -webkit-line-clamp: 3; }
+  }
+  @media (min-width: 1024px) {
+    .play-stage.pp { padding: 16px 28px 0; }
+    .pp { --pp-u: 1; --pp-pin: 1.3; }
+    .pp-ask { min-height: 60px; padding: 4px 0 12px; font-size: 34px; line-height: 40px; }
+    .pp-double { max-width: none; font-size: 14px; line-height: 18px; }
+    .pp-mapbox { min-height: 320px; border-radius: var(--radius-card); }
+    .pp-said { padding: 14px 0 0; }
+    .pp-verdict b { font-size: 30px; line-height: 36px; }
+    .pp-points { font-size: 36px; line-height: 38px; }
+    .pp-why, .pp-story { font-size: 15px; line-height: 21px; }
+    .pp-place-number { font-size: 13px; }
+  }
+  /* a laptop window: the map gives way, the story and the button stay in view */
+  @media (min-width: 1024px) and (max-height: 859px) {
+    .play-stage.pp { padding-top: 8px; }
+    .pp-ask { min-height: 50px; padding: 2px 0 8px; font-size: 28px; line-height: 34px; }
+    .pp-mapbox { min-height: 220px; }
+    .pp-said { padding-top: 10px; }
+    .pp-verdict b { font-size: 26px; line-height: 32px; }
+    .pp-points { font-size: 32px; line-height: 34px; }
+  }
 }

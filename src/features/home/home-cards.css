@@ -1,0 +1,38 @@
+/*
+ * The two cards of the home that lead off its table: this week's place and the party rooms. Their rules stand here and
+ * not with the pages they lead to, so the home does not wait for the sheets of a week and of a party room.
+ */
+@layer components {
+  /* this week's place */
+  .week-card { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 2px 12px; min-width: 0; min-height: 88px; padding: 12px 16px 12px 12px; border-radius: var(--radius-card); background: var(--color-card); color: var(--color-ink); }
+  .week-card .clay-object { width: 64px; height: 64px; }
+  .week-card-copy { display: grid; gap: 1px; min-width: 0; }
+  .week-card-copy small { font-size: 12px; line-height: 16px; color: var(--color-on-ink-kicker); }
+  .week-card-copy b { font-family: var(--font-display); font-weight: 600; font-size: 21px; line-height: 26px; }
+  .week-card-copy > span { font-size: 14px; line-height: 19px; color: var(--color-mute); }
+  .week-card-marks { display: flex; gap: 5px; margin-top: 6px; }
+  .week-card-marks i { width: 22px; height: 8px; border-radius: 4px; background: var(--color-line); box-shadow: inset 0 0 0 1px var(--color-wait); }
+  .week-card-marks i[data-state="open"] { background: var(--color-ink); box-shadow: none; }
+  .week-card-marks i[data-state="waiting"] { background: var(--color-paper); box-shadow: inset 0 0 0 1.5px var(--color-ink); }
+  .week-card-marks i[data-state="missed"] { background: var(--color-wait); box-shadow: none; }
+  .week-card-go { grid-column: 2; justify-self: start; display: inline-flex; align-items: center; min-height: 28px; font-size: 15px; line-height: 20px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--color-wait); text-underline-offset: 4px; }
+  .week-card .navigation-status-mark { display: none; }
+  .week-card[data-state="guess"] { background: var(--color-ink); color: var(--color-on-ink); }
+  .week-card[data-state="guess"] .week-card-copy > span { color: var(--color-on-ink-body); }
+  .week-card[data-state="guess"] .week-card-go { min-height: 44px; margin-top: 8px; padding: 0 14px; border-radius: var(--radius-btn); background: var(--color-paper); color: var(--color-ink); text-decoration: none; }
+  @media (min-width: 1024px) {
+    .week-card-copy b { font-size: 24px; line-height: 30px; }
+    .week-card-copy > span { font-size: 15px; line-height: 21px; }
+  }
+
+  /* the party rooms */
+  .party-card { display: flex; align-items: center; gap: 14px; min-height: 96px; padding: 14px 16px; border-radius: var(--radius-card); background: var(--color-card); color: var(--color-ink); }
+  .party-card .clay-object { width: 64px; height: 64px; }
+  .party-card-copy { display: grid; flex: 1 1 auto; gap: 2px; min-width: 0; }
+  .party-card-copy b { font-family: var(--font-display); font-size: 21px; line-height: 26px; font-weight: 600; }
+  .party-card-copy small { font-size: 14px; line-height: 20px; color: var(--color-mute); }
+  .party-card-go { display: none; align-items: center; gap: 2px; flex: none; font-size: 15px; line-height: 20px; font-weight: 600; white-space: nowrap; }
+  .party-card .navigation-status-label { display: none; }
+  @media (min-width: 600px) { .party-card-go { display: inline-flex; } }
+  @media (max-width: 599px) { .party-card::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px; border-top: 2px solid var(--color-faint); border-right: 2px solid var(--color-faint); transform: rotate(45deg); } }
+}

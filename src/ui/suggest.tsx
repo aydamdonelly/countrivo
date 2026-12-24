@@ -10,7 +10,7 @@ export interface SuggestItem {
   name: string;
 }
 
-export interface SuggestProps extends Pick<InputHTMLAttributes<HTMLInputElement>, "inputMode" | "autoCapitalize" | "enterKeyHint" | "autoComplete" | "autoFocus" | "disabled" | "readOnly" | "maxLength"> {
+interface SuggestProps extends Pick<InputHTMLAttributes<HTMLInputElement>, "inputMode" | "autoCapitalize" | "enterKeyHint" | "autoComplete" | "autoFocus" | "disabled" | "readOnly" | "maxLength"> {
   id: string;
   label?: string;
   hideLabel?: boolean;
@@ -27,6 +27,8 @@ export interface SuggestProps extends Pick<InputHTMLAttributes<HTMLInputElement>
   max?: number;
   error?: string | null;
   tall?: boolean;
+  /** The list stands in the flow above the field instead of floating over the page: for a field that sits right above a phone's keyboard. */
+  inline?: boolean;
   className?: string;
 }
 
@@ -36,7 +38,7 @@ export interface SuggestProps extends Pick<InputHTMLAttributes<HTMLInputElement>
  * fill. ArrowUp/Down cycle, Enter submits the active suggestion (or the raw text),
  * Tab moves on, Escape closes; mousedown on the list keeps the focus.
  */
-export function Suggest({ id, label, hideLabel, placeholder, value, onChange, items, onSelect, onSubmit, autoSelectFirst = true, max = 5, error, tall, className, ...input }: SuggestProps) {
+export function Suggest({ id, label, hideLabel, placeholder, value, onChange, items, onSelect, onSubmit, autoSelectFirst = true, max = 5, error, tall, inline, className, ...input }: SuggestProps) {
   const listId = useId();
   const [open, setOpen] = useState(false);
   const initialActive = autoSelectFirst ? 0 : -1;
@@ -77,7 +79,7 @@ export function Suggest({ id, label, hideLabel, placeholder, value, onChange, it
   }
 
   return (
-    <div className={cn("suggest", className)}>
+    <div className={cn("suggest", inline && "suggest-flow", className)}>
       <div className={cn("field", tall && "tall")}>
         {label ? (
           <label htmlFor={id} className={cn("lbl t-meta", hideLabel && "sr-only")}>

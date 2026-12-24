@@ -1,5 +1,5 @@
 import { fitConnection, safeCareerLine } from "./career-ratings";
-import { BONUS_POINTS, FIT, ROUNDS, STANDING_POINTS, bandOf } from "./tables";
+import { BONUS_POINTS, FIT, ROUNDS, STANDING_POINTS } from "./tables";
 import type { DraftBonuses, DraftFigure, DraftPick, DraftRound, DraftScore, PoolIdx, SeatIdx } from "./types";
 
 // Crossover careers are scored for the person, rather than flattened into a headline role.
@@ -17,7 +17,7 @@ const CROSSOVER_FITS: Readonly<Record<string, readonly number[]>> = {
   "aliko-dangote": [12, 0, 25, 6, 18],
 };
 
-export function fitOf(archetype: number, seat: SeatIdx): number {
+function fitOf(archetype: number, seat: SeatIdx): number {
   return FIT[archetype]?.[seat] ?? 0;
 }
 
@@ -25,14 +25,10 @@ export function figureFit(figure: DraftFigure, seat: SeatIdx): number {
   return figure.fits?.[seat] ?? CROSSOVER_FITS[figure.slug]?.[seat] ?? fitOf(figure.archetype, seat);
 }
 
-export function standingPointsOf(standing: number): number {
+function standingPointsOf(standing: number): number {
   return Math.max(4, STANDING_POINTS[standing] ?? 4);
 }
 export function fameOf(figure: DraftFigure): number { return figure.fame ?? standingPointsOf(figure.standing); }
-
-export function pointsOf(figure: DraftFigure, seat: SeatIdx): number {
-  return figureFit(figure, seat) + fameOf(figure);
-}
 
 export function makePick(round: number, countryIdx: PoolIdx, seat: SeatIdx, poolIdx: PoolIdx, figure: DraftFigure, region: string): DraftPick {
   const fit = figureFit(figure, seat);
@@ -60,11 +56,7 @@ export function scoreOf(picks: readonly DraftPick[]): DraftScore {
   return { fitTotal, standingTotal, bonusTotal, bonuses, score: fitTotal + standingTotal + bonusTotal };
 }
 
-export function bandWordOf(score: number): string {
-  return bandOf(score).word;
-}
-
-export interface DraftLine {
+interface DraftLine {
   score: number;
   picks: DraftPick[];
 }
@@ -117,23 +109,6 @@ export function bestLine(rounds: readonly DraftRound[]): DraftLine {
     if (score > best.score) best = { score, picks: node.picks };
   }
   return best;
-}
-
-export function greedyLine(rounds: readonly DraftRound[]): DraftLine {
-  const picks: DraftPick[] = [];
-  const used = new Set<SeatIdx>();
-  rounds.forEach((round, roundIdx) => {
-    let best: DraftPick | null = null;
-    for (const countryIdx of INDICES) for (const poolIdx of INDICES) for (const seat of SEATS) {
-      const country = round.countries[countryIdx];
-      const figure = country?.pool[poolIdx];
-      if (!figure || used.has(seat)) continue;
-      const pick = makePick(roundIdx, countryIdx, seat, poolIdx, figure, country.region);
-      if (!best || pick.points > best.points) best = pick;
-    }
-    if (best) { picks.push(best); used.add(best.seat); }
-  });
-  return { picks, score: scoreOf(picks).score };
 }
 
 export function whyLine(figure: DraftFigure, seat: SeatIdx, fit: number): string {

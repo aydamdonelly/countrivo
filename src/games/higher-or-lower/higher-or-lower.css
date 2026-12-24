@@ -1,0 +1,188 @@
+/*
+ * Higher or Lower inside the frame: the question, two cards, two equal answers. A phone stacks the cards with a
+ * small "or" between them, a wide screen sets them side by side. Every part keeps its room from the first pair to
+ * the result: the question and the verdict share two lines, a name has room for two, the hidden value is as tall
+ * as a revealed one, the unit line gives way to the difference. So nothing next to a finger ever moves.
+ */
+@layer components {
+  .hl { gap: 10px; cursor: default; }
+  .hl[data-state="right"], .hl[data-state="wrong"], .hl[data-state="telling"] { cursor: pointer; }
+
+  /* the question, then the verdict in its place */
+  .hl-prompt { display: grid; place-items: center; min-height: 84px; text-align: center; }
+  .hl-question, .hl-verdict { font-family: var(--font-display); font-size: 23px; line-height: 30px; font-weight: 600; text-wrap: balance; }
+  /* the longest questions (a long name and a long statistic) are set a step smaller, so that three lines hold them */
+  .hl-question[data-long] { font-size: 19px; line-height: 24px; }
+  .hl-verdict { display: inline-flex; align-items: flex-start; gap: 8px; text-align: left; font-weight: 500; }
+  .hl-verdict b { font-weight: 600; }
+  .hl-verdict-mark { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 26px; height: 26px; margin-top: 2px; border-radius: 50%; background: var(--color-ink); color: var(--color-paper); }
+  .hl-verdict:not([data-ok]) b { color: var(--color-ember-field); }
+  .hl-verdict:not([data-ok]) .hl-verdict-mark { background: var(--color-ember); }
+
+  /* the pair */
+  .hl-pair { display: flex; flex-direction: column; flex: 1 1 auto; justify-content: center; min-height: 0; }
+  .hl-card { position: relative; display: flex; align-items: center; gap: 14px; min-height: 104px; padding: 8px 14px 8px 10px; border-radius: var(--radius-card); background: var(--color-paper); box-shadow: var(--lift); }
+  .hl-flag { flex: none; width: 96px; height: 72px; }
+  .hl-flag img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .hl-text { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+  .hl-name { font-family: var(--font-display); font-size: 19px; line-height: 23px; font-weight: 600; overflow-wrap: break-word; text-wrap: balance; }
+  .hl-name[data-long="1"] { font-size: 17px; line-height: 21px; }
+  .hl-name[data-long="2"] { font-size: 15px; line-height: 19px; }
+  .hl-value { display: block; font-family: var(--font-display); font-size: 32px; line-height: 36px; font-weight: 600; white-space: nowrap; }
+  /* no line of its own height: with one, a revealed "1,04 Milliarden" was 5 px taller than the question mark before it */
+  .hl-word { font-size: 0.56em; line-height: 0; }
+  .hl-open { color: var(--color-faint); }
+  .hl-unit { display: block; min-height: 18px; font-size: 13px; line-height: 18px; color: var(--color-mute); }
+  .hl-gap { color: var(--color-ink); font-weight: 600; }
+  .hl-or { align-self: center; height: 22px; font-size: 13px; line-height: 22px; color: var(--color-mute); }
+  /* "Counts double" never lies on a name and takes no room from its card. Stacked cards: in the line of the "or" between
+     them, at the corner of the card that is asked. Side by side: on the upper edge of that card, in its middle. */
+  .hl-double { position: absolute; right: 0; bottom: 100%; margin-bottom: 2px; padding: 1px 8px; border-radius: var(--radius-chip); background: var(--color-ink); color: var(--color-paper); font-size: 11px; line-height: 16px; font-weight: 600; white-space: nowrap; }
+  /* the higher of the two, once the verdict is out */
+  .hl-card[data-win] { box-shadow: inset 0 0 0 2px var(--color-ink), var(--lift); }
+
+  /* the foot of the stage: where the figures come from, and the switch */
+  .hl-foot { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; min-height: 44px; }
+  .hl-source { min-width: 0; font-size: 13px; line-height: 18px; color: var(--color-mute); }
+  .hl-source summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; text-decoration: underline; text-decoration-color: var(--color-wait); text-underline-offset: 4px; list-style: none; }
+  .hl-source summary::-webkit-details-marker { display: none; }
+  .hl-source[open] { display: flex; align-items: baseline; gap: 8px; }
+  .hl-source[open] summary { min-height: 0; padding: 13px 0; }
+  .hl-auto { display: inline-flex; align-items: center; flex: none; gap: 8px; min-height: 44px; margin-left: auto; font-size: 13px; line-height: 18px; color: var(--color-mute); cursor: pointer; }
+  .hl-auto:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+  .hl-auto-track { position: relative; flex: none; width: 34px; height: 20px; border-radius: var(--radius-btn); box-shadow: inset 0 0 0 1px var(--color-mute); }
+  .hl-auto-track::after { content: ""; position: absolute; top: 4px; left: 4px; width: 12px; height: 12px; border-radius: var(--radius-knob); background: var(--color-mute); }
+  .hl-auto[aria-checked="true"] .hl-auto-track { background: var(--color-ink); box-shadow: none; }
+  .hl-auto[aria-checked="true"] .hl-auto-track::after { background: var(--color-paper); transform: translateX(14px); }
+  /* The countdown runs only where its fill can be shown (auto-advance.ts), so there is nothing to switch elsewhere. */
+  @media (prefers-reduced-motion: reduce), (forced-colors: active) { .hl-auto { display: none; } }
+
+  /* the dock: two equal answers, then Next in their place. The fill on Next runs exactly as long as AUTO_ADVANCE_MS in auto-advance.ts. */
+  .hl-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; --hl-auto-advance: 1500ms; }
+  .hl-controls > .btn { grid-column: 1 / -1; min-height: 56px; }
+  .hl-call { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 56px; padding: 0 10px; border-radius: var(--radius-btn); background: var(--color-paper); color: var(--color-ink); box-shadow: inset 0 0 0 2px var(--color-ink), var(--lift); font-size: 18px; line-height: 22px; font-weight: 600; cursor: pointer; }
+  .hl-call > svg { flex: none; }
+  .hl-call:enabled:active, .hl-call[aria-pressed="true"] { background: var(--color-ink); color: var(--color-paper); box-shadow: none; transform: translateY(1px); }
+  .hl-call:disabled { cursor: default; }
+  /* the answer that was not given steps back; a pair that is only waiting for its confirmation looks ready */
+  .hl-call[data-rest] { color: var(--color-down); box-shadow: inset 0 0 0 2px var(--color-wait); }
+  @media (hover: hover) { .hl-call:enabled:hover { background: var(--color-surface-raised); } .hl-call:enabled:active { background: var(--color-ink); } .hl-auto:hover, .hl-source summary:hover { color: var(--color-ink); } }
+
+  /* the review of a finished game */
+  .hl-review { display: flex; flex-direction: column; }
+  .hl-review-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--color-line); }
+  .hl-review-mark { display: inline-flex; color: var(--color-ember); }
+  .hl-review-row[data-ok] .hl-review-mark { color: var(--color-ink); }
+  .hl-review-body { display: grid; gap: 2px; min-width: 0; }
+  .hl-review-pair { display: grid; gap: 2px; font-size: 15px; line-height: 22px; }
+  .hl-review-pair > span { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .hl-review-pair b { font-weight: 600; }
+  .hl-review-pair .num { margin-left: auto; padding-left: 8px; white-space: nowrap; color: var(--color-mute); }
+  .hl-review-body small { font-size: 13px; line-height: 18px; color: var(--color-mute); }
+  .hl-review-points { font-family: var(--font-display); font-size: 19px; line-height: 24px; min-width: 28px; text-align: right; }
+  .hl-review-row:not([data-ok]) .hl-review-points { color: var(--color-mute); }
+
+  @media (max-width: 359px) { .hl-card { gap: 10px; } .hl-flag { width: 80px; height: 60px; } }
+  @media (max-width: 1023px) and (max-height: 599px) {
+    .hl { gap: 6px; }
+    .hl-prompt { min-height: 72px; }
+    .hl-card { min-height: 98px; padding-block: 5px; }
+  }
+  @media (min-width: 600px) {
+    .hl-card { min-height: 124px; padding: 12px 20px 12px 14px; gap: 20px; }
+    .hl-flag { width: 128px; height: 96px; }
+    .hl-name { font-size: 22px; line-height: 27px; }
+    .hl-name[data-long="1"], .hl-name[data-long="2"] { font-size: 20px; line-height: 24px; }
+    .hl-value { font-size: 40px; line-height: 44px; }
+  }
+  /*
+   * Side by side: on a wide screen, on a tablet held upright and on a phone on its side. The flag stands above the name,
+   * so that a figure has the whole width of its card: beside the flag "517 Milliarden $" had 135 px of the 190 it needs
+   * and ran over the edge into the next card. Name and figure of both cards stand level, whatever they are.
+   */
+  @media (min-width: 1024px), (min-width: 700px) and (min-height: 930px), (min-width: 600px) and (max-height: 520px) {
+    .hl-pair { flex-direction: row; align-items: stretch; }
+    .hl-card { flex: 1 1 0; flex-direction: column; justify-content: center; min-width: 0; text-align: center; }
+    .hl-flag { width: calc(var(--hl-flag) * 4 / 3); height: var(--hl-flag); }
+    .hl-text { flex: none; align-items: center; width: 100%; }
+    .hl-name { display: grid; align-items: end; }
+    .hl-or { height: auto; }
+    .hl-double { top: -11px; right: auto; bottom: auto; left: 50%; margin: 0; transform: translateX(-50%); }
+  }
+  /* A phone on its side: the question takes one line less, so that both values stay above the foot of the window. What
+     stands around the flag takes 308 px. */
+  @media (min-width: 600px) and (max-width: 1023px) and (max-height: 520px) {
+    .hl { gap: 6px; }
+    .hl-prompt { min-height: 60px; }
+    .hl-question, .hl-verdict { font-size: 20px; line-height: 26px; }
+    .hl-pair { --hl-flag: clamp(40px, calc(100svh - 308px), 108px); }
+    .hl-card { min-height: 104px; padding: 8px 10px; gap: 4px; }
+    .hl-name, .hl-name[data-long="1"], .hl-name[data-long="2"] { min-height: 42px; font-size: 17px; line-height: 21px; }
+    .hl-value { font-size: 30px; line-height: 34px; }
+    .hl-unit { min-height: 36px; }
+    .hl-or { padding: 0 8px; }
+  }
+  /* there the bar is a narrow column beside the board: two answers in one row would run out of their buttons */
+  @media (min-width: 480px) and (max-width: 1023px) and (max-height: 520px) and (orientation: landscape) {
+    .hl-controls { grid-template-columns: minmax(0, 1fr); }
+    .hl-call[data-call="higher"] { order: -1; }
+  }
+  /* wide. What stands above and below the pair and the tallest text of a card take 492 px of the table, the flag gets
+     what is left of it. */
+  @media (min-width: 1024px) {
+    .hl { gap: 16px; }
+    .hl-prompt { min-height: 76px; }
+    .hl-question, .hl-verdict, .hl-question[data-long] { font-size: 30px; line-height: 38px; }
+    .hl-verdict-mark { width: 32px; height: 32px; margin-top: 3px; }
+    .hl-pair { --hl-flag: clamp(64px, calc(var(--table-h) - 492px), 138px); justify-content: center; gap: 0; }
+    .hl-card { max-width: 380px; padding: 10px 14px; gap: 10px; }
+    .hl-name { min-height: 54px; }
+    .hl-value { font-size: 48px; line-height: 54px; }
+    .hl-unit { min-height: 20px; font-size: 14px; line-height: 20px; }
+    .hl-or { padding: 0 16px; font-size: 15px; }
+    .hl-double { font-size: 12px; line-height: 18px; }
+    .hl-foot { width: 100%; max-width: 824px; margin-inline: auto; }
+    .hl-source, .hl-auto { font-size: 14px; line-height: 20px; }
+  }
+  @media (min-width: 1024px) and (min-height: 860px) {
+    .hl-card { min-height: 300px; padding: 24px 20px; gap: 16px; }
+  }
+  @media (min-width: 1024px) and (max-height: 859px) {
+    .hl { gap: 12px; }
+    .hl-question, .hl-verdict, .hl-question[data-long] { font-size: 27px; line-height: 34px; }
+    .hl-prompt { min-height: 68px; }
+    .hl-value { font-size: 42px; line-height: 48px; }
+  }
+  @media (min-width: 1024px) and (max-width: 1365px) and (max-height: 859px) { .hl-or { padding-inline: 10px; } }
+  /* a tablet held upright is as tall as a tall window: two large cards in the middle of the stage */
+  @media (min-width: 700px) and (max-width: 1023px) and (min-height: 930px) {
+    .hl { gap: 16px; }
+    .hl-question, .hl-verdict, .hl-question[data-long] { font-size: 30px; line-height: 38px; }
+    .hl-verdict-mark { width: 32px; height: 32px; margin-top: 3px; }
+    .hl-pair { --hl-flag: clamp(120px, calc(var(--table-h) - 590px), 159px); flex: 0 1 clamp(380px, calc(var(--table-h) - 376px), 480px); margin-block: auto; }
+    .hl-card { padding: 20px 16px; gap: clamp(12px, calc((var(--table-h) - 730px) / 6), 24px); }
+    .hl-name { min-height: 58px; font-size: 24px; line-height: 29px; }
+    .hl-value { font-size: 50px; line-height: 56px; }
+    .hl-unit { min-height: 20px; font-size: 14px; line-height: 20px; }
+    .hl-or { padding: 0 14px; font-size: 15px; }
+    .hl-double { font-size: 12px; line-height: 18px; }
+    .hl-source, .hl-auto { font-size: 14px; line-height: 20px; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hl-call { transition: background-color var(--dur-fast), color var(--dur-fast), transform var(--dur-fast); }
+    /* the press itself is answered in the same frame; only the way back is eased */
+    .hl-call:active, .hl-call[aria-pressed="true"] { transition: none; }
+    .hl-auto-track, .hl-auto-track::after { transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out); }
+    /* a new pair is dealt: the asked card comes in, the known one is the card that was just revealed */
+    .play[data-started] .hl-card[data-side="asked"][data-open] { animation: hl-deal var(--dur-base) var(--ease-out); }
+    @keyframes hl-deal { from { opacity: 0; transform: translateY(8px); } }
+    .play[data-telling="done"] .hl-card[data-win] { animation: hl-win 240ms steps(4, end); }
+    @keyframes hl-win { from { transform: scale(0.97); } }
+    /* One tap per round: Next fills while the board waits to move on by itself. */
+    .hl-controls > .btn[data-auto="armed"] { position: relative; isolation: isolate; overflow: hidden; }
+    .hl-controls > .btn[data-auto="armed"]::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--color-mute); transform-origin: left center; transform: scaleX(0); animation: hl-auto-fill var(--hl-auto-advance) linear forwards; }
+    @keyframes hl-auto-fill { to { transform: scaleX(1); } }
+  }
+  @media (forced-colors: active) { .hl-controls > .btn[data-auto="armed"]::before { display: none; } }
+}

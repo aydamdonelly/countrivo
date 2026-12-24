@@ -1,5 +1,5 @@
 // Browser check for the pages whose rendering the SEO package touches: the world map of
-// /countries and /world-map-quiz, the row art of /archive, the area answer of the smallest
+// /countries, the row art of /archive, the area answer of the smallest
 // state, and two list pages for the eye.
 //   PLAYWRIGHT_MODULE=<playwright-core/index.mjs> node scripts/check-seo-render.mjs [--base http://localhost:3291] [--out .check-render/seo] [--baseline]
 // PLAYWRIGHT_CHROMIUM overrides the browser. It refuses a base that is not localhost, and no
@@ -39,7 +39,9 @@ const VIEWPORTS = [
   { name: '1280x900', viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 },
 ];
 const PHONE = VIEWPORTS[1];
-const MAP_PAGES = ['/countries', '/world-map-quiz'];
+// /world-map-quiz is the map quiz itself since the quizzes by region: its map is a board, not a map of links.
+// check-quiz-pages.mjs holds it: every outline in the first HTML, played to the end, and a link to every country in its list.
+const MAP_PAGES = ['/countries'];
 
 let checks = 0, failures = 0;
 const results = [], aborted = [], shots = [];
@@ -249,18 +251,20 @@ async function archive(size) {
   const label = `/archive @${size.name}`;
   const { page, errors } = await open(size);
   const response = await page.goto(`${base}/archive`, { waitUntil: 'load' });
-  await page.waitForFunction(() => { const img = document.querySelector('.archive-row img'); return Boolean(img?.complete && img.currentSrc); }, null, { timeout: 10_000 }).catch(() => {});
+  await page.waitForFunction(() => { const img = document.querySelector('.arc-day li img'); return Boolean(img?.complete && img.currentSrc); }, null, { timeout: 10_000 }).catch(() => {});
   await page.screenshot({ path: file(`archive-${size.name}-viewport.png`) });
   if (baseline) return;
   const dom = await page.evaluate(() => {
-    const images = [...document.querySelectorAll('.archive-row img')], first = images[0], rect = first?.getBoundingClientRect();
-    return { rows: document.querySelectorAll('.archive-row').length, images: images.length, small: images.filter((img) => img.getAttribute('sizes') === '44px').length, src: first?.currentSrc ?? '', box: rect ? [rect.width, rect.height] : [] };
+    // 23 December 2026: the archive is a calendar; its rows are the games of the day it opens on, each with a
+    // clay of 30 px in a 40 px disc that asks for 36 px. The same three things are held: small request, small file, small box.
+    const images = [...document.querySelectorAll('.arc-day li img')], first = images[0], rect = first?.getBoundingClientRect();
+    return { rows: document.querySelectorAll('.arc-day li').length, images: images.length, small: images.filter((img) => img.getAttribute('sizes') === '36px').length, src: first?.currentSrc ?? '', box: rect ? [rect.width, rect.height] : [] };
   });
   check(response?.status() === 200, `${label} HTTP`, response?.status());
   check(await fits(page), `${label} no page overflow`);
-  check(dom.rows >= 7 && dom.images >= dom.rows && dom.small === dom.images, `${label} every row image asks for 44 px`, `${dom.small} of ${dom.images} images, ${dom.rows} rows`);
+  check(dom.rows >= 7 && dom.images >= dom.rows && dom.small === dom.images, `${label} every row image asks for 36 px`, `${dom.small} of ${dom.images} images, ${dom.rows} rows`);
   check(size.deviceScaleFactor === 3 ? /\.(128|256)\.webp$/.test(dom.src) : /\.128\.webp$/.test(dom.src), `${label} the first row loads the small file`, dom.src);
-  check(dom.box.length === 2 && Math.abs(dom.box[0] - 44) <= 0.5 && Math.abs(dom.box[1] - 44) <= 0.5, `${label} the row image is 44 by 44`, dom.box.join(' x '));
+  check(dom.box.length === 2 && Math.abs(dom.box[0] - 30) <= 0.5 && Math.abs(dom.box[1] - 30) <= 0.5, `${label} the row image is 30 by 30`, dom.box.join(' x '));
   check(errors.length === 0, `${label} browser runtime`, errors.join('; '));
 }
 

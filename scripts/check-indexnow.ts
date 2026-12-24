@@ -12,10 +12,10 @@ import timestamps from "../src/data/data-timestamps.json";
 import submitted from "./.indexnow-snapshot.json";
 import { LIST_SLUGS } from "../src/content/lists";
 import rootSitemap, { BASE_URL } from "../src/app/sitemap";
-import gameSitemap from "../src/app/(seo)/games/sitemap";
-import countrySitemap from "../src/app/(seo)/countries/sitemap";
-import listSitemap from "../src/app/(seo)/lists/sitemap";
-import quizSitemap from "../src/app/(seo)/quiz/sitemap";
+import gameSitemap from "../src/app/(en)/(seo)/games/sitemap";
+import countrySitemap from "../src/app/(en)/(seo)/countries/sitemap";
+import listSitemap from "../src/app/(en)/(seo)/lists/sitemap";
+import quizSitemap from "../src/app/(en)/(seo)/quiz/sitemap";
 import { acceptedIndexNowSnapshot, buildIndexNowStamps, changedIndexNowUrls } from "../src/lib/seo/indexnow";
 
 const inventory = { countries, categories: getAllCategories(), games, listSlugs: LIST_SLUGS };

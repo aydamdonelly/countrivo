@@ -1,14 +1,16 @@
 import { isRecordedGameSlug, type GameSlug } from '@/ui/types';
+import { splitLocale } from '@/i18n/locale';
+import { isDailyGame } from '@/lib/game-href';
 
 export const USAGE_EVENTS = ['page_view', 'navigation', 'game_switch', 'leaderboard_open', 'entry_manage', 'entry_action', 'disclosure', 'game_control', 'share_intent', 'share_result', 'feedback_open', 'feedback_submit', 'feedback_result', 'feedback_close', 'share_arrival'] as const;
 export type UsageEventName = typeof USAGE_EVENTS[number];
 export const USAGE_SOURCES = ['header', 'game', 'result', 'home', 'footer', 'leaderboard', 'other'] as const;
 export type UsageSource = typeof USAGE_SOURCES[number];
-export const USAGE_TARGETS = ['home', 'play', 'game', 'leaderboard', 'practice', 'archive', 'world', 'countries', 'stats', 'lists', 'support', 'about', 'legal', 'feedback', 'other'] as const;
+export const USAGE_TARGETS = ['home', 'play', 'game', 'leaderboard', 'practice', 'archive', 'world', 'countries', 'stats', 'lists', 'support', 'about', 'legal', 'feedback', 'other', 'week', 'party', 'you', 'quiz'] as const;
 export type UsageTarget = typeof USAGE_TARGETS[number];
 export const USAGE_OUTCOMES = ['native', 'clipboard', 'cancelled', 'manual', 'saved', 'invalid', 'rate_limited', 'unavailable', 'closed', 'opened'] as const;
 export type UsageOutcome = typeof USAGE_OUTCOMES[number];
-export const USAGE_ACTIONS = ['day', 'result', 'challenge', 'game', 'site', 'save_name', 'change_name', 'restore_guest', 'cancel', 'country_flag', 'score_details', 'run_details', 'history', 'week', 'yesterday', 'world', 'hint', 'bonus', 'replay', 'next', 'retry', 'statistics', 'share', 'streak'] as const;
+export const USAGE_ACTIONS = ['day', 'result', 'challenge', 'game', 'site', 'save_name', 'change_name', 'restore_guest', 'cancel', 'country_flag', 'score_details', 'run_details', 'history', 'week', 'yesterday', 'world', 'hint', 'bonus', 'replay', 'next', 'retry', 'statistics', 'share', 'streak', 'language', 'sound', 'story', 'zoom', 'remind', 'remind_later', 'place_guess', 'room_open', 'room_join', 'room_start', 'room_again', 'show_code', 'use_code', 'forget'] as const;
 export type UsageAction = typeof USAGE_ACTIONS[number];
 
 export interface UsageProperties {
@@ -44,8 +46,31 @@ export function namesLateSlug(event: UsageEvent): boolean {
   return (event.game !== undefined && LATE_SLUGS.includes(event.game)) || (event.targetGame !== undefined && LATE_SLUGS.includes(event.targetGame));
 }
 
+/**
+ * Targets and actions whose database checks arrive with supabase/migrations/20261224070000_countrivo_rebuild_usage.sql:
+ * the pages You, This week's place, Party and Quiz, and what is done on them. They travel in a batch of their own for
+ * the same reason. Remove the split once that migration is confirmed live.
+ */
+const REBUILD_VALUES: readonly string[] = ['week', 'party', 'you', 'quiz', 'language', 'sound', 'story', 'zoom', 'remind', 'remind_later', 'place_guess', 'room_open', 'room_join', 'room_start', 'room_again', 'show_code', 'use_code', 'forget'];
+export function needsRebuildSchema(event: UsageEvent): boolean {
+  // `week` is an old action (a shared week) and a new target.
+  return (event.target !== undefined && REBUILD_VALUES.includes(event.target)) || (event.action !== undefined && event.action !== 'week' && REBUILD_VALUES.includes(event.action));
+}
+
 function member<T extends string>(value: unknown, values: readonly T[]): value is T {
   return typeof value === 'string' && values.some(item => item === value);
+}
+
+export function isUsageAction(value: string): value is UsageAction {
+  return member(value, USAGE_ACTIONS);
+}
+
+const ENTRY: readonly UsageAction[] = ['save_name', 'change_name', 'restore_guest', 'cancel'];
+const OPENED: readonly UsageAction[] = ['score_details', 'run_details', 'history', 'week', 'yesterday', 'world', 'country_flag', 'story', 'show_code'];
+
+/** The event a named control belongs to: name entry, something that opens, or a control of the running game. */
+export function controlEvent(action: UsageAction): UsageEventName {
+  return ENTRY.includes(action) ? 'entry_action' : OPENED.includes(action) ? 'disclosure' : 'game_control';
 }
 
 /** Only allowlisted categorical values cross the analytics boundary. */
@@ -71,13 +96,14 @@ export function usageRoute(href: string, base = 'https://countrivo.com'): UsageP
   try {
     const url = new URL(href, base);
     if (url.origin !== new URL(base).origin) return { target: 'other' };
-    const parts = url.pathname.split('/').filter(Boolean);
+    const parts = splitLocale(url.pathname).path.split('/').filter(Boolean);
     const game = parts[0] === 'games' && isRecordedGameSlug(parts[1] ?? '') ? parts[1] : undefined;
-    const target: UsageTarget = !parts.length ? 'home' : parts[0] === 'games' ? parts[2] === 'play' ? 'play' : parts[2] === 'leaderboard' ? 'leaderboard' : 'game'
+    const target: UsageTarget = !parts.length ? 'home' : parts[0] === 'games' ? parts[2] === 'play' || game !== undefined && parts.length === 2 ? 'play' : parts[2] === 'leaderboard' ? 'leaderboard' : 'game'
       : parts[0] === 'leaderboard' ? 'leaderboard' : parts[0] === 'practice' ? 'practice' : parts[0] === 'archive' ? 'archive'
       : parts[0] === 'world' ? 'world' : parts[0] === 'countries' ? 'countries' : parts[0] === 'categories' ? 'stats'
       : parts[0] === 'lists' ? 'lists' : parts[0] === 'support' ? 'support' : parts[0] === 'about' ? 'about' : parts[0] === 'feedback' ? 'feedback'
+      : parts[0] === 'weekly' ? 'week' : parts[0] === 'party' ? 'party' : parts[0] === 'you' ? 'you' : parts[0] === 'quiz' || parts[0] === 'world-map-quiz' ? 'quiz'
       : ['privacy', 'terms', 'imprint', 'sources', 'credits'].includes(parts[0]) ? 'legal' : 'other';
-    return { target, ...(game && isRecordedGameSlug(game) ? { game } : {}), ...(target === 'play' ? { mode: url.searchParams.get('mode') === 'practice' ? 'practice' as const : 'daily' as const } : {}), ...(parts[0] === 'challenge' || url.searchParams.has('challenge') ? { action: 'challenge' as const } : {}) };
+    return { target, ...(game && isRecordedGameSlug(game) ? { game } : {}), ...(target === 'play' ? { mode: url.searchParams.get('mode') === 'practice' || !isDailyGame(parts[1]) ? 'practice' as const : 'daily' as const } : {}), ...(parts[0] === 'challenge' || url.searchParams.has('challenge') ? { action: 'challenge' as const } : {}) };
   } catch { return { target: 'other' }; }
 }

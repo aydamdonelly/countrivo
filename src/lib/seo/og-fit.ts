@@ -34,7 +34,7 @@ export interface FactOgProps {
 }
 
 /** Inner height of the card panel: 630 less the frame padding, header, footer and the panel's own padding. Measured on a render (panel from y 150 to y 526). */
-export const CONTENT_HEIGHT = 297;
+const CONTENT_HEIGHT = 297;
 export const TEXT_WIDTH = 770;
 export const LEAD_WIDTH = 760;
 export const TITLE_SIZES = [84, 72, 60, 50, 44] as const;
@@ -46,7 +46,7 @@ export const LEAD_LINE = 38;
  * cards print; the widest string of twelve or more characters measures 0.527. 0.5 for titles
  * and 0.46 for sentences never undercount a line on today's cards.
  */
-export const TITLE_EM = 0.5;
+const TITLE_EM = 0.5;
 export const LEAD_EM = 0.46;
 /** The muted one-line texts: kicker, fact labels and notes, chips, footer. */
 export const META_SIZE = 22;
@@ -74,7 +74,7 @@ export function wrappedLines(text: string, fontSize: number, width: number, em: 
   return lines;
 }
 
-export interface CardFit {
+interface CardFit {
   /** Title size in px. */
   size: number;
   /** Whether the lead is printed. */

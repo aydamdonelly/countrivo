@@ -1,44 +1,47 @@
-import { coastline } from '@/lib/data/coastline';
-import { mapBorders } from '@/lib/data/map-borders';
-import { projectPoint } from '@/lib/game-logic/map-projection';
-import type { PinpointRoundResult, PinpointState, PinpointView } from '@/lib/game-logic/pinpoint/engine';
-import type { ResultProps } from '@/games/types';
+import { Borders, Land } from "@/games/_shared/map-defs";
+import { pathBox } from "@/games/_shared/map-view";
+import { useLocale, useText } from "@/i18n/context";
+import type { Localized } from "@/i18n/locale";
+import { projectPoint } from "@/lib/game-logic/map-projection";
+import type { PinpointReveal } from "@/lib/game-logic/pinpoint/engine";
+import { Flag } from "@/ui/flag";
+import { km } from "./text";
+import "@/games/games.css";
 
-function kmLabel(n:number):string{return `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g," ")} km`;}
+const TEXT: Localized<{ inside: string; away: (distance: string) => string; nearer: (n: number) => string; double: string }> = {
+  en: { inside: "inside", away: distance => `${distance} away`, nearer: n => `${n} ${n === 1 ? "country" : "countries"} nearer`, double: "counted double" },
+  de: { inside: "im Land", away: distance => `${distance} daneben`, nearer: n => `${n === 1 ? "1 Land" : `${n} Länder`} näher`, double: "zählte doppelt" },
+};
 
-/** The card's verdict: how many pins landed inside, or how close the best one came. */
-export function pinpointOutcome(results:readonly PinpointRoundResult[]):string {
- const inside=results.filter(r=>r.inside).length;
- if(results.length&&inside===results.length)return 'Every pin inside';
- if(inside)return `${inside} of ${results.length} pins inside`;
- const best=results.reduce<PinpointRoundResult|null>((b,r)=>!b||r.distanceKm<b.distanceKm?r:b,null);
- return best?`Closest pin ${kmLabel(best.distanceKm)} from ${best.name}`:'Five pins placed';
+/** The five places on one world map: each country in colour with its number, your pin, and the way from the pin to the country. */
+export function PlacesMap({ results, label }: { results: readonly PinpointReveal[]; label: string }) {
+  return <svg className="pp-places" viewBox="0 0 720 300" role="img" aria-label={label}>
+    <Land className="map-land pp-ground" /><Borders />
+    {results.map(r => <path key={`land-${r.iso3}`} className="pp-answer" d={r.path} vectorEffect="non-scaling-stroke" />)}
+    {results.map((r, i) => {
+      const pin = projectPoint(r), near = projectPoint(r.nearest), box = pathBox(r.path);
+      const centre = box ? { x: (box.minX + box.maxX) / 2, y: (box.minY + box.maxY) / 2 } : near;
+      // The number stands beside a country too small to carry it.
+      const small = !box || Math.max(box.maxX - box.minX, box.maxY - box.minY) < 14;
+      return <g key={`pin-${r.iso3}`}>
+        {!r.inside && Math.abs(pin.x - near.x) < 360 ? <line className="pp-route" x1={pin.x} y1={pin.y} x2={near.x} y2={near.y} vectorEffect="non-scaling-stroke" /> : null}
+        {small ? <circle className="pp-place-dot" cx={centre.x} cy={centre.y} r="5" vectorEffect="non-scaling-stroke" /> : null}
+        <circle className="pp-place-pin" cx={pin.x} cy={pin.y} r="3.5" vectorEffect="non-scaling-stroke" />
+        <text className="pp-place-number" x={centre.x + (small ? 11 : 0)} y={centre.y + 6} textAnchor="middle">{i + 1}</text>
+      </g>;
+    })}
+  </svg>;
 }
 
-function centreOf(path:string):{x:number;y:number}|null {
- let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
- for(const m of path.matchAll(/[ML](-?[\d.]+),(-?[\d.]+)/g)){const x=Number(m[1]),y=Number(m[2]);if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}
- return Number.isFinite(minX)?{x:(minX+maxX)/2,y:(minY+maxY)/2}:null;
+/** Five rows: the country, how far the pin was, what was nearer, the points. */
+export function PinReview({ results }: { results: readonly PinpointReveal[] }) {
+  const t = useText(TEXT), locale = useLocale();
+  return <div className="rrows t-row pp-review">
+    {results.map((r, i) => <div className="rrow" key={r.iso3}>
+      <span className="num">{i + 1}</span>
+      <span className="nm pp-review-name"><Flag iso2={r.iso2} size="xs" alt="" /><span><b>{r.name}</b>
+        <small>{[r.inside ? t.inside : t.away(km(r.distanceKm, locale)), r.cost > 0 ? t.nearer(r.away) : null, i === results.length - 1 && results.length === 5 ? t.double : null].filter(Boolean).join(" · ")}</small></span></span>
+      <b className="v t-score num">{r.points}</b>
+    </div>)}
+  </div>;
 }
-
-/** The five places on one world map with its land borders: each country filled and numbered, your pin and the way to its border. */
-function PlacesMap({results}:{results:readonly PinpointRoundResult[]}) {
- return <svg className="pp-places-map" viewBox={coastline.viewBox} role="img" aria-label={`World map of the five places: ${results.map(r=>r.name).join(', ')}, with your pins`}>
-  <path className="pp-coast" d={coastline.land} vectorEffect="non-scaling-stroke"/>
-  <path className="pp-borders" d={mapBorders.borders} vectorEffect="non-scaling-stroke"/>
-  {results.map(r=><path key={`land-${r.iso3}`} className="pp-answer-land" d={r.path} vectorEffect="non-scaling-stroke"/>)}
-  {results.map((r,i)=>{const pin=projectPoint(r),near=projectPoint(r.nearest),centre=centreOf(r.path)??near;return <g key={`pin-${r.iso3}`}>
-   {!r.inside&&Math.abs(pin.x-near.x)<360?<line x1={pin.x} y1={pin.y} x2={near.x} y2={near.y} stroke="var(--color-ink)" strokeWidth="1" strokeDasharray="3 2" vectorEffect="non-scaling-stroke"/>:null}
-   <circle cx={pin.x} cy={pin.y} r="3" fill="var(--color-ink)" stroke="var(--color-paper)" strokeWidth="1" vectorEffect="non-scaling-stroke"/>
-   <text className="pp-place-number" x={centre.x} y={centre.y+7} fontSize="22" textAnchor="middle">{i+1}</text>
-  </g>;})}
- </svg>;
-}
-
-export function PinpointResults({state}:{state:PinpointView|PinpointState}) {
- return <div className="pp-results">
-  <PlacesMap results={state.results}/>
-  {state.results.map((r,i)=><div className="pp-result" key={r.iso3}><span className="t-meta num">{i+1}</span><span>{r.name}<small className="t-meta text-mute">{r.inside?'Your pin was inside':`Your pin was ${kmLabel(r.distanceKm)} away`}{i===4?' · counted double':''}</small>{r.where?<small className="t-meta text-mute">{r.where}</small>:null}</span><b className="t-score num">{r.points}</b></div>)}
- </div>;
-}
-export function Result({state}:ResultProps<PinpointState>){return <PinpointResults state={state}/>;}

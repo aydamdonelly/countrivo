@@ -1,4 +1,6 @@
-import {capitalsAccepted,countries,sovereignIso3} from '@/lib/data/public';
+import {countryBriefs} from '@/lib/data/briefs';
+import {capitalsAccepted} from '@/lib/data/capitals-accepted';
+import {sovereignIso3} from '@/lib/data/sovereign';
 import {seededShuffle} from '@/lib/seeded-random';
 
 export function capitalIsAccepted(accepted:readonly string[],choice:string):boolean {
@@ -7,10 +9,11 @@ export function capitalIsAccepted(accepted:readonly string[],choice:string):bool
 }
 
 /** Every accepted city shown in a multi-capital question stays correct. */
-export function capitalBonusChoices(accepted:readonly string[],rng:()=>number):string[] {
+export function capitalBonusChoices(accepted:readonly string[],rng:()=>number,spell:(city:string)=>string=city=>city):string[] {
   if(!accepted.length)return [];
   const correct=[...new Set(accepted)].slice(0,3);
-  const distractors=[...new Set(countries.filter(country=>sovereignIso3.includes(country.iso3)&&(capitalsAccepted[country.iso3]?.length??0)>0)
-    .map(country=>country.capital).filter(city=>city&&!accepted.includes(city)))];
+  // The accepted cities arrive in the reader's language; the other cities are spelled the same way before they are compared.
+  const distractors=[...new Set(countryBriefs.filter(country=>sovereignIso3.includes(country.iso3)&&(capitalsAccepted[country.iso3]?.length??0)>0)
+    .map(country=>spell(country.capital)).filter(city=>city&&!accepted.includes(city)))];
   return seededShuffle([...correct,...seededShuffle(distractors,rng).slice(0,4-correct.length)],rng);
 }

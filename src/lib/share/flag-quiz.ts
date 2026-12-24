@@ -8,10 +8,10 @@
  *   countrivo.com/games/flag-quiz?via=share
  */
 
-import { bareGameShareUrl } from "./share-utils";
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+import type { Locale } from "@/i18n/locale";
+import { shareDate, shareLink } from "./locale-link";
 
-export interface FlagQuizShareInput {
+interface FlagQuizShareInput {
   points: number;
   max: number;
   /** Right or wrong per flag, in board order. */
@@ -21,26 +21,21 @@ export interface FlagQuizShareInput {
   practice: boolean;
 }
 
-/** `12 Oct` from `2026-10-12`; null for a key that is not a date. */
-function shortDate(dateKey: string): string | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
-  if (!m) return null;
-  const month = MONTHS[Number(m[2]) - 1];
-  return month ? `${Number(m[3])} ${month}` : null;
+function head(dateKey: string, practice: boolean, locale: Locale): string {
+  const date = shareDate(dateKey, locale);
+  return practice ? locale === "de" ? "Countrivo Flag Quiz Übung" : "Countrivo Flag Quiz practice" : `Countrivo Flag Quiz${date ? ` ${date}` : ""}`;
 }
 
-export function buildFlagQuizShareText(input: FlagQuizShareInput): string {
-  const date = shortDate(input.dateKey);
-  const head = input.practice ? "Countrivo Flag Quiz practice" : `Countrivo Flag Quiz${date ? ` ${date}` : ""}`;
+export function buildFlagQuizShareText(input: FlagQuizShareInput, locale: Locale = "en"): string {
   return [
-    head,
-    `${input.points} of ${input.max}`,
+    head(input.dateKey, input.practice, locale),
+    `${input.points} ${locale === "de" ? "von" : "of"} ${input.max}`,
     input.hits.map((ok) => (ok ? "🟩" : "🟥")).join(""),
-    bareGameShareUrl("flag-quiz"),
+    shareLink("flag-quiz", locale, true),
   ].join("\n");
 }
 
-export interface FlagSprintShareInput {
+interface FlagSprintShareInput {
   /** Right answers. */
   correct: number;
   /** Right or wrong per answered flag, in board order. */
@@ -60,12 +55,10 @@ export interface FlagSprintShareInput {
  *   🟩🟩🟩
  *   countrivo.com/games/flag-quiz?via=share
  */
-export function buildFlagSprintShareText(input: FlagSprintShareInput): string {
-  const date = shortDate(input.dateKey);
-  const head = input.practice ? "Countrivo Flag Quiz practice" : `Countrivo Flag Quiz${date ? ` ${date}` : ""}`;
-  const count = `${input.correct} ${input.correct === 1 ? "flag" : "flags"} in ${input.seconds} s`;
+export function buildFlagSprintShareText(input: FlagSprintShareInput, locale: Locale = "en"): string {
+  const count = locale === "de" ? `${input.correct} ${input.correct === 1 ? "Flagge" : "Flaggen"} in ${input.seconds} s` : `${input.correct} ${input.correct === 1 ? "flag" : "flags"} in ${input.seconds} s`;
   const squares = input.hits.map((ok) => (ok ? "🟩" : "🟥"));
   const lines: string[] = [];
   for (let i = 0; i < squares.length; i += 10) lines.push(squares.slice(i, i + 10).join(""));
-  return [`${head}: ${count}`, ...lines, bareGameShareUrl("flag-quiz")].join("\n");
+  return [`${head(input.dateKey, input.practice, locale)}: ${count}`, ...lines, shareLink("flag-quiz", locale, true)].join("\n");
 }

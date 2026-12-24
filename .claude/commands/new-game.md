@@ -1,35 +1,26 @@
 Scaffold a new Countrivo game: $ARGUMENTS
 
-Create these files following existing game patterns:
+Read `CLAUDE.md` and `AGENTS.md` first; the closest example of a daily is `size-up`, of a practice drill `capital-quiz`.
 
-1. **Engine** — `src/lib/game-logic/$ARGUMENTS/engine.ts`
-   - Export types for game state and config
-   - Export create function taking `(rng: () => number)` parameter
-   - Export state transition functions (pure, no side effects)
-   - Export result computation function
-   - Reference: `src/lib/game-logic/flag-quiz/engine.ts` (simple), `src/lib/game-logic/country-draft/` (complex)
+1. **Rules**: `src/lib/game-logic/$ARGUMENTS/`
+   - Pure functions, the RNG comes in as a parameter, no React, no side effects
+   - Every number of the rules in one place, so that texts and checks read it from there
 
-2. **Board** — `src/components/games/$ARGUMENTS/$ARGUMENTS-board.tsx`
-   - "use client" at top
-   - useReducer for state management
-   - Import and call engine functions in reducer
-   - Use GameOverScreen, GameSessionTopBar from shared components
-   - Submit via submitGameRun server action on completion
-   - Reference: `src/components/games/flag-quiz/flag-quiz-board.tsx`
+2. **Game**: `src/games/$ARGUMENTS/`
+   - `module.ts`, `codec.ts`, `board.tsx`, `result.tsx`, `story.tsx`, `run-detail.tsx`, `host.tsx`, one stylesheet
+   - `host.tsx` is the only "use client" file; the board sits in `PlayShell`, its button in `PlayDock`
+   - Text in both languages through `useText({ en, de })`
 
-3. **Landing page** — `src/app/games/$ARGUMENTS/page.tsx`
-   - Server component with metadata export
-   - Render GameLanding + PlayedTodayBanner
-   - Reference: `src/app/games/flag-quiz/page.tsx`
+3. **Session** (dailies): the server owns the solution and returns a sanitized view
+   - A new family or an existing one in `src/server/`, its action in `src/app/actions/`
+   - Never send future rounds, answers, targets or seeds to the browser
 
-4. **Play page** — `src/app/games/$ARGUMENTS/play/page.tsx`
-   - Server component, check daily status
-   - Render the board component
-   - Reference: `src/app/games/flag-quiz/play/page.tsx`
+4. **Registry**: the entry comes from the script that writes `src/data/game-registry.json`, never by hand
+   - Then `src/games/registry.ts`, `src/games/types.ts`, `src/content/games.ts`, `src/content/table.ts`, `src/lib/seo/game-copy.ts`
+   - `rg "size-up" src -l` lists every place that has to know the slug
 
-5. **Registry** — Add entry to `src/data/game-registry.json`
-   - Follow GameMeta schema from `src/types/game.ts`
+5. **Checks**: a `scripts/check-$ARGUMENTS.ts` for the rules, one line for it in `scripts/checks.tsv`
 
-6. **Color** — Add entry to `src/lib/game-colors.ts`
+Pages, results, leaderboard and sharing need no new files: they read the registry.
 
-After scaffolding, run `npx tsc --noEmit` to verify types compile.
+Afterwards run `npm run typecheck`, `npm run lint` and `node scripts/check-all.mjs static`.

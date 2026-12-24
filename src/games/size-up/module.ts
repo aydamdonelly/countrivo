@@ -119,7 +119,5 @@ export const gameModule: GameModule<SizeUpState, SizeUpAction> = {
   share: (s, ctx) => buildSizeUpShare({ total: s.total, max: MAX_SCORE, practice: ctx.mode === "practice", points: roundPoints(s) }, ctx.dateKey),
 
   // The board binds Enter itself and prints this line under its button on desktop.
-  keyHint: "Arrows size, Shift for steps of ten, Enter locks",
-  keepBoardOnResult: false,
   submits: true,
 };

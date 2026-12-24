@@ -6,3 +6,14 @@
 @import "../styles/ui.css";
 
 @import "../styles/table.css";
+
+/*
+ * What stands on nearly every page: the header, a link that shows it was clicked, the clay pictures, the foot
+ * and the mark of a place. Each was a stylesheet of its own that every page waited for; here they travel
+ * with the file every page loads anyway. Their components no longer import them.
+ */
+@import "../ui/clay.css";
+@import "../ui/navigation-link.css";
+@import "../ui/header.css";
+@import "../ui/site-foot.css";
+@import "../ui/rank-marker.css";

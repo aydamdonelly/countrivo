@@ -49,10 +49,11 @@ try{
       if(input?.limit===20)return respond(route,board());
       if(input?.feedbackId&&input?.reason){reports.push(input);if(failReport){failReport=false;return respond(route,{success:false,error:'Local report failure. Try again.'});}return respond(route,{success:true});}
       if(typeof input==='number'){blocks.push(input);blocked=true;return respond(route,{success:true,board:board()});}
-      if(args?.length===0){blocked=false;return respond(route,{success:true});}
+      // Unblocking carries the page's language since the board speaks German too: nothing else, and no other value.
+      if(args?.length===0||args?.length===1&&(input==='en'||input==='de')){blocked=false;return respond(route,{success:true});}
       return route.abort('blockedbyclient');
     });
-    await page.goto(`${base}${dialog?'/':'/feedback'}`,{waitUntil:'networkidle'});
+    await page.goto(`${base}${dialog?'/leaderboard':'/feedback'}`,{waitUntil:'networkidle'});
     if(dialog)await page.getByRole('button',{name:'Give feedback',exact:true}).click();
     else await page.getByRole('button',{name:'Refresh',exact:true}).click();
     await page.locator('[data-feedback-id="202"]').waitFor();

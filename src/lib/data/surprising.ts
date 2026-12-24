@@ -1,7 +1,7 @@
 import {getAllCountries} from './countries';
 import {getStatValue} from './ranks';
 import {listedIso3} from './loader';
-export interface SurprisingPosition {iso3:string;rank:number;count:number;comparisonRank:number;comparisonCount:number;comparisonStat:string}
+interface SurprisingPosition {iso3:string;rank:number;count:number;comparisonRank:number;comparisonCount:number;comparisonStat:string}
 export function surprisingPositions(stat:string):SurprisingPosition[]{
  const comparisonStat=stat==='population'?'area-km2':'population',sovereign=new Set(listedIso3);
  const rank=(category:string)=>getAllCountries().filter(c=>sovereign.has(c.iso3)).flatMap(c=>{const value=getStatValue(c.iso3,category);return value!==null&&Number.isFinite(value)?[{iso3:c.iso3,value}]:[];}).sort((a,b)=>b.value-a.value||a.iso3.localeCompare(b.iso3,'en'));

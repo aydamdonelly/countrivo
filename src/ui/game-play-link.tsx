@@ -3,11 +3,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { preloadGameHost } from '@/features/play/preload-game-host';
 import { NavigationLink } from '@/ui/navigation-link';
+import { useLocalePath } from '@/i18n/context';
 
 interface GamePlayLinkProps {
   slug: string;
   href: string;
-  prefetch?: boolean;
+  /** `true` keeps the whole page ready, "auto" its frame; without it the page is fetched when the link is reached for. */
+  prefetch?: boolean | "auto";
   className?: string;
   pendingLabel?: string;
   ariaLabel?: string;
@@ -15,6 +17,7 @@ interface GamePlayLinkProps {
   children: ReactNode;
 }
 export function GamePlayLink({ slug, children, pendingLabel, ariaLabel, warmOnRender, ...props }: GamePlayLinkProps) {
+  const localise = useLocalePath();
   const warmed = useRef<{href: string; at: number} | null>(null);
   const [documentPending, setDocumentPending] = useState(false);
   useEffect(() => {
@@ -39,7 +42,7 @@ export function GamePlayLink({ slug, children, pendingLabel, ariaLabel, warmOnRe
       // iPad WKWebView can strand map-host client transitions; direct document loads work.
       event.preventDefault();
       setDocumentPending(true);
-      window.location.assign(props.href);
+      window.location.assign(localise(props.href));
     } else warm();
   }}>{children}</NavigationLink>;
 }

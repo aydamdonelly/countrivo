@@ -1,52 +1,48 @@
 import { useEffect, useState } from "react";
-import { cardValue } from "@/lib/game-logic/higher-or-lower/stats";
-import type { HoLStat } from "@/lib/game-logic/higher-or-lower/stats";
+import type { Locale } from "@/i18n/locale";
+import { cardParts, type HoLStat } from "@/lib/game-logic/higher-or-lower/stats";
 
 /** 12 changes a second (concept 3.7, `--step-num`). */
 const STEP_MS = 83;
 
-function reducedMotion(): boolean {
-  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-export interface TickProps {
+interface TickProps {
   stat: HoLStat;
   value: number;
+  locale: Locale;
+  /** The reveal is being told: the figure waits, then counts. False draws the final figure at once. */
+  run: boolean;
+  /** The breath before the figure moves. */
+  delay: number;
   /** The whole count, fixed whatever the value, so its length tells nothing. */
   ms: number;
 }
 
 /**
- * The revealed value ticking in from 0 (HL2). Mounted once per reveal. The final figure is
- * in the DOM from the first frame (a hidden sizer holds the width and a screen-reader copy
- * reads it); only the painted copy ticks. Reduced motion prints the final value at once.
+ * The value of the asked country arriving in its card: a question mark for the breath, then the figure
+ * counting up from zero for a fixed time. The final figure is what a screen reader gets, at once; only
+ * the painted copy counts. A reveal that is not being told (a reload, a skipped telling, reduced motion)
+ * shows the final figure.
  */
-export function Tick({ stat, value, ms }: TickProps) {
-  const [shown, setShown] = useState<number | null>(() => (reducedMotion() ? null : 0));
+export function Tick({ stat, value, locale, run, delay, ms }: TickProps) {
+  const [shown, setShown] = useState<number | "wait" | null>(run ? "wait" : null);
   useEffect(() => {
-    if (reducedMotion()) return;
-    const t0 = performance.now();
-    const id = window.setInterval(() => {
-      const k = Math.min(1, (performance.now() - t0) / ms);
-      if (k >= 1) {
-        setShown(null);
-        window.clearInterval(id);
-        return;
-      }
-      setShown(value * (1 - Math.pow(1 - k, 3)));
-    }, STEP_MS);
-    return () => window.clearInterval(id);
-  }, [value, ms]);
-  const final = cardValue(stat, value);
-  return (
-    <span className="num inline-grid whitespace-nowrap">
-      <span className="invisible col-start-1 row-start-1" aria-hidden="true">
-        {final}
-      </span>
-      <span className="col-start-1 row-start-1" aria-hidden="true">
-        {shown === null ? final : cardValue(stat, shown)}
-      </span>
-      <span className="sr-only">{final}</span>
-    </span>
-  );
+    if (!run) return;
+    let step = 0;
+    const start = window.setTimeout(() => {
+      const t0 = performance.now();
+      setShown(0);
+      step = window.setInterval(() => {
+        const k = Math.min(1, (performance.now() - t0) / ms);
+        if (k >= 1) { setShown(null); window.clearInterval(step); return; }
+        setShown(value * (1 - Math.pow(1 - k, 3)));
+      }, STEP_MS);
+    }, delay);
+    return () => { window.clearTimeout(start); window.clearInterval(step); };
+  }, [run, value, delay, ms]);
+  const final = cardParts(stat, value, locale);
+  const painted = !run || shown === null ? final : shown === "wait" ? null : cardParts(stat, shown, locale);
+  return <>
+    <span aria-hidden="true" className="hl-paint">{painted ? <><span className="hl-figure">{painted.figure}</span>{painted.word ? <> <span className="hl-word">{painted.word}</span></> : null}</> : <span className="hl-figure hl-open">?</span>}</span>
+    <span className="sr-only">{final.word ? `${final.figure} ${final.word}` : final.figure}</span>
+  </>;
 }

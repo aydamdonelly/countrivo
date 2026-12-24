@@ -1,10 +1,11 @@
 import "server-only";
 
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
 import type { Mode } from "@/ui/types";
 import { isFlagPracticeRegion } from "@/lib/game-logic/flag-quiz/regions";
+import { NEW_VISITOR, VISITOR_HEADER } from "./visitor";
 
 const DEVICE_COOKIE = "cv_device";
 
@@ -38,7 +39,8 @@ export function gameDatabase() {
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
-export async function readDeviceId(): Promise<string | null> {
+/** The device the cookie of this request names, also one the proxy made a moment ago. */
+export async function requestDeviceId(): Promise<string | null> {
   const raw = (await cookies()).get(DEVICE_COOKIE)?.value;
   if (!raw) return null;
   try {
@@ -49,9 +51,25 @@ export async function readDeviceId(): Promise<string | null> {
   }
 }
 
+/**
+ * The device whose rows a page may look for. A browser that came without a valid cookie has none: the proxy
+ * says so (src/server/visitor.ts) and every reader of a device's own rows answers empty without asking the
+ * database. A server action keeps the device it was given, because it may write a row and read it back.
+ */
+export async function readDeviceId(): Promise<string | null> {
+  const sent = await headers();
+  if (sent.get(VISITOR_HEADER) === NEW_VISITOR && !sent.has("next-action")) return null;
+  return requestDeviceId();
+}
+
+/** The name of a device on a board until it chooses one, as the database trigger makes it. No page shows it: people read "Guest". */
+export function guestNameOf(deviceId: string): string {
+  return `guest-${createHash("md5").update(deviceId).digest("hex").slice(0, 8)}`;
+}
+
 /** Called only by server actions: identity never enters localStorage or the client props. */
 export async function ensureDeviceId(): Promise<string> {
-  const existing = await readDeviceId();
+  const existing = await requestDeviceId();
   if (existing) return existing;
   const id = randomUUID();
   (await cookies()).set(DEVICE_COOKIE, signValue(id), {

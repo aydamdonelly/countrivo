@@ -1,0 +1,25 @@
+/* What the maps of GeoWordle and Pinpoint share: the land drawn once, the buttons on a map, the story of a place. */
+@layer components {
+  .map-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+  /* the coarse coast of the first HTML leaves when the fine one is drawn (map-base.ts) */
+  :root[data-map="fine"] .map-coarse { display: none; }
+  .map-land { fill: var(--color-paper); stroke: var(--color-mute); stroke-width: 1px; }
+  .map-borders { fill: none; stroke: var(--color-faint); stroke-width: 0.75px; stroke-linejoin: round; pointer-events: none; }
+  .map-buttons { position: absolute; left: 10px; bottom: 10px; z-index: 2; display: flex; gap: 6px; }
+  .map-buttons button { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: var(--radius-btn); background: var(--color-bar); color: var(--color-ink); box-shadow: 0 0 0 1px var(--color-ctl-line), var(--lift); }
+  .map-buttons button:disabled { color: var(--color-faint); }
+  .map-buttons button:focus-visible { outline: 3px solid var(--color-ember); outline-offset: 2px; }
+  @media (hover: hover) { .map-buttons button:not(:disabled):hover { background: var(--color-card); } }
+
+  /* what was true lands on a map on the second beat of a reveal, in four steps like everything made of clay here */
+  @media (prefers-reduced-motion: no-preference) {
+    .play[data-telling="run"] .map-truth { animation: map-truth var(--rv-truth) steps(4, end) var(--rv-breath) backwards; }
+    @keyframes map-truth { from { opacity: 0; } }
+  }
+
+  .place-story { display: grid; gap: 8px; }
+  .place-story-kicker { font-size: 13px; line-height: 18px; color: var(--color-on-ink-kicker); }
+  .place-story-title { font-family: var(--font-display); font-size: 22px; line-height: 27px; font-weight: 600; }
+  .place-story-text { font-size: 17px; line-height: 25px; text-wrap: pretty; }
+  .place-story-source { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; margin-bottom: -10px; font-size: 13px; line-height: 18px; color: var(--color-on-ink-body); text-decoration: underline; text-decoration-color: var(--color-mute); text-underline-offset: 3px; }
+}

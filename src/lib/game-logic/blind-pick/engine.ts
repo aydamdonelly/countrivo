@@ -52,8 +52,3 @@ export function undo(state: BlindPickGame): BlindPickGame {
   if (!canUndo(state)) return state;
   return { ...state, placements: state.placements.slice(0, -1), undoUsed: true };
 }
-
-/** The running sum of ranks of the countries placed so far. */
-export function placedSum(state: BlindPickGame): number {
-  return state.placements.reduce((sum, slot, c) => sum + state.config.costMatrix[c][slot], 0);
-}

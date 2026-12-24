@@ -4,7 +4,7 @@ import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 
-export interface SheetProps {
+interface SheetProps {
   open: boolean;
   onClose: () => void;
   /** The id of the headline inside. */

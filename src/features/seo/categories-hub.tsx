@@ -5,6 +5,7 @@ import { CATEGORIES_HUB } from "@/content/hubs";
 import { GameRow } from "@/ui/game-row";
 import { PageTitle } from "@/ui/page-title";
 import { SectionHead } from "@/ui/section-head";
+import { PageMain } from "@/ui/page-main";
 import { SiteFoot } from "@/ui/site-foot";
 import { StatIcon } from "@/ui/icons/stat";
 import "./seo.css";
@@ -17,7 +18,7 @@ export function CategoriesHub() {
   const categories = getAllCategories();
 
   return (
-    <>
+    <><PageMain>
       <PageTitle title={CATEGORIES_HUB.h1} meta={`${categories.length} statistics`} />
 
       <section className="ls">
@@ -50,7 +51,7 @@ export function CategoriesHub() {
         />
       </section>
 
-      <SiteFoot />
+      </PageMain><SiteFoot />
     </>
   );
 }

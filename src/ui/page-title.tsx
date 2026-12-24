@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-export interface PageTitleProps {
+interface PageTitleProps {
   title: ReactNode;
   /** A Flag xl or a StatIcon 32: above the title on phones, left of it on desktop. */
   eyebrow?: ReactNode;

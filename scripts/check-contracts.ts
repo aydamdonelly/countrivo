@@ -7,14 +7,16 @@
  *   2. `done()` turns true exactly once the game is over,
  *   3. the persisted action log round-trips through the codec and replays to the same
  *      state (same payload, same score label),
- *   4. `payload()` matches the submission shape this slug is stored under,
- *   5. the payload passes the structural validator that gates `submitGameRun`,
- *   6. the three daily replay validators accept an honest run and reject a lifted score.
+ *   4. `payload()` matches the shape this slug is stored under,
+ *   5. the payload passes the structural gate of its game (VALIDATORS below) and carries the
+ *      sort value of its game's rule (SORT below): the session code stores what `payload()`
+ *      hands it, so the payload itself is what a leaderboard ranks,
+ *   6. the daily replay validators accept an honest run and reject a lifted score.
  *
- * `validateGameResult` lives inside a "use server" file, so it cannot be exported and
- * cannot be imported here. VALIDATORS below mirrors it line for line, and `checkMirror`
- * reads the real file and fails if the two ever describe a different set of slugs. If you
- * add a game, add its case in both places.
+ * Until December 2026 an account-based action (`submitGameRun`) repeated the gate and the sort
+ * rule, and this file compared itself with that action's source. The action is gone with the
+ * accounts; `checkMirror` now holds the two tables against the roster itself. If you add a
+ * game, add its case to both tables.
  *
  * Run: npx tsx scripts/check-contracts.ts
  */
@@ -106,7 +108,7 @@ const PAYLOAD_KEYS = [
 /** The glyphs section 12 bans from rendered strings, plus the em dash. */
 const BANNED = /[—→←✓✗✕↑↓↩★•]/u;
 
-// --- the mirror of validateGameResult (src/app/actions/game-runs.ts) -----------
+// --- the structural gate of every game's payload ---------------------------------
 
 type ResultJson = Record<string, unknown>;
 type Validator = (scoreRaw: number, scoreMax: number, r: ResultJson) => string | null;
@@ -207,7 +209,7 @@ const VALIDATORS: Record<string, Validator> = {
   },
 };
 
-/** The server's scoreSortValue override, mirrored from the same switch. */
+/** What a leaderboard sorts by, per game: higher is better everywhere. */
 const SORT: Record<string, (raw: number, max: number, won?: boolean) => number> = {
   "pinpoint": (raw) => raw,
   "country-draft": (raw) => raw,
@@ -218,7 +220,8 @@ const SORT: Record<string, (raw: number, max: number, won?: boolean) => number> 
   "flag-mixer": (raw) => raw,
   "stat-guesser": (raw) => raw,
   "higher-or-lower": (raw) => raw,
-  "blind-pick": (raw) => 10000 - raw,
+  // Golf: 0 over the best board is the best result. The stored value is the excess, negated.
+  "blind-pick": (raw) => -raw,
   "geo-wordle": (raw, max, won) => (won === false ? 0 : max > 0 ? max + 1 - raw : 0),
 };
 
@@ -238,20 +241,15 @@ const CUT_SLUGS = [
 ];
 
 function checkMirror(): void {
-  current = "mirror of game-runs.ts";
-  const src = readFileSync(path.join(process.cwd(), "src/app/actions/game-runs.ts"), "utf8");
-
-  const validateBlock = src.slice(src.indexOf("function validateGameResult("));
-  const cases = [...validateBlock.slice(0, validateBlock.indexOf("\n}\n")).matchAll(/case "([a-z-]+)":/g)].map((m) => m[1]);
-  eq(cases.slice().sort(), Object.keys(VALIDATORS).sort(), "validateGameResult covers the same slugs as the mirror");
-
-  const sortBlock = src.slice(src.indexOf("let scoreSortValue = input.scoreSortValue;"));
-  const sortCases = [...sortBlock.slice(0, sortBlock.indexOf("const completedAt")).matchAll(/case "([a-z-]+)":/g)].map((m) => m[1]);
-  eq(sortCases.slice().sort(), Object.keys(SORT).sort(), "the scoreSortValue switch covers the same slugs as the mirror");
-
-  for (const slug of CUT_SLUGS) {
-    check(!src.includes(`"${slug}"`), `no cut slug ${slug} survives in game-runs.ts`);
-  }
+  current = "gate and sort rule per game";
+  const raw = JSON.parse(readFileSync(path.join(process.cwd(), "src/data/game-registry.json"), "utf8")) as { games: { slug: string }[] } | { slug: string }[];
+  const roster = (Array.isArray(raw) ? raw : raw.games).map((g) => g.slug).sort();
+  eq(Object.keys(VALIDATORS).sort(), roster, "every game of the roster has a structural gate, and no other slug has one");
+  eq(Object.keys(SORT).sort(), roster, "every game of the roster has a sort rule, and no other slug has one");
+  for (const slug of CUT_SLUGS) check(!roster.includes(slug), `the cut slug ${slug} is not in the roster`);
+  // The account-based run action is gone for good: nothing may bring back a second place that scores a run.
+  const actions = readFileSync(path.join(process.cwd(), "src/app/actions/game-runs.ts"), "utf8");
+  check(!/submitGameRun|game_runs|auth\.getUser/.test(actions), "src/app/actions/game-runs.ts holds no account-based submit");
 }
 
 // --- per-game drivers ---------------------------------------------------------
@@ -605,11 +603,11 @@ function runGame(slug: GameSlug): void {
   eq(p.mode, "daily", "payload.mode");
   eq(p.dateKey, DATE_KEY, "payload.dateKey");
   eq(p.startedAt, CTX.startedAt, "payload.startedAt");
-  eq(Object.keys(p).sort(), PAYLOAD_KEYS, "the payload has exactly the nine submitGameRun keys");
+  eq(Object.keys(p).sort(), PAYLOAD_KEYS, "the payload has exactly the nine stored keys");
   check(Number.isFinite(p.scoreRaw), "payload.scoreRaw is a number");
   check(Number.isFinite(p.scoreMax) && p.scoreMax > 0, "payload.scoreMax is a positive number");
   check(Number.isFinite(p.scoreSortValue), "payload.scoreSortValue is a number");
-  check(p.scoreRaw <= p.scoreMax, "scoreRaw never exceeds scoreMax (submitGameRun's first gate)");
+  check(p.scoreRaw <= p.scoreMax, "scoreRaw never exceeds scoreMax");
   check(
     typeof p.scoreDisplay === "string" && p.scoreDisplay.length > 0 && p.scoreDisplay.length <= 32,
     "payload.scoreDisplay is a short string",
@@ -617,17 +615,17 @@ function runGame(slug: GameSlug): void {
   check(!BANNED.test(p.scoreDisplay), "scoreDisplay carries no glyph or em dash");
   for (const key of d.resultKeys) check(key in p.resultJson, `resultJson carries ${key}`);
   check(JSON.stringify(p.resultJson).length < 40_000, "resultJson is small enough to store");
-  check(typeof SORT[slug] === "function", "the slug has a scoreSortValue rule on the server");
+  check(typeof SORT[slug] === "function", "the slug has a sort rule");
+  eq(p.scoreSortValue, SORT[slug](p.scoreRaw, p.scoreMax, p.resultJson.won !== false), `${slug}: the payload's sort value follows the game's rule`);
   if (slug === "geo-wordle") {
-    eq(p.scoreSortValue, SORT[slug](p.scoreRaw, p.scoreMax, p.resultJson.won === true), "GeoWordle payload sort matches the server rule");
     check(SORT[slug](6, 6, true) > SORT[slug](6, 6, false), "GeoWordle: a win in six ranks above a miss");
     check(SORT[slug](1, 6, true) === 6 && SORT[slug](6, 6, true) === 1, "GeoWordle: wins sort 6 (1/6) down to 1 (6/6), as the labelled rivals do");
   }
 
-  // 5. the structural validator that gates submitGameRun.
-  eq(VALIDATORS[slug](p.scoreRaw, p.scoreMax, p.resultJson), null, "validateGameResult accepts an honest payload");
+  // 5. the structural gate.
+  eq(VALIDATORS[slug](p.scoreRaw, p.scoreMax, p.resultJson), null, "the structural gate accepts an honest payload");
   const bad = d.tamper(p);
-  check(VALIDATORS[slug](bad.scoreRaw, bad.scoreMax, bad.resultJson) !== null, "validateGameResult refuses a tampered payload");
+  check(VALIDATORS[slug](bad.scoreRaw, bad.scoreMax, bad.resultJson) !== null, "the structural gate refuses a tampered payload");
 
   // The compact score label the done cookie and the result card both carry.
   const label = m.scoreLabel(end);
@@ -691,7 +689,7 @@ function runDailyValidators(): void {
   const lqp = legacy.payload(legacyEnd, CTX);
   eq(validateFlagQuizResult(DATE_KEY, lqp.scoreRaw, lqp.resultJson, EDITION).valid, true, "validateFlagQuizResult accepts the honest ten-flag run");
   eq(validateFlagQuizResult(DATE_KEY, Math.min(13, lqp.scoreRaw + 2), lqp.resultJson, EDITION).valid, false, "validateFlagQuizResult refuses a lifted ten-flag score");
-  eq(VALIDATORS["flag-quiz"](lqp.scoreRaw, lqp.scoreMax, lqp.resultJson), null, "validateGameResult still accepts a ten-flag payload");
+  eq(VALIDATORS["flag-quiz"](lqp.scoreRaw, lqp.scoreMax, lqp.resultJson), null, "the structural gate still accepts a ten-flag payload");
 }
 
 /** Concept 5.5: the rank-gap ladder, the direction balance and the 3% rule on 365 daily boards. */
@@ -734,26 +732,24 @@ function checkRoster(): void {
   );
   eq(Object.keys(drivers).slice().sort(), slugs.slice().sort(), "every registry slug has a contract driver");
   const dailies = list.filter((g) => (g as { tier?: string; availableModes?: string[] }).tier === "main" && (g as { availableModes?: string[] }).availableModes?.includes("daily")).map((g) => g.slug);
-  eq(dailies, ["country-draft", "geo-wordle", "size-up", "flag-mixer", "higher-or-lower", "pinpoint", "stat-guesser", "blind-pick", "flag-quiz"], "nine daily games in order, Size Up and Flag Mixer after GeoWordle");
+  eq(dailies, ["country-draft", "geo-wordle", "size-up", "flag-mixer", "higher-or-lower", "pinpoint", "stat-guesser", "blind-pick", "flag-quiz"], "nine daily games in the owner's order, Country Draft first");
   const practiceOnly = list.filter((g) => !(g as { availableModes?: string[] }).availableModes?.includes("daily")).map((g) => g.slug);
   eq(practiceOnly, ["speed-flags", "capital-quiz"], "Speed Flags and Capital Quiz are the practice-only drills, never dailies");
 
-  // The proxy (src/proxy.ts) stays off the static landing of every game. Its matcher has to be a literal, Next reads
-  // it at build time, so the slugs in it are written by hand: a game that is missing there is the one landing that
-  // runs the proxy and hands a crawler a device cookie. The play page under a landing must still run it.
+  // The proxy (src/proxy.ts) sets the device cookie. Since 23 December 2026 the board of a game stands on the game's own
+  // address, in both languages, so the proxy has to run there; it stays off the pages that are the same for everyone.
   const proxySource = readFileSync(path.join(process.cwd(), "src/proxy.ts"), "utf8");
-  const landings = /games\/\(\?:([a-z0-9|-]+)\)\$/.exec(proxySource)?.[1]?.split("|") ?? [];
-  eq(landings.slice().sort(), slugs.slice().sort(), "the proxy matcher names the landing of every registry game, and no other slug");
   const matcherLiteral = /matcher:\s*\[("(?:[^"\\]|\\.)*")\]/.exec(proxySource)?.[1];
   const matcherPattern: unknown = matcherLiteral ? JSON.parse(matcherLiteral) : null;
   check(typeof matcherPattern === "string", "the proxy matcher is one string literal");
   if (typeof matcherPattern === "string") {
     const runsOn = new RegExp(`^${matcherPattern}$`);
-    for (const slug of slugs) {
-      check(!runsOn.test(`/games/${slug}`), `the proxy does not run on /games/${slug}`);
-      check(runsOn.test(`/games/${slug}/play`), `the proxy runs on /games/${slug}/play, where the device cookie is set`);
+    for (const slug of slugs) for (const language of ["", "/de"]) {
+      check(runsOn.test(`${language}/games/${slug}`), `the proxy runs on ${language}/games/${slug}, where the board stands and the device cookie is set`);
+      check(runsOn.test(`${language}/games/${slug}/play`), `the proxy runs on ${language}/games/${slug}/play`);
     }
-    check(runsOn.test("/") && runsOn.test("/games/no-such-game") && !runsOn.test("/games"), "the matcher still runs on the home page and on an unknown game path, and not on the games index");
+    check(runsOn.test("/") && runsOn.test("/de") && runsOn.test("/games/no-such-game"), "the matcher runs on both homes and on an unknown game path");
+    for (const page of ["/games", "/countries", "/countries/france", "/lists", "/categories/area-km2", "/privacy", "/terms", "/support"]) for (const language of ["", "/de"]) check(!runsOn.test(`${language}${page}`), `the proxy stays off ${language}${page}`);
   }
 
   // A daily never ships with the globe on its share card: every one has its own clay object in the card data.
@@ -763,23 +759,19 @@ function checkRoster(): void {
     check(typeof card === "string" && card.startsWith("data:image/png;base64,"), `${slug} has a clay object for its share card`);
   }
 
-  // Par lives in three places: the tiles and share cards (`par` in src/content/table.ts, typed), the result
-  // panel (`parByGame`, keyed by title) and the leaderboard page (`PAR`, keyed by slug). The last two are plain
-  // tables, and the leaderboard page of a daily without its key has no target line: a new daily fails here.
-  const titles = new Map(list.map((g) => [g.slug, (g as { title?: string }).title ?? ""]));
+  // Par lives in two places: the tiles, share cards and game pages (`par` in src/content/table.ts, typed) and the
+  // leaderboard page (`PAR`, keyed by slug, a plain table). The leaderboard page of a daily without its key has no
+  // target line: a new daily fails here. The result of a game shows no par since the frame of December 2026; its
+  // table (`parByGame` in the result panel) went with the panel.
   const parBySlug = tableLiteral("src/features/social/leaderboard-page.tsx", "const PAR:");
-  const parByTitle = tableLiteral("src/ui/result-panel.tsx", "const parByGame:");
-  check(parBySlug.length > 0 && parByTitle.length > 0, "both par tables were found in their source files");
+  check(parBySlug.length > 0, "the par table of the leaderboard page was found in its source file");
   for (const slug of dailies) {
-    const title = titles.get(slug) ?? "";
     check(hasKey(parBySlug, slug), `${slug} has its par on the leaderboard page (PAR)`);
-    check(title.length > 0 && hasKey(parByTitle, title), `${slug} has its par in the result panel (parByGame, "${title}")`);
+    check((gamePresentation(slug)?.par ?? "").length > 0, `${slug} has its par in the table of games (src/content/table.ts)`);
   }
-  // The two estimation games print plain numbers in all three places, so here the numbers themselves are compared.
+  // The two estimation games print plain numbers in both places, so here the numbers themselves are compared.
   for (const [slug, par] of [["size-up", 420], ["flag-mixer", 400]] as const) {
-    const title = titles.get(slug) ?? "";
     check(new RegExp(`"${slug}"\\s*:\\s*\\{[^}]*score:\\s*${par}\\s*\\}`).test(parBySlug), `${slug}: the leaderboard page's par is ${par}`);
-    check(new RegExp(`"${title}"\\s*:\\s*${par}\\b`).test(parByTitle), `${slug}: the result panel's par is ${par}`);
     eq(gamePresentation(slug)?.par, String(par), `${slug}: the tile's par is ${par}`);
   }
 }

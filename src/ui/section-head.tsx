@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { Link } from "@/ui/link";
 import { cn } from "@/lib/utils";
 
-export interface SectionHeadProps {
+interface SectionHeadProps {
   title: ReactNode;
   /** Facts joined by ` · `: `6 games · 0 shot`. */
   fact?: ReactNode;

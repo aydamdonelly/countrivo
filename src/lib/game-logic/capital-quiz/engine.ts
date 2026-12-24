@@ -19,7 +19,10 @@
  * Pure: every random draw comes from the injected `rng`.
  */
 import { CAPITAL_OVERRIDES } from "@/content/capitals";
-import { capitalsAccepted, countries, sovereignIso3 } from "@/lib/data/public";
+import { englishCountry } from "@/i18n/english";
+import { countryBriefs } from "@/lib/data/briefs";
+import { capitalsAccepted } from "@/lib/data/capitals-accepted";
+import { sovereignIso3 } from "@/lib/data/sovereign";
 import { seededShuffle } from "@/lib/seeded-random";
 
 export const ROUNDS = 10;
@@ -52,7 +55,7 @@ export function isCapitalRegion(value: unknown): value is CapitalRegion {
   return typeof value === "string" && (CAPITAL_REGIONS as readonly string[]).includes(value);
 }
 
-export interface CapitalEntry {
+interface CapitalEntry {
   iso3: string;
   iso2: string;
   name: string;
@@ -66,7 +69,7 @@ export interface CapitalEntry {
 const SOVEREIGN = new Set(sovereignIso3);
 
 /** Every sovereign state with at least one accepted capital, in data order. */
-export const CAPITAL_POOL: readonly CapitalEntry[] = countries
+export const CAPITAL_POOL: readonly CapitalEntry[] = countryBriefs
   .filter((c) => SOVEREIGN.has(c.iso3) && (capitalsAccepted[c.iso3]?.length ?? 0) > 0)
   .map((c) => ({
     iso3: c.iso3,
@@ -122,7 +125,7 @@ export interface CapitalQuestion {
   explanation: string;
 }
 
-export type CapitalPhase = "question" | "reveal" | "results";
+type CapitalPhase = "question" | "reveal" | "results";
 
 export interface CapitalQuizState {
   region: CapitalRegion;
@@ -181,7 +184,7 @@ export function questionFor(entry: CapitalEntry, rng: () => number): CapitalQues
     correctIndex: options.indexOf(offered),
     accepted: entry.capitals,
     prompt: override?.question ?? null,
-    explanation: override?.explanation ?? `The capital of ${entry.name} is ${offered}.`,
+    explanation: override?.explanation ?? `The capital of ${englishCountry(entry.iso3, entry.name)} is ${offered}${offered.endsWith(".") ? "" : "."}`,
   };
 }
 
@@ -203,7 +206,7 @@ export function canChooseRegion(state: CapitalQuizState): boolean {
   return state.phase === "question" && state.current === 0 && state.answers.every((a) => a === null);
 }
 
-export function currentQuestion(state: CapitalQuizState): CapitalQuestion {
+function currentQuestion(state: CapitalQuizState): CapitalQuestion {
   return state.questions[state.current];
 }
 

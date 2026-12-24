@@ -10,9 +10,9 @@ import type { Country } from "@/types/country";
  */
 
 /** A stat list prints this many rows. */
-export const STAT_LIST_ROWS = 50;
+const STAT_LIST_ROWS = 50;
 
-export interface StatListData {
+interface StatListData {
   /** Every listed country with a value, highest first: the count the page states. */
   covered: { iso3: string; value: number }[];
   /** The rows the page prints. */
@@ -28,7 +28,7 @@ export function statListData(categorySlug: string): StatListData {
   return { covered, ranked: covered.slice(0, STAT_LIST_ROWS).map((c, i) => ({ iso3: c.iso3, rank: i + 1, value: c.value })) };
 }
 
-export interface ContinentListData {
+interface ContinentListData {
   /** The continent's listed countries, most populous first. */
   countries: { country: Country; pop: number; area: number | null }[];
   /** Its territories and other places, in data order. */

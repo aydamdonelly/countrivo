@@ -34,10 +34,3 @@ export function replay<S, A extends Action>(module: GameModule<S, A>, seed: numb
   }
   return { state, actions: applied };
 }
-
-/** Practice reseed on "New board" (blueprint 8.2 rule 1): a 31-bit client seed. */
-export function randomSeed(): number {
-  const buf = new Uint32Array(1);
-  crypto.getRandomValues(buf);
-  return buf[0] >>> 1;
-}

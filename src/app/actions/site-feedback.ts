@@ -4,7 +4,7 @@ import { saveFeedback, validateFeedback, type FeedbackReply } from "@/lib/site-f
 import { ensureDeviceId, gameDatabase, signValue } from "@/server/anonymous-identity";
 import { readFeedbackBoard } from '@/server/feedback-board';
 import { feedbackVoteInput, publicFeedback, type FeedbackBoardReply, type FeedbackVoteReply, type FeedbackModerationReply, type FeedbackBlockReply } from '@/lib/feedback-board';
-import { revalidatePath } from 'next/cache';
+import { revalidatePage } from '@/server/revalidate';
 import { cookies } from 'next/headers';
 import { dailyNetworkHash } from '@/server/abuse-identity';
 import { feedbackIdInput, feedbackReportInput } from '@/lib/feedback-moderation';
@@ -15,7 +15,7 @@ export async function submitSiteFeedback(input: unknown): Promise<FeedbackReply>
   try {
     const deviceId = await ensureDeviceId();
     const reply = await saveFeedback(result.value, deviceId, gameDatabase());
-    if (reply.success && result.value.visibility === 'public') revalidatePath('/feedback');
+    if (reply.success && result.value.visibility === 'public') revalidatePage('/feedback');
     return reply;
   } catch {
     return { success: false, code: "unavailable", error: "Could not save your feedback. Your text is still here. Try again." };
@@ -47,7 +47,7 @@ export async function reportFeedback(input: unknown): Promise<FeedbackModeration
     const device = await ensureDeviceId();
     const { error } = await gameDatabase().rpc('countrivo_report_feedback', { p_feedback: report.feedbackId, p_device: device, p_ip: await dailyNetworkHash(), p_reason: report.reason }).abortSignal(AbortSignal.timeout(4000));
     if (error) return { success: false, error: error.message.includes('report_throttled') ? 'Too many reports today. Please contact countrivo@gmail.com.' : 'Could not send this report. The post may no longer be available.' };
-    revalidatePath('/feedback');
+    revalidatePage('/feedback');
     return { success: true };
   } catch { return { success: false, error: 'Could not send this report. Try again.' }; }
 }
@@ -60,7 +60,7 @@ export async function blockFeedbackAuthor(input: unknown): Promise<FeedbackBlock
     const { error } = await gameDatabase().rpc('countrivo_block_feedback_author', { p_feedback: id, p_viewer: device }).abortSignal(AbortSignal.timeout(4000));
     if (error) return { success: false, error: error.message.includes('block_limit') ? 'Your blocked-author list is full.' : 'Could not block this author. The post may no longer be available.' };
     (await cookies()).set('cv_blocks', signValue('enabled'), { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 63072000 });
-    revalidatePath('/feedback');
+    revalidatePage('/feedback');
     return { success: true, board: await readFeedbackBoard() };
   } catch { return { success: false, error: 'Could not block this author. Try again.' }; }
 }

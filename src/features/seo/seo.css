@@ -39,11 +39,6 @@
   /* Padding on an INLINE link grows the touch target to 44 px without moving a line:
      an inline box's padding does not enter the line box (the law's 44 px rule). */
   .ilink { color: var(--color-ink); font-weight: 600; padding: 14px 0; text-decoration: underline; text-decoration-color: var(--color-wait); text-underline-offset: 4px; }
-  .rail-board { margin-bottom: 24px; }
-  /* The public board's me-row is one link to the leaderboard, so it takes the full 44 px
-     target here (the home's 40 px K3 row is a row of text, not a control). */
-  .rail-board .gb a.row.me { padding-top: 9px; padding-bottom: 9px; }
-  .steps-ol li span { min-width: 0; }
 
   /* ── Country Draft: the published scoring model (SPEC 20.5) ──────────── */
   /* Six columns on a 350 px phone: the archetype takes a third, the five seats split the
@@ -53,9 +48,6 @@
   .fit th, .fit td { padding-right: 0; }
   .fit td.v { color: var(--color-mute); }
   /* The natural fit is the one number that matters in its row: tone, never a colour. */
-  .fit td.v .nat { color: var(--color-ink); }
-  .fit-legend { color: var(--color-mute); margin-top: 10px; }
-  .after-table { color: var(--color-ink); margin-top: 20px; max-width: 62ch; }
   .bonus { margin-top: 20px; }
   /* The condition rides under the bonus name, so a three-column row cannot go ragged. */
   .bonus .sub { display: block; color: var(--color-mute); margin-top: 2px; }
@@ -76,20 +68,15 @@
   .src-block { margin-bottom: 24px; }
 
   /* ── country page ────────────────────────────────────────────────────── */
-  .sfx { font-family: var(--font-sans); font-size: 13px; font-weight: 400; margin-left: 1px; }
   .standing { margin-bottom: 8px; }
-  .empty-row { color: var(--color-mute); padding: 12px 0; border-top: 1px solid var(--color-line); }
-  .entity-line { color: var(--color-mute); margin-top: 28px; }
   /* The continent list runs to twelve on the phone and to six in the desktop rail. */
-  @media (min-width: 1024px) { .col.side .rail-hidden { display: none; } }
 
   /* ── countries hub ───────────────────────────────────────────────────── */
   .cx-search { margin-bottom: 4px; }
   .cx-count { color: var(--color-mute); margin-top: 6px; min-height: 17px; }
-  .cx-facts { margin: 16px 0; }
-  .cx-anchors { margin: 16px 0 20px; color: var(--color-mute); }
-  .cx-anchors a { color: var(--color-ink); padding: 14px 0; }
   .cx a.row[data-hide], .cx section[data-hide] { display: none; }
+  .cx a.row .flag { width: 24px; height: 18px; }
+  .cx a.row::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 6px 0 auto; border-top: 2px solid var(--color-faint); border-right: 2px solid var(--color-faint); transform: rotate(45deg); }
 
   /* The foot's inline links take the same inline-padding target as .ilink. */
   .foot a { padding: 14px 0; }
@@ -99,7 +86,8 @@
      padding that a matching negative margin gives straight back to the grid cell. */
   .rank .nm a { display: inline-block; min-width: 44px; padding: 13px 0; margin: -13px 0; }
   .split .rank .nm, .split .rank .nm a { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
-  .stat-rows .lbl a { padding: 13px 0; margin: -13px 0; }
+  /* a phone under 375 px: a long unit (`people per km²`) stands under its figure, so that no country's name is torn */
+  @media (max-width: 374px) { .split .rank .v .u { display: block; margin-left: 0; font-size: 12px; line-height: 16px; } }
 
   /* ── fact tiles ──────────────────────────────────────────────────────── */
   /* The three roles share one set of rows: ui.css gives .facts three rows and every tile
@@ -164,4 +152,21 @@
   .dossier-method summary::after { content: "+"; }
   .dossier-method[open] summary::after { content: "−"; }
   .dossier-method p { max-width: 48ch; line-height: 20px; }
+
+  /* ── country page: lead, size answer, story ─────────────────────────── */
+  .dossier-lead { max-width: 680px; margin: -8px 0 32px; font-size: 19px; line-height: 29px; }
+  .dossier-size h2 { margin-bottom: 12px; }
+  .dossier-size-figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 8px; font-size: 17px; line-height: 24px; }
+  .dossier-size-figure span { color: var(--color-mute); }
+  .dossier-size-list { list-style: none; margin: 12px 0; padding: 0; }
+  .dossier-size-list li { display: flex; align-items: center; gap: 12px; min-height: 48px; border-top: 1px solid var(--color-line); font-size: 16px; line-height: 22px; }
+  .dossier-size-list li:last-child { border-bottom: 1px solid var(--color-line); }
+  .dossier-size-list small { color: var(--color-mute); font-size: 13px; white-space: nowrap; }
+  .dossier-size a, .dossier-story a { text-decoration: underline; text-decoration-color: var(--color-faint); text-underline-offset: 3px; }
+  .dossier-size-list a { display: inline-flex; align-items: center; min-height: 44px; }
+  .dossier-size-more { display: flex; flex-wrap: wrap; gap: 0 20px; font-size: 15px; line-height: 20px; font-weight: 600; }
+  .dossier-size-more a { display: inline-flex; align-items: center; min-height: 44px; }
+  .dossier-story { padding: 20px; border-radius: var(--radius-card); background: var(--color-card); }
+  .dossier-story .dossier-fact { margin-bottom: 8px; }
+  .dossier-story .t-meta a { display: inline-flex; align-items: center; min-height: 44px; }
 }

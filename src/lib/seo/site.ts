@@ -9,7 +9,7 @@ export const APP_STORE_ID = "6782594305";
 export const APP_STORE_URL = `https://apps.apple.com/app/id${APP_STORE_ID}`;
 
 /** The one Organization node id; pages reference it instead of repeating the entity. */
-export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
+const ORGANIZATION_ID = `${SITE_URL}/#organization`;
 
 /** The Organization as every graph names it: same id, same `sameAs`. */
 export const ORGANIZATION = {

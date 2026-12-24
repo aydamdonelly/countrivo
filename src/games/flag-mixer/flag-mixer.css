@@ -4,17 +4,16 @@
    scripts/postcss-legacy.cjs appends a Safari 15 copy of this sheet, so: one layer, no
    nesting, no container queries, no :has, no color-mix. */
 @layer components {
-  .fm { display: flex; flex-direction: column; gap: 12px; }
+  .fm { gap: 10px; }
 
-  /* the question: the one word that defines the task is bold */
-  .fm-head { display: flex; flex-direction: column; align-items: center; text-align: center; }
-  .fm-task { display: flex; align-items: center; justify-content: center; gap: 8px; max-width: 100%; }
-  .fm-lead { color: var(--color-ink); }
-  .fm-lead b { font-weight: 700; }
+  /* the task: one sentence, the colour and the country in ink, the words between them stepped back. On a phone it takes
+     one line or two from flag to flag, so two are kept: the flag and the sliders stand in one place for the whole board. */
+  .fm-ask { display: flex; flex: none; align-items: center; justify-content: center; min-height: 48px; text-align: center; }
+  .fm-title { margin: 0; max-width: 100%; overflow-wrap: anywhere; color: var(--color-mute); text-wrap: balance; }
+  .fm-title b { color: var(--color-ink); font-weight: inherit; }
   /* "x2": the mark of the round that counts double, as the other dailies draw it (quick-remote.css). The margins take
      back what it is taller than the line of the task, so the last flag is not a pixel higher than the four before it. */
-  .fm-multiplier { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 36px; min-height: 26px; margin: -1px 0; padding: 2px 8px; border-radius: var(--radius-chip); background: var(--color-card); color: var(--color-ink); font-weight: 600; }
-  .fm-country { max-width: 100%; overflow-wrap: anywhere; }
+  .fm-multiplier { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; min-height: 26px; margin: -4px 0 -4px 4px; padding: 2px 8px; border-radius: var(--radius-chip); background: var(--color-ink); color: var(--color-on-ink); font-family: var(--font-sans); font-weight: 600; white-space: nowrap; vertical-align: middle; }
 
   /* the flag: inline SVG, the mixed colour is currentColor */
   .fm-art { display: block; }
@@ -28,116 +27,104 @@
   .fm-stage { position: relative; flex: 1 1 0; min-height: 150px; }
   .fm-stage .fm-art { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 
-  /* Three slider rows of 52 px: a caption line over the track. A press counts in the lower 44 px of a row and not on
+  /* Three slider rows, a caption line over the track. The hue is the first move and the large one: a tall track in
+     all colours and a wide thumb. Vividness and lightness are the two refinements under it: thinner, and stepped back
+     until a slider has moved (data-quiet), then at full strength. A press counts in the lower 44 px of a row and not on
      the words of the caption (board.tsx). The page scrolls under a finger that goes up or down a row: only a sideways
      drag is the slider's. */
-  .fm-controls { display: flex; flex-direction: column; gap: 4px; }
-  .fm-yours { min-height: 18px; text-align: center; color: var(--color-mute); }
-  .fm-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 16px 36px; min-height: 52px; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .fm-controls { display: flex; flex: none; flex-direction: column; gap: 2px; }
+  .fm-row { --fm-thumb: 26px; --fm-slider: 32px; --fm-track: 10px; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 16px var(--fm-slider); min-height: 48px; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .fm-hue { --fm-thumb: 36px; --fm-slider: 44px; --fm-track: 22px; min-height: 60px; }
   .fm-cap { display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px; line-height: 16px; pointer-events: none; }
-  .fm-cap span:last-child { color: var(--color-mute); }
-  .fm-slider { position: relative; height: 36px; }
-  .fm-track { position: absolute; top: 12px; right: 14px; left: 14px; height: 12px; border-radius: var(--radius-ctl); background-color: var(--color-line); box-shadow: inset 0 0 0 1px var(--color-edge); }
+  .fm-cap label { color: var(--color-mute); }
+  /* the value in words: what the mix is, so it reads in ink */
+  .fm-cap span:last-child { color: var(--color-ink); font-weight: 600; }
+  .fm-slider { position: relative; height: var(--fm-slider); }
+  .fm-track { position: absolute; top: calc((var(--fm-slider) - var(--fm-track)) / 2); right: calc(var(--fm-thumb) / 2); left: calc(var(--fm-thumb) / 2); height: var(--fm-track); border-radius: var(--radius-ctl); background-color: var(--color-line); box-shadow: inset 0 0 0 1px var(--color-edge); }
   .fm-hue .fm-track { background-image: linear-gradient(to right, hsl(300, 100%, 50%), hsl(0, 100%, 50%) 16.67%, hsl(60, 100%, 50%) 33.33%, hsl(120, 100%, 50%) 50%, hsl(180, 100%, 50%) 66.67%, hsl(240, 100%, 50%) 83.33%, hsl(300, 100%, 50%)); }
   /* the native input keeps the keyboard and the screen reader; the row draws and takes the pointer */
   .fm-range { position: absolute; top: 0; left: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
-  .fm-thumb { position: absolute; top: 4px; width: 28px; height: 28px; border: 2px solid var(--color-ink); border-radius: 50%; background: var(--color-paper); pointer-events: none; }
+  .fm-thumb { position: absolute; top: calc((var(--fm-slider) - var(--fm-thumb)) / 2); width: var(--fm-thumb); height: var(--fm-thumb); border: 2px solid var(--color-ink); border-radius: 50%; background: var(--color-paper); pointer-events: none; }
+  .fm-hue .fm-thumb { border-width: 3px; }
   .fm-range:focus-visible + .fm-thumb { box-shadow: 0 0 0 2px var(--color-paper), 0 0 0 4px var(--color-focus); }
-  /* after a press on the waiting button the hue thumb wears the ring whatever the pointer was, until a slider moves */
-  .fm-controls[data-asked] .fm-range:focus + .fm-thumb { box-shadow: 0 0 0 2px var(--color-paper), 0 0 0 4px var(--color-focus); }
   .fm-range:disabled + .fm-thumb { border-color: var(--color-wait); }
+  /* before the first move the two refinements stand back: the eye goes to the hue */
+  .fm-controls[data-quiet] .fm-fine { opacity: 0.45; }
 
-  /* the reveal: both flags, the two colours touching, the word, the points, the sentence */
+  /* the reveal: both flags, the two colours touching, the difference in colour words, the points */
   .fm-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
   .fm-fig { display: flex; flex-direction: column; gap: 4px; margin: 0; }
   .fm-fig .fm-art { width: 100%; height: auto; aspect-ratio: 4 / 3; }
   .fm-fig figcaption { color: var(--color-mute); text-align: center; }
-  .fm-out { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
-  .fm-seam { position: relative; display: flex; width: 100%; height: 40px; margin-bottom: 8px; overflow: hidden; border-radius: var(--radius-ctl); }
+  .fm-out { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+  .fm-seam { position: relative; display: flex; width: 100%; height: 56px; overflow: hidden; border-radius: var(--radius-ctl); }
   .fm-seam i { flex: 1 1 0; }
   /* the same faint ring the flags wear, above the two colours */
   .fm-seam::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--color-edge); }
-  .fm-pts { display: inline-flex; align-items: baseline; justify-content: center; flex-wrap: wrap; column-gap: 8px; margin: 0; }
-  .fm-word { font-family: var(--font-display); margin-right: 4px; }
-  .fm-of { color: var(--color-mute); }
-  .fm-diff { margin: 0; color: var(--color-ink); }
-
-  /* One action at the foot of the board, in reach of the thumb. It is not held to the bottom edge of the screen: the
-     board is as tall as the screen has room, so the action stands on the first screen wherever the board fits, and where
-     it does not (a low window, a page zoomed to 200 percent, a phone on its side) a held button would lie over the
-     sliders and take their presses. There it follows the sliders and the page scrolls. */
-  .fm-act { margin-top: auto; }
-  /* An error is never below the fold. Where the page is longer than the screen (a low window, or the challenge card
-     above a board on a short phone) the host's status row lies under the fold: it then holds on to the bottom edge of
-     the screen (above the home indicator), as the row of the quick games and of Size Up does: the retry is the action
-     then. Where the row is on screen anyway, nothing changes. The row is the host's and follows the board in the
-     document. */
-  .fm ~ .session-notice[data-state="error"] { position: sticky; bottom: env(safe-area-inset-bottom, 0px); z-index: 5; background: var(--color-paper); }
-  .fm-cta.btn { width: 100%; min-height: 56px; }
-  /* before the first slider move the button is a signpost, not a dead control */
-  .fm-cta.btn[aria-disabled="true"] { background: var(--color-paper); color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-wait); cursor: pointer; }
-  .fm-keys { display: none; margin-top: 8px; text-align: center; color: var(--color-mute); }
+  .fm-verdict { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 14px; margin: 0; }
+  .fm-gap { font-family: var(--font-display); font-size: 26px; line-height: 32px; font-weight: 600; text-wrap: balance; }
+  .fm-points { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+  .fm-of { color: var(--color-mute); font-size: 14px; line-height: 20px; }
 
   @media (max-width: 1023px) {
-    /* 202 px is the play chrome above and below a board under the shared host (bar, progress, status row, frame padding) */
-    .fm { min-height: max(420px, calc(100vh - 202px)); min-height: max(420px, calc(100svh - 202px)); }
-    /* Opened from a challenge link, the card with the score to beat stands above the board (the first child of the
-       host's stack, the board a later one): its 76 px and the 12 px gap under it join the sum, or the page would be that
-       much longer than the screen and the action under the fold of it. */
-    .challenge-match ~ .fm { min-height: max(420px, calc(100vh - 290px)); min-height: max(420px, calc(100svh - 290px)); }
-    /* the reveal on a phone: the free height goes above and below the outcome block, not into one gap above the button */
-    .fm[data-phase="reveal"] .fm-out { margin-top: auto; margin-bottom: auto; }
-    .fm[data-phase="reveal"] .fm-act { margin-top: 0; }
-    .fm-seam { height: 72px; }
+    /* the reveal on a phone: the two colours touching take the free height, up to a block one can judge at arm's length */
+    .fm[data-phase="reveal"] .fm-out { flex: 1 1 auto; justify-content: center; }
+    .fm[data-phase="reveal"] .fm-seam { flex: 1 1 56px; height: auto; min-height: 44px; max-height: 132px; }
   }
   @media (max-width: 1023px) and (max-height: 700px) {
-    /* short phones: 12 px back from the three rows and 16 from the seam. The stage's floor drops to 112, so the
-       one name of two lines still fits 375 by 667: the flag gives the line its height instead of the page
-       starting to scroll. */
-    .fm-row { grid-template-rows: 16px 32px; min-height: 48px; }
-    .fm-slider { height: 32px; }
-    .fm-track { top: 10px; }
-    .fm-thumb { top: 2px; }
-    .fm-stage { min-height: 112px; }
-    .fm-seam { height: 56px; }
+    /* a small phone: a lower floor for the flag, so a line of the frame above the board (a past day, a fresh
+       practice board) takes its height from the flag and never pushes a slider under the dock */
+    .fm-stage { min-height: 104px; }
   }
-  @media (max-width: 1023px) and (max-height: 771px) {
-    /* under the challenge card the board has 88 px less, so the same short layout begins that much earlier: at 360 by
-       740 the board then fits the screen with the card above it */
-    .challenge-match ~ .fm .fm-row { grid-template-rows: 16px 32px; min-height: 48px; }
-    .challenge-match ~ .fm .fm-slider { height: 32px; }
-    .challenge-match ~ .fm .fm-track { top: 10px; }
-    .challenge-match ~ .fm .fm-thumb { top: 2px; }
-    .challenge-match ~ .fm .fm-stage { min-height: 112px; }
-    .challenge-match ~ .fm .fm-seam { height: 56px; }
+  @media (max-width: 1023px) and (max-height: 620px) {
+    /* a short window: a lower seam too */
+    .fm-seam { height: 44px; }
+  }
+  @media (max-width: 359px) {
+    .fm-gap { font-size: 23px; line-height: 28px; }
+  }
+  /* a phone on its side: smaller flags, so that the difference in words and the points stand on the first screen */
+  @media (min-width: 480px) and (max-width: 1023px) and (max-height: 520px) and (orientation: landscape) {
+    .fm-pair { width: 100%; max-width: 300px; margin-inline: auto; }
+  }
+  @media (min-width: 768px) {
+    .fm-ask { min-height: 0; }
   }
 
+  /* A wide screen: the column of the game is no wider than a tablet, but tall. The flag takes the height, as large
+     as it gets, and the three sliders stand under it, wide enough to mix by the pixel. */
   @media (min-width: 1024px) {
     .fm { gap: 16px; }
-    .fm[data-phase="mixing"] { display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-areas: "head head" "stage controls" "stage act"; column-gap: 32px; row-gap: 16px; }
-    .fm[data-phase="mixing"] .fm-head { grid-area: head; }
-    .fm[data-phase="mixing"] .fm-stage { grid-area: stage; min-height: 0; aspect-ratio: 4 / 3; }
-    .fm[data-phase="mixing"] .fm-controls { grid-area: controls; align-self: end; }
-    .fm[data-phase="mixing"] .fm-act { grid-area: act; align-self: start; }
-    .fm-act { margin-top: 0; }
-    /* the meta line is 20 px tall from this width on (type.css): the line over the sliders stays that tall when it empties,
-       so the sliders and the action do not move when the stripes go */
-    .fm-yours { min-height: 20px; }
-    /* two flags of 274 by 205: the reveal with its button fits a 720p laptop window */
-    .fm-pair { align-self: center; width: 100%; max-width: 560px; }
-    .fm[data-phase="reveal"] .fm-act { align-self: center; width: 100%; max-width: 320px; }
-    .fm-seam { max-width: 320px; }
+    .fm-stage { min-height: 260px; }
+    .fm-controls { align-self: center; width: 100%; max-width: 560px; gap: 6px; }
+    .fm-row { --fm-thumb: 28px; --fm-slider: 36px; --fm-track: 12px; min-height: 52px; }
+    .fm-hue { --fm-thumb: 40px; --fm-slider: 48px; --fm-track: 26px; min-height: 64px; }
+    /* the reveal: the two flags begin where the one stood, and the two colours touching take the height that is free */
+    .fm-pair { align-self: center; width: 100%; max-width: 640px; column-gap: 16px; }
+    .fm-out { flex: 1 1 auto; align-self: center; width: 100%; max-width: 640px; gap: 14px; }
+    .fm-seam { flex: 1 1 64px; height: auto; min-height: 44px; max-height: 128px; }
+    .fm-gap { font-size: 34px; line-height: 40px; }
   }
-  /* a keyboard is at hand: say what it does, under the button and only while mixing */
-  @media (min-width: 1024px) and (hover: hover) and (pointer: fine) { .fm-keys { display: block; } }
+  @media (min-width: 1024px) and (max-height: 840px) {
+    /* a laptop window: the flag gives way, so the table stays as tall as the window and the reveal moves no edge */
+    .fm-stage { min-height: 168px; }
+  }
+  @media (min-width: 1024px) and (max-height: 740px) {
+    /* a low laptop window: the two flags of the reveal are narrower, so they are lower too */
+    .fm-stage { min-height: 136px; }
+    .fm-pair, .fm-out { max-width: 500px; }
+  }
 
   @media (prefers-reduced-motion: no-preference) {
-    .fm-real, .fm-seam i + i { animation: fm-arrive var(--dur-base) var(--ease-out); }
+    /* the real flag at the beat of the truth, the seam of the two colours at the beat of the gap (use-telling.ts) */
+    .play[data-telling="run"] .fm-real { animation: rv-truth var(--rv-truth) steps(4, end) var(--rv-breath) backwards; }
+    .play[data-telling="run"] .fm-seam { animation: rv-gap var(--rv-gap) var(--ease-out) var(--rv-gap-at) backwards; }
     .fm-art-hatch { transition: opacity var(--dur-base) var(--ease-out); }
-    .fm-nudge .fm-thumb { animation: fm-nudge var(--dur-base) var(--ease-out) 1; }
+    .fm-fine { transition: opacity var(--dur-base) var(--ease-out); }
+    /* the invitation: a hue slider nobody has touched moves once, a second and a half after the flag came up */
+    .fm-controls[data-quiet] .fm-hue .fm-range:enabled + .fm-thumb { animation: fm-nudge 900ms var(--ease-out) 1500ms 1 both; }
   }
-  @keyframes fm-arrive { 0% { opacity: 0; transform: translateY(4px); } 100% { opacity: 1; transform: none; } }
-  @keyframes fm-nudge { 0% { transform: none; } 40% { transform: translateX(8px); } 100% { transform: none; } }
+  @keyframes fm-nudge { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(12px); } 50% { transform: translateX(0); } 75% { transform: translateX(-6px); } }
 
   /* Forced colours (Windows contrast themes). The flag, the three tracks and the two colours of the reveal are what
      this game is about: they keep the colours written for them, or there would be nothing to mix. What frames them is
@@ -151,9 +138,8 @@
     .fm-seam { border: 1px solid CanvasText; }
     .fm-thumb { border-color: CanvasText; background: Canvas; }
     .fm-range:disabled + .fm-thumb { border-color: GrayText; }
-    .fm-range:focus-visible + .fm-thumb, .fm-controls[data-asked] .fm-range:focus + .fm-thumb { outline: 2px solid Highlight; outline-offset: 2px; }
+    .fm-range:focus-visible + .fm-thumb { outline: 2px solid Highlight; outline-offset: 2px; }
     .fm-multiplier { border: 1px solid CanvasText; }
-    .fm-cta.btn, .fm-cta.btn[aria-disabled="true"] { border: 1px solid ButtonText; }
   }
 
   /* the form without JavaScript (no-script.tsx): the same flags at a fixed size */

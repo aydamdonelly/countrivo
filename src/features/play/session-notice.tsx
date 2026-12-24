@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
+import { useText } from '@/i18n/context';
+import type { Localized } from '@/i18n/locale';
 import { Button } from '@/ui/button';
-import './session-notice.css';
+import '@/features/play/board.css';
+
+const TEXT: Localized<{ pending: string; retry: string }> = {
+  en: { pending: 'Saving your move', retry: 'Try again' },
+  de: { pending: 'Dein Zug wird gespeichert', retry: 'Noch einmal versuchen' },
+};
 
 interface SessionNoticeProps {
   busy: boolean;
@@ -13,7 +20,8 @@ interface SessionNoticeProps {
 const PENDING_LABEL_DELAY_MS = 400;
 
 /** Keep the last board intact while a move is confirmed or retried. */
-export function SessionNotice({busy, error, pendingLabel = 'Confirming your move…', onRetry}: SessionNoticeProps) {
+export function SessionNotice({busy, error, pendingLabel, onRetry}: SessionNoticeProps) {
+  const t = useText(TEXT);
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     if (!busy) return;
@@ -22,7 +30,7 @@ export function SessionNotice({busy, error, pendingLabel = 'Confirming your move
   }, [busy]);
   const waiting = busy && slow;
   return <div className="session-notice" data-state={busy ? 'pending' : error ? 'error' : 'idle'}>
-    <p className="session-status t-meta" role="status" aria-atomic="true" data-pending={waiting || undefined}>{waiting ? pendingLabel : ''}</p>
-    {error && !busy ? <div className="session-error"><p className="t-meta" role="alert">{error}</p>{onRetry ? <Button variant="secondary" onClick={onRetry}>Try again</Button> : null}</div> : null}
+    <p className="session-status t-meta" role="status" aria-atomic="true" data-pending={waiting || undefined}>{waiting ? pendingLabel ?? t.pending : ''}</p>
+    {error && !busy ? <div className="session-error"><p className="t-meta" role="alert">{error}</p>{onRetry ? <Button variant="secondary" onClick={onRetry}>{t.retry}</Button> : null}</div> : null}
   </div>;
 }

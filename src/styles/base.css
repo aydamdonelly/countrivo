@@ -2,13 +2,17 @@
    the focus ring, selection, .on-ink, .num, .fade and reduced motion. */
 @layer base {
   :root { color-scheme: light; }
-  html { background: var(--color-paper); }
+  /* where a sheet lets words be hyphenated, only long ones are: `Zentralafri-kanische`, never `Ara-bische` */
+  html { background: var(--color-paper); hyphenate-limit-chars: 12 4 4; }
   body {
     min-height: 100%;
     background: var(--color-paper);
     color: var(--color-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    /* a phone on its side: the page covers the whole screen (viewport-fit), so its words keep clear of the notch */
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
   }
   ::selection { background: var(--color-card); }
   /* One focus ring: 2px ember outline, 2px off the control ("you, now"). */
@@ -43,3 +47,24 @@
     }
   }
 }
+
+/*
+ * Outside every layer, so no component can take these back.
+ *
+ * High contrast (Windows, forced colours): fills and shadows are gone there, and with them the box of
+ * most controls. Every button, field and choice gets an edge of its own, the chosen one a thicker one.
+ * The focus ring keeps its place: the rule leaves a control alone while it has the focus.
+ */
+@media (forced-colors: active) {
+  :is(button, input, select, textarea, summary, a.btn, label:has(input:is([type="radio"], [type="checkbox"])), [role="button"], [role="radio"], [role="checkbox"], [role="switch"], [role="tab"], [role="option"], [role="slider"]):not(:focus-visible) { outline: 1px solid ButtonText; outline-offset: -1px; }
+  :is(button, input, select, textarea, [role="button"], [role="radio"], [role="option"]):is(:disabled, [aria-disabled="true"]):not(:focus-visible) { outline-color: GrayText; }
+  :is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-current]:is(button, [role]), label:has(input:checked)):not(:focus-visible) { outline: 3px solid Highlight; outline-offset: -3px; }
+  :focus-visible { outline: 2px solid Highlight; }
+}
+/*
+ * A very low window (400 % zoom in a browser of 1280 by 1024 leaves 320 by 256, a phone lying on its side
+ * little more): a bar that sticks to the lower edge would take more than a third of what is left to read
+ * in. There it stands in the page where it belongs instead.
+ */
+@media (max-height: 340px) { .play .play-next, .lbp .lbp-next { position: static; } }
+@media (max-height: 220px) { .play .play-dock, .party-room .party-dock { position: static; } }

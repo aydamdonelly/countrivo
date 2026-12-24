@@ -1,0 +1,23 @@
+/*
+ * A practice board as a tile. It is paper with an outline and a small disc in the colour of the game:
+ * a daily tile is filled with its colour, a practice tile is not, because practice does not count.
+ */
+@layer components {
+  .practice-tiles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .practice-tile { min-width: 0; }
+  .practice-tile-link { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; height: 100%; min-height: 68px; padding: 8px 12px 8px 10px; border-radius: var(--radius-card); background: var(--color-paper); box-shadow: inset 0 0 0 1px var(--color-wait); color: var(--color-ink); }
+  .practice-tile-clay { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background: var(--game-accent); }
+  .practice-tile-clay .clay-object { width: 38px; height: 38px; }
+  .practice-tile-copy { display: grid; min-width: 0; }
+  .practice-tile-copy b { font-family: var(--font-display); font-size: 18px; line-height: 23px; font-weight: 600; overflow-wrap: anywhere; }
+  .practice-tile-copy > span { font-size: 13px; line-height: 18px; color: var(--color-mute); }
+  .practice-tile-time { font-size: 12px; line-height: 16px; color: var(--color-mute); white-space: nowrap; }
+  .practice-tile-all .practice-tile-link { grid-template-columns: minmax(0, 1fr) auto; padding-left: 16px; background: var(--color-card); box-shadow: none; }
+  .practice-tile-all svg { color: var(--color-mute); }
+  .practice-tile-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+  .practice-tile-link .navigation-status-mark { display: none; }
+  .practice-tile-link .navigation-status-label:not(:empty) { position: absolute; width: auto; height: auto; margin: 0; overflow: visible; clip-path: none; white-space: nowrap; right: 10px; bottom: 6px; padding: 2px 6px; border-radius: var(--radius-ctl); background: var(--color-ink); color: var(--color-paper); font-size: 12px; line-height: 16px; }
+  @media (hover: hover) { .practice-tile-link:hover { box-shadow: inset 0 0 0 1.5px var(--color-ink); } .practice-tile-all .practice-tile-link:hover { box-shadow: inset 0 0 0 1.5px var(--color-ink); } }
+  @media (min-width: 640px) { .practice-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+  @media (min-width: 960px) { .practice-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+}

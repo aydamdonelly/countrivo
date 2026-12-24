@@ -32,22 +32,13 @@ import { LockIcon } from "./lock";
 import { PinIcon } from "./pin";
 import { TimerIcon } from "./timer";
 import { HashIcon } from "./hash";
-import { MoreIcon } from "./more";
-
-export type { GlyphProps, IconColor } from "./glyph";
-export {
-  HomeIcon, TrophyIcon, UsersIcon, UserIcon, GlobeIcon, ClockIcon, CrownIcon, BoltIcon, PlayIcon, TargetIcon,
-  MedalIcon, ChevronRightIcon, ChevronLeftIcon, ChevronDownIcon, ArrowUpIcon, ArrowDownIcon, ArrowUpRightIcon,
-  CheckIcon, CrossIcon, UndoIcon, SearchIcon, CopyIcon, PlusIcon, MinusIcon, CloseIcon, SoundIcon, SoundOffIcon,
-  LockIcon, PinIcon, TimerIcon, HashIcon, MoreIcon,
-};
 
 /** The flame is the only filled icon; it is always ember with a paper core, so colour props are ignored. */
 function FlameIcon({ size = 22, className }: GlyphProps) {
   return createElement(Flame, { size, className });
 }
 
-export const ICONS = {
+const ICONS = {
   home: HomeIcon,
   trophy: TrophyIcon,
   users: UsersIcon,
@@ -82,11 +73,9 @@ export const ICONS = {
   flame: FlameIcon,
 } as const;
 
-export type IconName = keyof typeof ICONS;
+type IconName = keyof typeof ICONS;
 
-export const ICON_NAMES = Object.keys(ICONS) as IconName[];
-
-export interface IconProps extends GlyphProps {
+interface IconProps extends GlyphProps {
   name: IconName;
 }
 

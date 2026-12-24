@@ -1,0 +1,12 @@
+/* What a finished daily did for the week, said on its result. Part of the frame's sheet (src/features/play/board.css). */
+@layer components {
+  .week-note { display: grid; gap: 2px; min-width: 0; padding: 12px 16px 4px; border-radius: var(--radius-card); background: var(--color-card); }
+  .week-note-label { font-size: 13px; line-height: 18px; font-weight: 600; }
+  .week-note-text { font-family: var(--font-display); font-size: 18px; line-height: 25px; }
+  .week-note a { display: inline-flex; align-items: center; justify-self: start; min-height: 44px; font-size: 15px; text-decoration: underline; text-decoration-color: var(--color-wait); text-underline-offset: 4px; }
+  .week-note .navigation-status-mark { display: none; }
+  .week-note[data-guess] { background: var(--color-ink); color: var(--color-on-ink); }
+  .week-note[data-guess] .week-note-label { font-family: var(--font-display); font-size: 21px; line-height: 26px; }
+  .week-note[data-guess] .week-note-text { font-family: var(--font-sans); font-size: 15px; line-height: 21px; color: var(--color-on-ink-body); }
+  .week-note[data-guess] a { text-decoration-color: var(--color-on-ink-kicker); }
+}

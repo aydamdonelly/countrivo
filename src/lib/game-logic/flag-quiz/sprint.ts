@@ -34,8 +34,6 @@ export const SPRINT_OPENERS = 6;
 export const SPRINT_OPTIONS = 4;
 /** The daily target shown on the result: a good run, not a player. */
 export const SPRINT_TARGET = 8;
-/** The first Berlin day whose daily board is the sprint; earlier days are frozen ten-flag quizzes. */
-export const FLAG_SPRINT_FIRST_DAY = "2026-11-26";
 /** resultJson version of a sprint run (the ten-flag quiz saved v2). */
 export const SPRINT_RESULT_VERSION = 3;
 
@@ -146,14 +144,6 @@ export function sprintHits(s: SprintState): boolean[] {
 /** The server time the clock runs out, penalties included; null before the start. */
 export function deadlineOf(s: SprintState): number | null {
   return s.startedAt === null ? null : s.startedAt + SPRINT_MS - PENALTY_MS * wrongCount(s);
-}
-
-/** Milliseconds left at server time `now` (0 once the clock has run out). */
-export function remainingMs(s: SprintState, now: number): number {
-  const deadline = deadlineOf(s);
-  if (deadline === null) return SPRINT_MS;
-  if (s.end !== null) return 0;
-  return Math.max(0, deadline - now);
 }
 
 export function sprintDone(s: SprintState): boolean {

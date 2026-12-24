@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-export interface FlameProps {
+interface FlameProps {
   /** 18 in the header, nudges and session lines; 36 on the profile. */
   size?: number;
   className?: string;

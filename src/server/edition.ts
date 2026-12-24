@@ -24,9 +24,10 @@ const readEdition = unstable_cache(
   { revalidate: 600, tags: [EDITION_TAG] },
 );
 
-export async function getEdition(): Promise<string> {
+/** The edition of a day's boards, today's unless another day is asked for: a day that was dealt twice keeps its own. */
+export async function getEdition(dateKey: string = getTodayDateKey()): Promise<string> {
   try {
-    return await readEdition(getTodayDateKey());
+    return await readEdition(dateKey);
   } catch (err) {
     console.error("[edition] read failed", err);
     throw new Error("Today's boards could not be opened. Try again.");

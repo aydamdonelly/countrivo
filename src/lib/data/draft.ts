@@ -9,7 +9,7 @@ import stats from "@/data/stats.json";
 import sovereign from "@/data/sovereign.json";
 import { countries } from "./public";
 
-export interface DraftBiography {
+interface DraftBiography {
   born: number | null;
   died: number | null;
   activeFrom: number | null;
@@ -20,7 +20,7 @@ export interface DraftBiography {
   since?: number;
 }
 
-export interface DraftPortraitCredit {
+interface DraftPortraitCredit {
   author: string;
   licence: string;
   url: string;

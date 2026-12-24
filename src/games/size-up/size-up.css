@@ -1,66 +1,38 @@
-/* Size Up board, review and run page. Tokens only. The two outlines are the hero: under a
-   row with the two names they stand on one ground line in a stage that keeps its proportions;
-   the slider, the two step buttons and the action sit below, swapped for the key, the points
-   and the fact after the lock. scripts/postcss-legacy.cjs appends a Safari 15 copy of this
-   sheet, so: one layer, no nesting, no container queries, no :has, no color-mix. */
+/* Size Up board, review and run page. Tokens only. The two outlines are the hero: they stand on one ground line and
+   take whatever height the frame leaves them; under the line stand the two names, then the slider, and in the dock the
+   one button. scripts/postcss-legacy.cjs appends a Safari 15 copy of this sheet, so: one layer, no nesting, no
+   container queries, no :has, no color-mix. */
 @layer components {
-  .su { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+  .su { gap: 8px; }
 
   /* the question: the two names are ink, the words between them step back. On a phone it takes one line or two from
      pair to pair, so two are kept: the stage and the controls stand in one place for the whole board. */
-  .su-ask { display: flex; align-items: center; justify-content: center; min-height: 48px; text-align: center; }
+  .su-ask { display: flex; flex: none; align-items: center; justify-content: center; min-height: 48px; text-align: center; }
   .su-title { margin: 0; overflow-wrap: anywhere; color: var(--color-mute); text-wrap: balance; }
   .su-title b { color: var(--color-ink); font-weight: inherit; }
   /* a name of one word with a hyphen in it stays on one line: the most even break of the question is the one after
      the hyphen, which would leave "Guinea-" at the end of the first line (board.tsx, wholeName) */
   .su-title .su-whole { white-space: nowrap; }
-  /* The mark of the round that counts double, drawn as in the other dailies (quick-remote.css), with its own words
-     (format.ts, doubledMark). It stands in the line of the question; the margins take back what it is taller than the
-     line, so no round is a pixel higher for it. */
-  .su-multiplier { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; min-height: 26px; margin: -4px 0 -4px 4px; padding: 2px 8px; border-radius: var(--radius-chip); background: var(--color-card); color: var(--color-ink); font-family: var(--font-sans); font-weight: 600; white-space: nowrap; vertical-align: middle; }
+  /* the round that counts double, in the line of the question; the margins take back what it is taller than the line */
+  .su-multiplier { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; min-height: 26px; margin: -4px 0 -4px 4px; padding: 2px 8px; border-radius: var(--radius-chip); background: var(--color-ink); color: var(--color-on-ink); font-family: var(--font-sans); font-weight: 600; white-space: nowrap; vertical-align: middle; }
 
-  /* The frame holds the names and the stage. Its width follows the height the phone has left: 472 px is everything on
-     the page that is not the stage (the bar and the score row above the board, a prompt of two lines, names of two, the
-     taller foot and the status row of the host, which is the foot of the page under this board: see .session-notice
-     below), so the page is exactly as tall as the screen and does not scroll while the stage has room. The names keep a
-     floor of 360 px, the whole board on a phone, in two equal halves: every first country's name stands on one line
-     there, and a name has the same place in every pair.
-     Its height does not depend on what the names need: 44 px for two lines of names and the 9:7 stage at the width the
-     stage has, which is what the empty ::before spanning both rows measures (a percentage of padding is a percentage
-     of the width; 1.2857 is 9 / 7). A long name of the second country that takes two lines on a narrow phone takes its
-     extra line from the stage, so nothing under the frame moves from pair to pair; the stage draws itself a little
-     smaller inside the room it is left.
-     The stage's floor is 136 px (175 px wide): with it the action is on the first screen of a phone browser that shows
-     its bars (375 by 553), where the page is longer than the screen and scrolls for the status row alone. */
-  .su-frame { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); width: 100%; max-width: min(100%, calc((100vh - 472px) * 1.2857)); max-width: min(100%, calc((100svh - 472px) * 1.2857)); min-width: min(100%, 360px); margin: 0 auto; }
-  .su-frame::before { content: ""; grid-column: 1; grid-row: 1 / 3; padding-bottom: calc(44px + min(77.778%, max(136px, 100vh - 472px))); padding-bottom: calc(44px + min(77.778%, max(136px, 100svh - 472px))); pointer-events: none; }
-  .su-names { grid-column: 1; grid-row: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 8px; align-items: start; margin: 0 0 6px; }
-  /* the room the frame leaves the stage: the drawing fills it and adds nothing to its height */
-  .su-stage-box { grid-column: 1; grid-row: 2; position: relative; width: 100%; max-width: calc((100vh - 472px) * 1.2857); max-width: calc((100svh - 472px) * 1.2857); min-width: min(100%, 175px); min-height: 0; margin-inline: auto; }
-  .su-stage-box .su-stage { position: absolute; top: 0; left: 0; width: 100%; height: 100%; max-width: none; min-width: 0; aspect-ratio: auto; }
-  .su-name { display: flex; flex-direction: column; align-items: center; gap: 0; margin: 0; min-width: 0; text-align: center; }
+  /* The drawing is the hero: it takes every pixel of height the question, the names and the controls leave. The two
+     names stand under its ground line; what a long name needs for a second line comes from the drawing, so nothing
+     under it moves from pair to pair. */
+  .su-frame { display: flex; flex: 1 1 auto; flex-direction: column; gap: 6px; min-height: 170px; }
+  .su-stage-box { position: relative; flex: 1 1 0; min-height: 0; }
+  .su-stage-box .su-stage { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+  .su-names { display: grid; flex: none; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 8px; align-items: start; min-height: 38px; }
+  .su-name { display: flex; flex-direction: column; align-items: center; margin: 0; min-width: 0; text-align: center; }
   .su-name-line { display: inline-flex; align-items: center; justify-content: center; gap: 6px; max-width: 100%; font-size: 15px; line-height: 20px; }
   .su-name-line b { min-width: 0; overflow-wrap: break-word; font-weight: 600; }
-  .su-area { color: var(--color-mute); white-space: nowrap; }
-  /* one line of t-meta: a tag that does not fit beside the area wraps out of sight instead of making a third line */
-  .su-area-line { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 6px; height: 18px; overflow: hidden; }
-  .su-area-line .su-area { color: var(--color-ink); }
+  /* one line under each name: which shape it is while sizing ("true size", "yours"), its area after the lock */
   .su-tag { color: var(--color-mute); white-space: nowrap; }
-  /* the size the slider says is the player's number */
-  .su[data-phase="sizing"] .su-name-target .su-area { color: var(--color-ember); }
-  .su[data-phase="reveal"] .su-name-target .su-area { color: var(--color-ink); }
+  .su[data-phase="sizing"] .su-name-target .su-tag { color: var(--color-ember-field); font-weight: 600; }
+  .su[data-phase="reveal"] .su-tag { color: var(--color-ink); }
 
-  .su-stage { display: block; width: 100%; max-width: calc((100vh - 472px) * 1.2857); max-width: calc((100svh - 472px) * 1.2857); min-width: min(100%, 175px); height: auto; aspect-ratio: 9 / 7; margin-inline: auto; overflow: visible; }
-  .su-ground { stroke: var(--color-wait); stroke-width: 2; stroke-linecap: round; }
-
-  /* Opened from a challenge link, the card with the score to beat stands above the board: it is the first child of the
-     host's stack and the board a later one, so a sibling selector finds the board without :has. The card's 76 px and the
-     12 px gap under it join the sum (560 px), or the page would be that much longer than the screen. Under the card the
-     stage keeps a floor of 160 px (206 px wide) where the screen has it: at 375 by 667 the action is then on the first
-     screen. On a shorter screen it gives way down to the 136 px of every board, so the action is as near as it can be. */
-  .challenge-match ~ .su .su-frame { max-width: min(100%, calc((100vh - 560px) * 1.2857)); max-width: min(100%, calc((100svh - 560px) * 1.2857)); }
-  .challenge-match ~ .su .su-frame::before { padding-bottom: calc(44px + min(77.778%, max(136px, min(160px, 100vh - 506px), 100vh - 560px))); padding-bottom: calc(44px + min(77.778%, max(136px, min(160px, 100svh - 506px), 100svh - 560px))); }
-  .challenge-match ~ .su .su-stage-box { max-width: max(175px, min(206px, calc((100vh - 506px) * 1.2857)), calc((100vh - 560px) * 1.2857)); max-width: max(175px, min(206px, calc((100svh - 506px) * 1.2857)), calc((100svh - 560px) * 1.2857)); min-width: min(100%, 175px); }
+  .su-stage { display: block; width: 100%; height: auto; overflow: visible; }
+  .su-ground { stroke: var(--color-ink); stroke-width: 2; stroke-linecap: round; }
 
   /* the shapes: a hairline in their own fill keeps the smallest islands on the page and adds next to nothing to a
      size that is the whole question; a wider one closes fjords and swells an archipelago */
@@ -71,149 +43,98 @@
      under the solid shape and stands out around it, and above both runs its outline, ember dashes over a paper line. */
   .su-ghost-wash path { fill: var(--color-ember); fill-opacity: 0.2; stroke: none; }
   .su-ghost-trace path { fill: none; stroke: var(--color-ember); stroke-width: 1.25px; stroke-dasharray: 4 3; stroke-linejoin: round; }
-  .su-ghost-trace path.su-ghost-base { stroke: var(--color-paper); stroke-dasharray: none; }
+  .su-ghost-trace path.su-ghost-base { stroke: var(--game-field, var(--color-paper)); stroke-dasharray: none; }
   /* Too small: the pale shape lies on the solid one, in the same tone, with a whole line around it. Dashes along a small
      coast crumble inside a solid shape. The tone lies over an opaque paper copy, so it is one tone all over. */
   .su-stage[data-guess="under"] .su-ghost-trace path { fill: var(--color-ember); fill-opacity: 0.2; stroke-width: 1px; stroke-dasharray: none; }
-  .su-stage[data-guess="under"] .su-ghost-trace path.su-ghost-base { fill: var(--color-paper); fill-opacity: 1; stroke: none; }
+  .su-stage[data-guess="under"] .su-ghost-trace path.su-ghost-base { fill: var(--game-field, var(--color-paper)); fill-opacity: 1; stroke: none; }
   /* A guess of 90 points and more lies on the true outline: the paper line would run along the edge of the solid shape
      and eat into it. Without it the dashes show only where the guess stands out beyond the shape. */
   .su-stage[data-guess="near"] .su-ghost-trace path.su-ghost-base { stroke: none; }
   .su-ref, .su-guess, .su-ghost { transform-box: view-box; transform-origin: 0 0; }
 
   /* the controls */
-  .su-foot, .su-controls, .su-out { display: flex; flex-direction: column; gap: 10px; }
-  /* The slider with its step row and the outcome of a lock take turns in one place of one height (the outcome's: a key
-     line, the points, a fact of two lines), so the button under them never moves between "Lock in" and "Next". */
-  .su-controls, .su-out { min-height: 130px; }
-  .su-controls { justify-content: center; }
+  .su-foot { display: flex; flex: none; flex-direction: column; }
+  /* The slider with its step row and the outcome of a lock take turns in one place of one height, so the drawing
+     above them keeps its size when a size is locked and the button under them never moves. */
+  .su-controls, .su-out { min-height: 100px; }
+  .su-controls { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "range range range" "smaller live larger"; align-content: center; align-items: center; gap: 10px 8px; }
   /* the row takes the pointer (estimate-slide.ts); the range input in it keeps the keyboard and the screen reader */
-  .su-range { display: block; width: 100%; min-height: 44px; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .su-range { display: block; grid-area: range; width: 100%; min-height: 44px; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
   .su-range input { display: block; width: 100%; height: 44px; margin: 0; background: transparent; pointer-events: none; appearance: none; -webkit-appearance: none; }
   .su-range input:focus-visible { outline: none; }
   .su-range input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--color-focus); }
   .su-range input:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(--color-focus); }
-  /* after a press on the waiting button the thumb wears the ring whatever the pointer was, until it moves */
-  .su-controls[data-asked] .su-range input:focus::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--color-focus); }
-  .su-controls[data-asked] .su-range input:focus::-moz-range-thumb { box-shadow: 0 0 0 3px var(--color-focus); }
   .su-range input::-webkit-slider-runnable-track { height: 8px; border-radius: var(--radius-ctl); background: var(--color-wait); }
   .su-range input::-moz-range-track { height: 8px; border-radius: var(--radius-ctl); background: var(--color-wait); }
   .su-range input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 28px; height: 28px; margin-top: -10px; border: 3px solid var(--color-paper); border-radius: 50%; background: var(--color-ember); box-shadow: 0 0 0 1px var(--color-edge); }
   .su-range input::-moz-range-thumb { width: 22px; height: 22px; border: 3px solid var(--color-paper); border-radius: 50%; background: var(--color-ember); box-shadow: 0 0 0 1px var(--color-edge); }
   .su-range input:disabled { cursor: default; }
 
-  .su-steps { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 44px; }
   .su-step { min-width: 76px; min-height: 44px; padding: 0 12px; border-radius: var(--radius-btn); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-wait); color: var(--color-ink); text-align: center; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .su-step[data-way="-1"] { grid-area: smaller; }
+  .su-step[data-way="1"] { grid-area: larger; }
   .su-step:disabled, .su-step[aria-disabled="true"] { color: var(--color-down); box-shadow: inset 0 0 0 1px var(--color-line); cursor: default; }
   .su-step:enabled:active { background: var(--color-line); }
   .su-step[aria-disabled="true"]:active { background: var(--color-surface); }
-  /* two lines at most, inside the 44 px of the row */
-  .su-live { margin: 0; color: var(--color-ink); font-size: 15px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; text-wrap: balance; }
-  /* The relation and the country are a block each: side by side where the column holds both, otherwise the country
-     under the relation. The country's line stays as it is while the slider moves, and no line ends with a bare article. */
-  .su-live > span { display: inline-block; }
+  /* what the slider says, as the answer to the question: the display face, two lines at most inside the 44 px of its row */
+  .su-live { grid-area: live; margin: 0; color: var(--color-ink); font-family: var(--font-display); font-size: 17px; line-height: 22px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; text-wrap: balance; }
 
-  /* one action; before the first move it is a signpost to the slider, not a dead control */
-  .su-cta.btn { width: 100%; }
-  .su-cta.btn[aria-disabled="true"], .su-cta.btn[aria-disabled="true"]:hover, .su-cta.btn[aria-disabled="true"]:active { background: transparent; color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-wait); cursor: pointer; transform: none; }
-  .su-keys { display: none; margin: -6px 0 0; text-align: center; color: var(--color-mute); }
-  /* An error is never below the fold. On the shortest phone this board is a little longer than the screen, and a status
-     row with a retry is taller than the 44 px the board counts on: it holds on to the bottom edge of the screen (above
-     the home indicator), as the row of the quick games does. The row is the host's and follows the board in the document. */
-  .su ~ .session-notice[data-state="error"] { position: sticky; bottom: env(safe-area-inset-bottom, 0px); z-index: 1; background: var(--color-paper); }
-  /* Under this board the status row is the foot of the page: it is empty but for a slow save, so the 40 px the play
-     frame keeps under every board (48 px on a desktop) would be a second empty band, taken from the stage. The row gives
-     them back; the frame's padding for the home indicator stays. Not while it shows an error with its retry, and not
-     when the way to today's board follows it. */
-  .su ~ .session-notice:last-child { margin-bottom: -40px; }
-  .su ~ .session-notice[data-state="error"]:last-child { margin-bottom: 0; }
-
-  /* the reveal: what the two marks on the stage are, the word and the points, one fact */
-  .su-key { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; color: var(--color-mute); }
-  .su-key i { display: inline-block; width: 18px; height: 0; border-top: 3px solid var(--color-ember); }
-  .su-key i.su-key-ghost { margin-left: 10px; border-top: 2px dashed var(--color-ember); }
+  /* the reveal: the gap as one figure, the points, one fact, and what the two marks on the stage are */
+  .su-out { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; }
+  .su-verdict { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 14px; margin: 0; }
+  .su-gap { font-family: var(--font-display); font-size: 26px; line-height: 32px; font-weight: 600; }
+  .su-points { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+  .su-of { color: var(--color-mute); font-size: 14px; line-height: 20px; }
+  .su-fact { margin: 0; font-size: 14px; line-height: 19px; text-wrap: balance; }
+  .su-key { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 2px 0 0; color: var(--color-mute); }
+  /* a sign and its words never part, whatever line they stand on */
+  .su-key-item { display: inline-flex; align-items: center; gap: 6px; }
+  .su-key i { display: inline-block; flex: none; width: 18px; height: 0; border-top: 3px solid var(--color-ember); }
+  .su-key i.su-key-ghost { border-top: 2px dashed var(--color-ember); }
   /* where the stage draws the guess as a pale shape the key does too, with the line it has there */
   .su-key i.su-key-pale { height: 10px; border: 1px solid var(--color-ember); border-radius: 3px; }
   .su-key i.su-key-pale.su-key-over { border-style: dashed; }
   .su-key i.su-key-pale::before { content: ""; display: block; height: 100%; background: var(--color-ember); opacity: 0.2; }
   .su-key span { white-space: nowrap; }
-  .su-points { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; column-gap: 8px; margin: 0; }
-  .su-word { margin-right: 4px; font-family: var(--font-display); }
-  .su-of { color: var(--color-mute); }
-  .su-fact { margin: 0; text-align: center; text-wrap: balance; }
 
   @media (hover: hover) and (pointer: fine) {
     .su-step:enabled:not([aria-disabled="true"]):hover { background: var(--color-surface-raised); box-shadow: inset 0 0 0 1px var(--color-faint); }
   }
 
-  /* A narrow phone (320 px wide: a small one, or a display set to larger text). Between the two step buttons the stated
-     size would take up to four lines there and push the buttons down under a finger from one step to the next. It gets
-     a row of its own above them (the buttons fall into the second row, side by side), with room for a second line it
-     does not need at 320 px, and the block is as tall as an outcome with a fact of three lines: neither the step
-     buttons nor the action move. */
+  /* A narrow phone (320 px wide: a small one, or a display set to larger text): smaller words between the two step buttons. */
   @media (max-width: 359px) {
-    /* the longest name (Central African Republic) takes two lines, not three: what a name takes is the stage's */
     .su-name-line { font-size: 14px; }
-    .su-steps { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(40px, auto) 44px; row-gap: 10px; }
-    .su-live { grid-column: 1 / -1; grid-row: 1; }
-    .su-controls, .su-out { min-height: 154px; }
-    /* the taller block joins the sum (496 px), and the stage's floor drops to 126 px (162 px wide): the action is then on
-       the first screen at 320 by 568 as well */
-    .su-frame { max-width: min(100%, calc((100vh - 496px) * 1.2857)); max-width: min(100%, calc((100svh - 496px) * 1.2857)); }
-    .su-frame::before { padding-bottom: calc(44px + min(77.778%, max(126px, 100vh - 496px))); padding-bottom: calc(44px + min(77.778%, max(126px, 100svh - 496px))); }
-    .su-stage-box { max-width: calc((100vh - 496px) * 1.2857); max-width: calc((100svh - 496px) * 1.2857); min-width: min(100%, 162px); }
-    .challenge-match ~ .su .su-frame { max-width: min(100%, calc((100vh - 584px) * 1.2857)); max-width: min(100%, calc((100svh - 584px) * 1.2857)); }
-    .challenge-match ~ .su .su-frame::before { padding-bottom: calc(44px + min(77.778%, max(126px, min(160px, 100vh - 530px), 100vh - 584px))); padding-bottom: calc(44px + min(77.778%, max(126px, min(160px, 100svh - 530px), 100svh - 584px))); }
-    .challenge-match ~ .su .su-stage-box { max-width: max(162px, min(206px, calc((100vh - 530px) * 1.2857)), calc((100vh - 584px) * 1.2857)); max-width: max(162px, min(206px, calc((100svh - 530px) * 1.2857)), calc((100svh - 584px) * 1.2857)); min-width: min(100%, 162px); }
+    .su-step { min-width: 68px; padding: 0 8px; }
+    .su-live { font-size: 15px; line-height: 20px; }
+    .su-gap { font-size: 23px; line-height: 28px; }
   }
-
-  /* 360 px: the longest fact of all, the Central African Republic beside the United States, misses its two lines by a few
-     pixels and would push the action down. Set a hair closer it keeps them, and no pair needs a third. */
-  @media (min-width: 360px) and (max-width: 374px) { .su-fact { letter-spacing: -0.01em; } }
-
-  /* from a tablet on the question is one line and a fact is one line */
   @media (min-width: 768px) {
     .su-ask { min-height: 0; }
-    .su-controls, .su-out { min-height: 106px; }
-    /* 424 px: the sum with a question of one line and the shorter foot */
-    .su-frame { max-width: min(100%, calc((100vh - 424px) * 1.2857)); max-width: min(100%, calc((100svh - 424px) * 1.2857)); }
-    .su-frame::before { padding-bottom: calc(44px + min(77.778%, max(136px, 100vh - 424px))); padding-bottom: calc(44px + min(77.778%, max(136px, 100svh - 424px))); }
-    .su-stage-box { max-width: calc((100vh - 424px) * 1.2857); max-width: calc((100svh - 424px) * 1.2857); }
-    .challenge-match ~ .su .su-frame { max-width: min(100%, calc((100vh - 512px) * 1.2857)); max-width: min(100%, calc((100svh - 512px) * 1.2857)); }
-    .challenge-match ~ .su .su-frame::before { padding-bottom: calc(44px + min(77.778%, max(136px, min(160px, 100vh - 458px), 100vh - 512px))); padding-bottom: calc(44px + min(77.778%, max(136px, min(160px, 100svh - 458px), 100svh - 512px))); }
-    .challenge-match ~ .su .su-stage-box { max-width: max(175px, min(206px, calc((100vh - 458px) * 1.2857)), calc((100vh - 512px) * 1.2857)); max-width: max(175px, min(206px, calc((100svh - 458px) * 1.2857)), calc((100svh - 512px) * 1.2857)); }
   }
+  /* A wide screen: the answer stands over the slider, and the slider runs between its two step buttons, so the
+     controls are two short rows and the drawing gets the rest. */
   @media (min-width: 1024px) {
-    .su { gap: 16px; padding-top: 12px; }
-    .su-controls, .su-out { min-height: 122px; }
-    /* 462 px: the same sum on a desktop window, with the larger type and a question of one line. The window of a laptop
-       is as tall as the page; the stage keeps its floor of 240 px there. */
-    .su-frame { max-width: min(100%, calc((100vh - 462px) * 1.2857)); max-width: min(100%, calc((100svh - 462px) * 1.2857)); }
-    /* the two lines of names are 48 px here */
-    .su-frame::before { padding-bottom: calc(48px + min(77.778%, max(186.667px, 100vh - 462px))); padding-bottom: calc(48px + min(77.778%, max(186.667px, 100svh - 462px))); }
-    .su-stage-box { max-width: calc((100vh - 462px) * 1.2857); max-width: calc((100svh - 462px) * 1.2857); min-width: min(100%, 240px); }
-    .su-stage { max-width: calc((100vh - 462px) * 1.2857); max-width: calc((100svh - 462px) * 1.2857); min-width: min(100%, 240px); }
-    .su ~ .session-notice:last-child { margin-bottom: -48px; }
-    .su ~ .session-notice[data-state="error"]:last-child { margin-bottom: 0; }
-    /* with the challenge card above the board: 80 px of card and the 12 px gap, and the usual floor */
-    .challenge-match ~ .su .su-frame { max-width: min(100%, calc((100vh - 554px) * 1.2857)); max-width: min(100%, calc((100svh - 554px) * 1.2857)); }
-    .challenge-match ~ .su .su-frame::before { padding-bottom: calc(48px + min(77.778%, max(186.667px, 100vh - 554px))); padding-bottom: calc(48px + min(77.778%, max(186.667px, 100svh - 554px))); }
-    .challenge-match ~ .su .su-stage-box { max-width: calc((100vh - 554px) * 1.2857); max-width: calc((100svh - 554px) * 1.2857); min-width: min(100%, 240px); }
+    .su { gap: 12px; }
+    .su-frame { min-height: 230px; }
+    .su-foot { width: 100%; max-width: 640px; margin-inline: auto; }
+    .su-controls, .su-out { min-height: 96px; }
+    .su-controls { grid-template-areas: "live live live" "smaller range larger"; gap: 8px 14px; }
+    .su-live { font-size: 22px; line-height: 28px; }
     .su-name-line { font-size: 17px; line-height: 22px; }
-    .su-area-line { height: 20px; }
+    .su-gap { font-size: 34px; line-height: 40px; }
+    .su-fact { font-size: 16px; line-height: 22px; }
+    .su-out { gap: 2px; }
   }
-  /* a keyboard is at hand: say what it does, under the step row and only while sizing */
-  @media (min-width: 1024px) and (hover: hover) and (pointer: fine) { .su-keys { display: block; } }
 
   @media (prefers-reduced-motion: no-preference) {
-    /* the lock is seen first, then the three shapes travel together: the view may pull back while the second country finds its true size */
-    .su[data-phase="reveal"] .su-ref, .su[data-phase="reveal"] .su-ghost, .su[data-phase="reveal"] .su-guess { transition: transform 700ms var(--ease-out) 450ms; }
-    .su[data-phase="reveal"] .su-ghost { animation: su-in var(--dur-base) var(--ease-out); }
-    .su-nudge .su-range input { animation: su-nudge var(--dur-base) var(--ease-out) 1; }
+    /* the breath first, then the three shapes travel together: the view may pull back while the second country finds its true
+       size. Truth and gap are one travel here; a skip takes the rule away and everything stands (use-telling.ts) */
+    .play[data-telling="run"] .su-ref, .play[data-telling="run"] .su-ghost, .play[data-telling="run"] .su-guess { transition: transform 760ms var(--ease-out) var(--rv-breath); }
+    .play[data-telling="run"] .su-ghost { animation: su-in var(--dur-base) var(--ease-out); }
     .su-step:enabled:active { transform: translateY(1px); }
   }
   @keyframes su-in { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes su-nudge { 0% { transform: none; } 40% { transform: translateX(6px); } 100% { transform: none; } }
 
   /* Forced colours (Windows contrast themes). The page's colours are replaced, the drawing's are not: an outline in ink
      would stand black on a black canvas, so the first country takes the text colour and the second the highlight
@@ -228,7 +149,7 @@
     .su-stage[data-guess="under"] .su-ghost-trace path { fill: none; }
     .su-stage[data-guess="under"] .su-ghost-trace path.su-ghost-base { fill: none; stroke: Canvas; stroke-width: 3px; }
     .su-ground { stroke: CanvasText; }
-    .su[data-phase="sizing"] .su-name-target .su-area { color: Highlight; }
+    .su[data-phase="sizing"] .su-name-target .su-tag { color: Highlight; }
     .su-key i { border-top-color: Highlight; }
     .su-key i.su-key-ghost { border-top-color: CanvasText; }
     .su-key i.su-key-pale { border-color: CanvasText; }
@@ -243,27 +164,26 @@
     .su-range input:disabled::-webkit-slider-thumb { background: GrayText; }
     .su-range input:disabled::-moz-range-thumb { background: GrayText; }
     .su-range input:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
-    .su-controls[data-asked] .su-range input:focus { outline: 2px solid Highlight; outline-offset: 2px; }
-    .su-range input:focus-visible::-webkit-slider-thumb, .su-controls[data-asked] .su-range input:focus::-webkit-slider-thumb { box-shadow: 0 0 0 1px CanvasText; }
-    .su-range input:focus-visible::-moz-range-thumb, .su-controls[data-asked] .su-range input:focus::-moz-range-thumb { box-shadow: 0 0 0 1px CanvasText; }
+    .su-range input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1px CanvasText; }
+    .su-range input:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 1px CanvasText; }
     .su-step { border: 1px solid ButtonText; }
     .su-step:disabled, .su-step[aria-disabled="true"] { border-color: GrayText; color: GrayText; }
-    .su-cta.btn, .su-cta.btn[aria-disabled="true"] { border: 1px solid ButtonText; }
-    .su-review-points[data-tone="bad"] { color: CanvasText; }
   }
 
-  /* the review under the result: one row a pair, the whole row leads to the country */
-  .su-review-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-  .su-review-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; border-top: 1px solid var(--color-line); color: var(--color-ink); }
-  .su-review-body { display: flex; flex-direction: column; min-width: 0; }
-  .su-review-country { overflow-wrap: anywhere; }
+  /* the review under the result: one row a pair in the rows every daily uses (ui.css, .rrow); the whole row leads to the country */
+  .su-review { margin: 0; padding: 0; list-style: none; }
+  .rrow.su-review-row { align-items: start; min-height: 52px; padding: 10px 0; }
+  .rrow.su-review-row .flag { margin-top: 3px; }
+  .rrow.su-review-row .nm { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
   /* "next to Greece" is a block of its own: beside the name where the row holds both, otherwise whole on the line under it */
-  .su-review-country small { display: inline-block; color: var(--color-mute); font-weight: 400; }
-  .su-review-fact { color: var(--color-mute); overflow-wrap: anywhere; }
-  /* the points read as on the review rows of Flag Mixer and of the other dailies (.rrow .v in play.css): quiet, ember for a round that went wrong */
-  .su-review-points { color: var(--color-mute); text-align: right; white-space: nowrap; }
-  .su-review-points[data-tone="bad"] { color: var(--color-ember); }
+  .rrow.su-review-row .nm small.su-review-beside { display: inline-block; }
+  .rrow.su-review-row .nm small b { color: var(--color-ink); font-weight: 600; }
   @media (hover: hover) and (pointer: fine) { .su-review-row:hover .su-review-name { text-decoration: underline; text-underline-offset: 3px; } }
+
+  /* the picture of the result: the best pair as it stood after the lock, on the tint of the board */
+  .su-picture { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 14px 16px 12px; border-radius: var(--radius-card); background: var(--game-field, var(--color-card)); }
+  .su-picture .su-stage { width: 100%; max-height: 240px; }
+  .su-picture .su-key { flex-wrap: wrap; row-gap: 2px; margin: 0; }
 
   /* the run page: the pair and what was said about it on the left, the points on the right */
   .rrow.su-run { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
@@ -271,5 +191,4 @@
 
   /* the form without JavaScript (no-script.tsx): the same stage at a fixed width */
   .su-ns { width: 100%; max-width: 360px; }
-  .su-ns .su-stage { max-width: none; min-width: 0; }
 }

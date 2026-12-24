@@ -1,7 +1,7 @@
-// Pure rules of the next-game handoff: the cyclic daily order and the sticky bar's visibility.
+// Pure rules of the next-game handoff: the cyclic daily order and what the last game of the day hands over.
 // No server, no browser, no database. Run: ./node_modules/.bin/tsx scripts/check-next-daily.ts
 import assert from "node:assert/strict";
-import { dailyProgress, isTextEntry, nextDailyAfter, nextDockState, NEXT_DOCK_DELAY_MS, type NextDockState } from "../src/features/play/daily-progress";
+import { dailyProgress, nextDailyAfter } from "../src/features/play/daily-progress";
 import { getDailyGames } from "../src/lib/data/registry";
 import { isGameSlug } from "../src/ui/types";
 
@@ -19,7 +19,7 @@ check(JSON.stringify(order) === JSON.stringify(["country-draft", "geo-wordle", "
 order.forEach((slug, index) => {
   check(nextDailyAfter(table, new Set([slug]), slug)?.slug === order[(index + 1) % order.length], `${slug} hands over to its successor`);
 });
-check(nextDailyAfter(table, new Set(["geo-wordle"]), "geo-wordle")?.slug === "size-up", "A GeoWordle start is offered Size Up, not Country Draft");
+check(nextDailyAfter(table, new Set(["geo-wordle"]), "geo-wordle")?.slug === "size-up", "A GeoWordle start is offered Size Up, the next in the owner's order");
 check(nextDailyAfter(table, new Set(["geo-wordle", "size-up"]), "size-up")?.slug === "flag-mixer" && nextDailyAfter(table, new Set(["geo-wordle", "size-up", "flag-mixer"]), "flag-mixer")?.slug === "higher-or-lower", "Size Up hands over to Flag Mixer, Flag Mixer to Higher or Lower");
 
 // 2. Every set of finished games, every game just played, against an independent reference by rotation.
@@ -63,30 +63,7 @@ const releaseLast = dailyProgress({ ...base, dayScores: Object.fromEntries([...b
 check(releaseLast.done === 9 && releaseLast.next === undefined && typeof releaseLast.dayShare === "string", "The two new games complete that day again");
 const shared = (releaseLast.dayShare ?? "").split("\n");
 check(shared.length === 11 && shared[3] === "Size Up: 1" && shared[4] === "Flag Mixer: 412 of 600", "A full day shares a title line, nine score lines in table order and the link");
-const wrap = dailyProgress({ ...base, shotToday: ["pinpoint", "stat-guesser", "blind-pick"] }, "flag-quiz", "9 flags");
-check(wrap.next?.slug === "country-draft", "After Flag Quiz the offer wraps to the first unfinished game");
-
-// 5. The sticky bar: all sixteen cases, written out.
-check(NEXT_DOCK_DELAY_MS === 900, "The bar waits 900 ms");
-const T = true, F = false;
-const cases: [armed: boolean, inlineOnScreen: boolean, typing: boolean, overlayOpen: boolean, state: NextDockState][] = [
-  [F, F, F, F, "hidden"], [F, T, F, F, "hidden"], [T, T, F, F, "hidden"], [T, F, F, F, "shown"],
-  [F, F, T, F, "cut"], [F, T, T, F, "cut"], [T, T, T, F, "cut"], [T, F, T, F, "cut"],
-  [F, F, F, T, "cut"], [F, T, F, T, "cut"], [T, T, F, T, "cut"], [T, F, F, T, "cut"],
-  [F, F, T, T, "cut"], [F, T, T, T, "cut"], [T, T, T, T, "cut"], [T, F, T, T, "cut"],
-];
-check(new Set(cases.map(([armed, inlineOnScreen, typing, overlayOpen]) => [armed, inlineOnScreen, typing, overlayOpen].join())).size === 16, "The table lists every combination once");
-for (const [armed, inlineOnScreen, typing, overlayOpen, state] of cases) {
-  check(nextDockState({ armed, inlineOnScreen, typing, overlayOpen }) === state, `armed=${armed} inline=${inlineOnScreen} typing=${typing} overlay=${overlayOpen} gives ${state}`);
-}
-check(cases.filter(([, , , , state]) => state === "shown").length === 1, "Exactly one combination shows the bar");
-
-// 6. What counts as typing.
-const el = (tagName: string, extra: { type?: string; isContentEditable?: boolean } = {}) => ({ tagName, ...extra });
-for (const type of ["text", "search", "email", "number", "tel", "url", "password", "time", "date"]) check(isTextEntry(el("INPUT", { type })), `input type ${type} is text entry`);
-check(isTextEntry(el("INPUT")) && isTextEntry(el("TEXTAREA")) && isTextEntry(el("SELECT")), "A bare input, a textarea and a select are text entry");
-for (const type of ["button", "checkbox", "color", "file", "hidden", "image", "radio", "range", "reset", "submit"]) check(!isTextEntry(el("INPUT", { type })), `input type ${type} is not`);
-check(isTextEntry(el("DIV", { isContentEditable: true })) && !isTextEntry(el("DIV", { isContentEditable: false })), "Editable regions count, plain blocks do not");
-check(!isTextEntry(el("BUTTON")) && !isTextEntry(el("A")) && !isTextEntry(el("BODY")) && !isTextEntry(null) && !isTextEntry(undefined), "Buttons, links, the body and nothing are not text entry");
+const wrap = dailyProgress({ ...base, shotToday: ["pinpoint", "stat-guesser", "higher-or-lower"] }, "country-draft", "142 of 195");
+check(wrap.next?.slug === "geo-wordle", "After Country Draft comes the next unfinished game");
 
 console.log(`check-next-daily: ${checks} checks passed; pure functions only.`);

@@ -42,31 +42,26 @@ check(greedyScore(example) > optimum.sum, 'Independent best-free choices can mis
 equal(closestPerfect([[1, 1], [1, 1]], [1, 0]), { sum: 2, perfect: [1, 0] }, 'Equivalent optimal boards retain the player’s choices');
 equal(closestPerfect(Array.from({length:8}, (_,i) => Array.from({length:8}, (_,j) => i === j ? 3 : 100)), []), {sum:24, perfect:[0,1,2,3,4,5,6,7]}, 'Eight-country exact optimum');
 
-// Frozen examples captured from the six-country generator before the rules update.
-const legacyFixtures = [
-  {seed:1,countries:['LUX','SLE','AFG','VNM','ESP','MEX'],stats:['fertility-rate','gdp-per-capita','internet-users-pct','area-km2','life-expectancy','forest-coverage-pct'],optimal:206,assignment:[2,0,3,5,4,1],greedy:229},
-  {seed:7,countries:['ESP','MRT','ZAF','VCT','GTM','TKM'],stats:['urban-population-pct','fertility-rate','gdp','area-km2','gdp-per-capita','life-expectancy'],optimal:306,assignment:[5,1,2,4,0,3],greedy:322},
-  {seed:23,countries:['CHN','AGO','GRD','MUS','MHL','HND'],stats:['gdp','gdp-per-capita','internet-users-pct','fertility-rate','urban-population-pct','area-km2'],optimal:323,assignment:[0,5,1,2,4,3],greedy:332},
-];
-for (const fixture of legacyFixtures) {
-  const config=generateBlindPickConfig(mulberry32(fixture.seed),'daily',day,6);
-  equal({seed:fixture.seed,countries:config.countries.map(c=>c.iso3),stats:config.categories.map(c=>c.slug),optimal:config.optimalScore,assignment:config.optimalAssignment,greedy:config.greedyScore},fixture,'Historical seeds retain the exact same six-country board');
+// Two older rule sets still have to deal: six countries, and eight without the rotation. Until 21 December 2026 this
+// stood on boards copied out of the generator; new figures and the 195th country move the ranks, so a copied board
+// proves nothing about the code. A day that was dealt is kept by its snapshot. What the code owes: the same seed deals
+// the same board, and every way to ask for a rule set gives that rule set's board.
+for (const seed of [1, 7, 23]) {
+  const config = generateBlindPickConfig(mulberry32(seed),'daily',day,6);
+  check(config.countries.length === 6 && config.categories.length === 6, 'The first rule set deals six countries onto six statistics');
+  equal(generateBlindPickConfig(mulberry32(seed),'daily',day,6), config, 'The same seed deals the same six-country board');
+  equal(legacyGameModule.create(seed,'daily',day).g.config, config, 'A session of the first rule set gets that board');
 }
-// Frozen eight-country examples captured from the nine-statistic generator on 2026-11-25, before the rotation.
-const v3Fixtures = [
-  {seed:1,countries:['LBR','HUN','NZL','DOM','TTO','POL','PNG','MDG'],stats:['fertility-rate','gdp-per-capita','internet-users-pct','area-km2','life-expectancy','forest-coverage-pct','gdp','population'],optimal:300,assignment:[0,2,4,6,1,7,5,3],greedy:309},
-  {seed:7,countries:['ARM','IRN','NGA','STP','VNM','MEX','KNA','BOL'],stats:['urban-population-pct','fertility-rate','gdp','area-km2','gdp-per-capita','life-expectancy','internet-users-pct','forest-coverage-pct'],optimal:361,assignment:[5,0,1,7,6,2,4,3],greedy:381},
-  {seed:23,countries:['CHN','AGO','GRD','MUS','MHL','HND','HUN','MDV'],stats:['gdp','gdp-per-capita','internet-users-pct','fertility-rate','urban-population-pct','area-km2','life-expectancy','forest-coverage-pct'],optimal:349,assignment:[0,5,7,1,4,3,2,6],greedy:358},
-  {seed:71,countries:['CIV','AUT','OMN','TCD','RUS','TZA','ZAF','AUS'],stats:['urban-population-pct','fertility-rate','gdp','population','gdp-per-capita','forest-coverage-pct','life-expectancy','area-km2'],optimal:193,assignment:[1,4,0,7,2,5,3,6],greedy:216},
-];
-const shape = (seed, config) => ({seed,countries:config.countries.map(c=>c.iso3),stats:config.categories.map(c=>c.slug),optimal:config.optimalScore,assignment:config.optimalAssignment,greedy:config.greedyScore});
 const rotationDay = BLIND_PICK_ROTATION_FROM;
 const lastV3Day = '2026-11-26';
-for (const fixture of v3Fixtures) {
-  equal(shape(fixture.seed, generateBlindPickConfig(mulberry32(fixture.seed),'daily','2026-11-25')), fixture, 'Today keeps the exact nine-statistic eight-country board');
-  equal(shape(fixture.seed, generateBlindPickConfig(mulberry32(fixture.seed),'daily',lastV3Day)), fixture, 'The day before the rotation keeps the nine-statistic board');
-  equal(shape(fixture.seed, generateBlindPickConfig(mulberry32(fixture.seed),'practice',rotationDay,8,'v3')), fixture, 'The V3 pool ignores the rotation date');
-  equal(shape(fixture.seed, v3GameModule.create(fixture.seed,'practice',rotationDay).g.config), fixture, 'A version 3 session keeps its board after the rotation starts');
+// The board without the day and the mode it was asked for, which it also carries.
+const dealt = ({ dateKey: _day, mode: _mode, ...board }) => board;
+for (const seed of [1, 7, 23, 71]) {
+  const board = dealt(generateBlindPickConfig(mulberry32(seed),'daily','2026-11-25'));
+  check(board.countries.length === 8 && board.categories.every(c => V3_STATS.includes(c.slug)), 'Before the rotation a board draws from the nine statistics');
+  equal(dealt(generateBlindPickConfig(mulberry32(seed),'daily',lastV3Day)), board, 'The day before the rotation keeps the nine-statistic board');
+  equal(dealt(generateBlindPickConfig(mulberry32(seed),'practice',rotationDay,8,'v3')), board, 'The V3 pool ignores the rotation date');
+  equal(dealt(v3GameModule.create(seed,'practice',rotationDay).g.config), board, 'A version 3 session keeps its board after the rotation starts');
 }
 for (let seed = 1; seed <= 20; seed += 1) {
   for (const date of ['2026-11-25', lastV3Day]) {

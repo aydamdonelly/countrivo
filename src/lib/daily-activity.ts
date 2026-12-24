@@ -8,6 +8,7 @@ export interface DailyActivity {
 export const EMPTY_ACTIVITY: DailyActivity = { days: [], current: 0, best: 0, played: 0 };
 const DAY = 86_400_000;
 
+/** A calendar day some days away: `2026-12-24` and -1 give `2026-12-23`. The one place that reckons with date keys. */
 export function dateOffset(dateKey: string, offset: number): string {
   return new Date(Date.parse(`${dateKey}T12:00:00Z`) + offset * DAY).toISOString().slice(0, 10);
 }

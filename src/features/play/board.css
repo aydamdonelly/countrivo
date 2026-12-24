@@ -1,0 +1,25 @@
+/*
+ * The rules of the play frame and of the games that are only on screen when they are played, in one file.
+ *
+ * Each was a file of its own, and with the eight in src/games/games.css a game page waited for 23
+ * stylesheets before it painted, the home for 25. The bundler writes one file for one imported stylesheet,
+ * so the components of the frame and of these games import this one.
+ *
+ * The order is the order the files had in the first HTML: the result and its parts, the frame, then the
+ * game on screen, whose rules may adjust the frame's. A new stylesheet of the frame goes before
+ * play-shell.css, one of a game at the end; it is imported from here, not from its component.
+ */
+@import "./drill-side.css";
+@import "./result/result-screen.css";
+@import "./session-notice.css";
+@import "../weekly/week-note.css";
+@import "./shell/all-games.css";
+@import "./shell/score-dots.css";
+@import "../../ui/challenge.css";
+@import "../../ui/game-help.css";
+@import "./shell/play-shell.css";
+@import "../../games/flag-quiz/flag-quiz.css";
+@import "../../games/geo-wordle/geo-wordle.css";
+@import "../../games/_shared/map.css";
+@import "../../games/capital-quiz/capital-quiz.css";
+@import "../../games/speed-flags/board.css";

@@ -47,8 +47,8 @@ export function paintMask(art: string, paletteSize: number, mixSlot: number, pre
 }
 
 /** Everything a template may contain. The build script refuses a flag outside it; the check script re-reads the shipped file. */
-export const ART_TAGS: ReadonlySet<string> = new Set(["g", "path", "rect", "circle", "ellipse", "polygon", "polyline", "line", "defs", "clipPath", "use", "marker"]);
-export const ART_ATTRIBUTES: ReadonlySet<string> = new Set([
+const ART_TAGS: ReadonlySet<string> = new Set(["g", "path", "rect", "circle", "ellipse", "polygon", "polyline", "line", "defs", "clipPath", "use", "marker"]);
+const ART_ATTRIBUTES: ReadonlySet<string> = new Set([
   "id", "d", "x", "y", "width", "height", "cx", "cy", "r", "rx", "ry", "x1", "y1", "x2", "y2", "points", "transform",
   "fill", "stroke", "stroke-width", "stroke-linejoin", "stroke-linecap", "stroke-miterlimit", "fill-rule", "clip-rule",
   "clip-path", "clipPathUnits", "href", "marker-start", "marker-mid", "marker-end", "markerHeight", "markerWidth",

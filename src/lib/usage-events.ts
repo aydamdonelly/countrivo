@@ -24,7 +24,9 @@ function schedule() {
   if (!paused && !timer && queue.length) timer = setTimeout(() => { timer = undefined; void flush(); }, 5000);
 }
 function liveGame() {
-  return /\/games\/[^/]+\/play/.test(location.pathname) && !document.querySelector('.rp,.dr-result-card,.gw-result');
+  const board = document.querySelector<HTMLElement>('.play[data-phase]');
+  // A board nobody has touched is part of the page: its visit must still be counted.
+  return board !== null && board.dataset.phase !== 'done' && board.dataset.started !== undefined;
 }
 async function flush() {
   if (paused || sending || !queue.length) return;

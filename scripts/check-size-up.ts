@@ -27,13 +27,7 @@ import {
   STEPS_PER_DOUBLING,
   TRUE_MIN_SIDE,
   areaForStep,
-  calledName,
-  factLine,
   formatArea,
-  formatGuess,
-  guessLine,
-  guessRelation,
-  heldName,
   lock,
   next,
   openingShare,
@@ -49,8 +43,23 @@ import {
 import { sizeUpView } from "../src/lib/game-logic/size-up/view";
 import { gameModule } from "../src/games/size-up/module";
 import { codec, type SizeUpAction } from "../src/games/size-up/codec";
-import { NEAR_POINTS, doubledMark, guessLook, pointsTone, sizeWord } from "../src/games/size-up/format";
-import { roundWord } from "../src/games/estimate-views";
+import { NEAR_POINTS, doubledMark, guessLook, pointsTone } from "../src/games/size-up/format";
+import { SIZE_WORDS, areaText, factText, gapHeadline, gapOf, gapText, guessAreaText, held, placeWords, sizeAnswer, sizeLine } from "../src/lib/game-logic/size-up/words";
+import { countryName } from "../src/i18n/countries";
+import { englishCountry } from "../src/i18n/english";
+
+/** A line as it is read: its no-break spaces as plain ones. */
+const plain = (text: string): string => text.replace(/\u00a0/g, " ").replace(/\u2060/g, "");
+/** What a slider step says, in English and read plainly: the live line of the board. */
+const guessRelation = (step: number): string => plain(sizeAnswer(step, "en"));
+const formatGuess = (km2: number): string => guessAreaText(km2, "en");
+const heldName = held;
+/** The fact of a dealt pair as the view of one language writes it. */
+const factOf = (reference: SizeUpCountry, target: SizeUpCountry, locale: "en" | "de" = "en"): string => {
+  const words = (c: SizeUpCountry) => ({ ...placeWords(locale, c.iso3, countryName(locale, c.iso3, c.name)), area: c.area });
+  return factText(words(reference), words(target), locale);
+};
+const factLine = (reference: SizeUpCountry, target: SizeUpCountry): string => factOf(reference, target, "en");
 import { replay } from "../src/features/play/replay";
 import { getGameCopy } from "../src/lib/seo/game-copy";
 
@@ -172,34 +181,43 @@ const landing = getGameCopy("size-up");
 check(Boolean(landing?.faq.some((item) => item.a.includes(`That leaves ${pool.length} countries.`))), `the landing copy states the real number of countries (${pool.length})`);
 check(Boolean(landing?.faq.some((item) => item.a.includes(`${MAX_SCORE} is the maximum`))), `the landing copy states the real maximum (${MAX_SCORE})`);
 check(pool.every((c) => sovereign.has(c.iso3)), "the pool is inside the current game pool");
-check(pool.every((c) => c.called === calledName(c.iso3, c.name) && keysOf(c) === "area,called,iso2,iso3,name,outline,slug" && keysOf(c.outline) === "d,h,w"), "a dealt country is its codes, names, area and outline, and nothing else");
+check(pool.every((c) => c.called === englishCountry(c.iso3, c.name) && keysOf(c) === "area,called,iso2,iso3,name,outline,slug" && keysOf(c.outline) === "d,h,w"), "a dealt country is its codes, names, area and outline, and nothing else");
 // The stated size in words: a relation, and the country it is measured by. The board prints the two as a block each.
-check(guessRelation(0) === "about the size of" && guessRelation(2) === "about the size of" && guessRelation(-2) === "about the size of" && guessRelation(3) === "about 1.1 times" && guessRelation(-3) === "about 95% of"
-  && guessRelation(40) === "about 2 times" && guessRelation(-40) === "about 50% of" && guessRelation(100) === "about 5.7 times" && guessRelation(-100) === "about 18% of",
-  "the relation a slider step states reads as the size of, a number of times or a share");
+check(guessRelation(0) === "about the same size" && guessRelation(2) === "about the same size" && guessRelation(-2) === "about the same size" && guessRelation(3) === "about 1.1 times as big" && guessRelation(-3) === "about 95% as big"
+  && guessRelation(40) === "about 2 times as big" && guessRelation(-40) === "about 50% as big" && guessRelation(100) === "about 5.7 times as big" && guessRelation(-100) === "about 18% as big",
+  "the relation a slider step states reads as the same size, a number of times or a share");
+check(plain(sizeAnswer(0, "de")) === "etwa gleich groß" && plain(sizeAnswer(3, "de")) === "etwa 1,1-mal so groß" && plain(sizeAnswer(-3, "de")) === "etwa 95 % so groß" && plain(sizeAnswer(100, "de")) === "etwa 5,7-mal so groß" && plain(sizeAnswer(-134, "de")) === "etwa 9,8 % so groß",
+  "and in German with a comma, a hyphen before mal and a space before the percent sign");
 // The slider: 401 positions, five doublings either way, 40 steps a doubling. Its ends read "about 32 times" and "about 3.1% of".
 check(SLIDER_STEPS === 200 && STEPS_PER_DOUBLING === 40 && MAX_RATIO === 16 && MIN_RATIO === 1.25, `the slider has ${SLIDER_STEPS} steps either way at ${STEPS_PER_DOUBLING} a doubling, and a pair is ${MIN_RATIO} to ${MAX_RATIO} times apart`);
-check(guessRelation(SLIDER_STEPS) === "about 32 times" && guessRelation(-SLIDER_STEPS) === "about 3.1% of" && guessRelation(160) === "about 16 times" && guessRelation(-160) === "about 6.3% of",
+check(guessRelation(SLIDER_STEPS) === "about 32 times as big" && guessRelation(-SLIDER_STEPS) === "about 3.1% as big" && guessRelation(160) === "about 16 times as big" && guessRelation(-160) === "about 6.3% as big",
   `the ends of the slider and the farthest pair read as a number of times and as a share (${guessRelation(-SLIDER_STEPS)}, ${guessRelation(-160)}, ${guessRelation(160)}, ${guessRelation(SLIDER_STEPS)})`);
 // A share is written with two digits that count, like a number of times: whole from ten percent, one decimal under it.
-check(guessRelation(-133) === "about 10% of" && guessRelation(-134) === "about 9.8% of" && guessRelation(-120) === "about 13% of" && guessRelation(133) === "about 10 times" && guessRelation(132) === "about 9.8 times",
+check(guessRelation(-133) === "about 10% as big" && guessRelation(-134) === "about 9.8% as big" && guessRelation(-120) === "about 13% as big" && guessRelation(133) === "about 10 times as big" && guessRelation(132) === "about 9.8 times as big",
   `a share under a tenth keeps one decimal, as a number of times under ten does (${guessRelation(-134)}, ${guessRelation(-133)}, ${guessRelation(132)}, ${guessRelation(133)})`);
 /** The size a stated relation stands for, as a factor of the first country. */
 const statedFactor = (relation: string): number => {
-  const share = /^about (\d+(?:\.\d)?)% of$/.exec(relation);
-  const times = /^about (\d+(?:\.\d)?) times$/.exec(relation);
-  return share ? Number(share[1]) / 100 : times ? Number(times[1]) : relation === "about the size of" ? 1 : Number.NaN;
+  const share = /^about (\d+(?:\.\d)?)% as big$/.exec(relation);
+  const times = /^about (\d+(?:\.\d)?) times as big$/.exec(relation);
+  return share ? Number(share[1]) / 100 : times ? Number(times[1]) : relation === "about the same size" ? 1 : Number.NaN;
 };
 let longestRun = 0, run = 0;
 for (let step = -SLIDER_STEPS; step <= SLIDER_STEPS; step += 1) {
   const relation = guessRelation(step);
-  check(guessLine("Germany", step) === `${relation} Germany` && /^about (the size of|\d+(\.\d)? times|\d+(\.\d)?% of)$/.test(relation), `step ${step}: the stated size is its relation and the country (${guessLine("Germany", step)})`);
+  check(/^about (the same size|\d+(\.\d)? times as big|\d+(\.\d)?% as big)$/.test(relation), `step ${step}: the stated size is one of three wordings (${relation})`);
+  // The same step with the country, for a screen reader and the form without JavaScript, and both in German: one figure in all four.
+  const figure = /\d+(\.\d)?/.exec(relation)?.[0] ?? "", named = plain(sizeLine({ called: "the Netherlands" }, step, "en"));
+  const german = plain(sizeAnswer(step, "de")), germanNamed = plain(sizeLine({ called: "die Niederlande" }, step, "de"));
+  check(named === (figure === "" ? "about the size of the Netherlands" : relation.endsWith("times as big") ? `about ${figure} times the Netherlands` : `about ${figure}% of the Netherlands`), `step ${step}: with its country the line reads "${named}"`);
+  const comma = figure.replace(".", ",");
+  check(german === (figure === "" ? "etwa gleich groß" : relation.endsWith("times as big") ? `etwa ${comma}-mal so groß` : `etwa ${comma} % so groß`) && germanNamed === (figure === "" ? "etwa so groß wie die Niederlande" : `${german} wie die Niederlande`), `step ${step}: in German the line reads "${german}" and "${germanNamed}"`);
+  check(sizeAnswer(step, "en").length <= 26 && sizeAnswer(step, "de").length <= 26, `step ${step}: the live line stays short enough for its place between the two buttons`);
   // The words follow the slider: never a smaller size for a larger step, and within a twentieth of the size the step stands for.
   const factor = statedFactor(relation), exact = 2 ** (step / STEPS_PER_DOUBLING);
   check(Math.abs(factor / exact - 1) <= 0.055 && (step === -SLIDER_STEPS || factor >= statedFactor(guessRelation(step - 1))), `step ${step}: "${relation}" stands for the size of the step (${exact.toFixed(4)}) and is no smaller than the step before`);
   run = step > -SLIDER_STEPS && relation === guessRelation(step - 1) ? run + 1 : 1;
-  // "about the size of" is a band of its own (five steps); every other wording is held to six.
-  if (relation !== "about the size of") longestRun = Math.max(longestRun, run);
+  // "about the same size" is a band of its own (five steps); every other wording is held to six.
+  if (relation !== "about the same size") longestRun = Math.max(longestRun, run);
 }
 // One press of "Smaller" or "Larger" is five steps, an arrow key one. The words may stand still for a few steps, not for
 // a dozen: written as whole percents, the last doubling of the slider read "about 4% of" for fifteen steps in a row.
@@ -212,6 +230,10 @@ check(tenths.length === 41 && new Set(tenths).size === tenths.length, `every ten
 const spacedArea = (km2: number) => formatArea(km2).replace(/\u00a0/g, " ");
 check([[357_114, "357,114 km²"], [2_381_741, "2.38 million km²"], [9_600_000, "9.6 million km²"], [9_999_999, "10 million km²"], [17_098_246, "17.1 million km²"], [32_054_000, "32.1 million km²"], [40_000_000, "40 million km²"], [99_970_000, "100 million km²"], [100_000_000, "100 million km²"], [540_000_000, "540 million km²"], [547_143_872, "547 million km²"]].every(([km2, words]) => spacedArea(Number(km2)) === words),
   `areas are written with three digits that count (${[9_999_999, 17_098_246, 99_970_000, 540_000_000, 547_143_872].map(spacedArea).join(", ")})`);
+// What a player reads is the same digits per language: a comma and "million" in English, a point, a comma and "Mio." in German.
+const germanDigits = (text: string) => plain(text).replace(/[.,]/g, (mark) => (mark === "." ? "," : ".")).replace("million", "Mio.");
+check([357_114, 2_381_741, 9_600_000, 17_098_246, 547_143_872, 959].every((km2) => areaText(km2, "en") === formatArea(km2) && plain(areaText(km2, "de")) === germanDigits(formatArea(km2))) && plain(areaText(2_381_741, "de")) === "2,38 Mio. km²" && plain(areaText(357_114, "de")) === "357.114 km²",
+  `an area reads the same digits in both languages (${plain(areaText(2_381_741, "de"))}, ${plain(areaText(357_114, "de"))})`);
 for (const country of pool) for (let step = -SLIDER_STEPS; step <= SLIDER_STEPS; step += 8) {
   const stated = areaForStep(country.area, step), words = spacedArea(stated);
   const read = Number(words.replace(/ million km²| km²|,/g, "")) * (words.includes("million") ? 1_000_000 : 1);
@@ -223,11 +245,13 @@ check([[755_087, "755,000 km²"], [999_499, "999,000 km²"], [999_600, "1 millio
   `a stated size has three digits that count (${[755_087, 999_600, 41_850, 1_307, 959].map(spacedGuess).join(", ")})`);
 for (const country of pool) for (let step = -SLIDER_STEPS; step <= SLIDER_STEPS; step += 5) {
   const stated = areaForStep(country.area, step), words = spacedGuess(stated);
+  check(plain(guessAreaText(stated, "de")) === germanDigits(words), `${country.iso3} at step ${step}: the German guess has the same digits (${plain(guessAreaText(stated, "de"))})`);
   const read = Number(words.replace(/ million km²| km²|,/g, "")) * (words.includes("million") ? 1_000_000 : 1);
   check(/^\d{1,3}(\.\d{1,2})? million km²$|^\d{1,3}(,\d{3})* km²$/.test(words) && Math.abs(read / stated - 1) <= 0.0051 && words.length <= 16, `${country.iso3} at step ${step}: the guess "${words}" says ${stated} within half a percent`);
 }
 // The mark of the doubled round names points where both names leave it the room; beside two long names it is the short mark.
-check(doubledMark("Belgium", "the Netherlands") === "2× points" && doubledMark("the Central African Republic", "the United States") === "×2" && doubledMark("a".repeat(13), "b".repeat(12)) === "2× points" && doubledMark("a".repeat(13), "b".repeat(13)) === "×2",
+check(doubledMark("Belgium", "the Netherlands") === "long" && doubledMark("the Central African Republic", "the United States") === "short" && doubledMark("a".repeat(13), "b".repeat(12)) === "long" && doubledMark("a".repeat(13), "b".repeat(13)) === "short"
+  && SIZE_WORDS.en.doubledLong === "2× points" && SIZE_WORDS.en.doubledShort === "×2" && SIZE_WORDS.de.doubledLong === "2× Punkte" && SIZE_WORDS.de.doubledShort === "×2",
   "the mark of the round that counts double names points up to 25 letters of both names");
 // A reveal draws a guess by its size against the true one: a pale shape under the solid one, or upon it where the guess
 // was too small, and the dashes alone from 90 points on, where the two outlines all but meet. Over real pairs, whose
@@ -238,13 +262,14 @@ for (const [reference, target] of [["DEU", "FRA"], ["ARG", "AFG"], ["CAN", "CHL"
   const looks: string[] = [];
   for (let step = -SLIDER_STEPS; step <= SLIDER_STEPS; step += 1) {
     const guess = areaForStep(r.area, step), points = pointsFor(guess, t.area), look = guessLook(guess, t.area, points);
-    check(look === (points >= NEAR_POINTS ? "near" : guess > t.area ? "over" : "under") && (look !== "near" || /^(Very close|Spot on)$/.test(sizeWord(points))), `${target} beside ${reference}, step ${step}: ${points} points are drawn "${look}"`);
+    check(look === (points >= NEAR_POINTS ? "near" : guess > t.area ? "over" : "under") && (look !== "near" || gapOf(guess, t.area).kind !== "times"), `${target} beside ${reference}, step ${step}: ${points} points are drawn "${look}"`);
     if (look !== looks[looks.length - 1]) looks.push(look);
   }
   check(looks.join() === "under,near,over", `${target} beside ${reference}: from the slider's low end to its high one a guess is too small, near and too big, each once (${looks.join()})`);
 }
 // An article stays with the word after it wherever a sentence is printed: every article of a name, and nothing else of it.
-check(heldName("the Republic of the Congo") === "the\u00a0Republic of the\u00a0Congo" && heldName("The United Kingdom") === "The\u00a0United Kingdom" && heldName("Netherlands") === "Netherlands" && heldName("Lesotho") === "Lesotho",
+check(heldName("the Republic of the Congo") === "the\u00a0Republic of the\u00a0Congo" && heldName("The United Kingdom") === "The\u00a0United Kingdom" && heldName("Netherlands") === "Netherlands" && heldName("Lesotho") === "Lesotho"
+  && heldName("die Demokratische Republik Kongo") === "die\u00a0Demokratische Republik Kongo" && heldName("den Vereinigten Staaten") === "den\u00a0Vereinigten Staaten" && heldName("Niederlande") === "Niederlande",
   "a held name has a no-break space after each article and is otherwise the name");
 check(pool.every((c) => heldName(c.called).replace(/\u00a0/g, " ") === c.called && !/\bthe /i.test(heldName(c.called))), "every name of the pool keeps its letters when its articles are held");
 
@@ -369,9 +394,15 @@ for (let seed = 1; seed <= SEEDS; seed += 1) {
       }
     }
     check(reveal, `seed ${seed}: the reveal layout holds the guess and the truth`);
-    check(!/[—!]/.test(factLine(r.reference, r.target)) && !/[—!]/.test(guessLine(r.reference.called, START_STEP)), `seed ${seed}: copy without em dash or exclamation mark`);
-    // A unit stays with its number and an article with its noun: no line of the fact starts with "km²" or "times" or ends with "the".
-    check(!/\d (million|km²|times)|million km²|\bthe /i.test(factLine(r.reference, r.target)), `seed ${seed}: the fact holds its numbers to their units and its articles to their nouns (${factLine(r.reference, r.target)})`);
+    for (const locale of ["en", "de"] as const) {
+      const fact = factOf(r.reference, r.target, locale);
+      // "2,4-mal" stays whole: a word joiner after the hyphen, so no line of a German sentence starts with "mal".
+      check(!/-mal/.test(fact) && !/-mal/.test(sizeAnswer(SLIDER_STEPS, locale)) && !/-mal/.test(gapText(gapOf(3, 1), locale)), `seed ${seed}: no "-mal" that a line could break in (${locale})`);
+      check(!/[—!]/.test(fact) && !/[—!]/.test(sizeAnswer(START_STEP, locale)), `seed ${seed}: copy without em dash or exclamation mark (${locale})`);
+      // A unit stays with its number and an article with its noun: no line of the fact starts with "km²" or "times" or ends with "the".
+      check(!/\d (million|Mio\.|km²|times)|(million|Mio\.) km²|\b(the|der|die|das|den|dem) /i.test(fact), `seed ${seed}: the fact holds its numbers to their units and its articles to their nouns (${fact})`);
+      check(locale === "en" ? /^[A-Z].* is \d[\d,.]*\u00a0(million\u00a0)?km²(, \d+(\.\d)?\u00a0times .+|\. .+ is \d+(\.\d)?\u00a0times as big)\.$/.test(fact) : /^[A-ZÄÖÜ].* (ist|sind) \d[\d,.]*\u00a0(Mio\.\u00a0)?km² groß(, \d+(,\d)?-\u2060mal so groß wie .+|\. .+ (ist|sind) \d+(,\d)?-\u2060mal so groß)\.$/.test(fact), `seed ${seed}: the fact is one of the two sentences of its language (${fact})`);
+    }
   }
 }
 const targets = [...seen.keys()];
@@ -449,8 +480,8 @@ for (let seed = 1; seed <= 400; seed += 1) {
     check(keysOf(open) === "history,phase,round,total" && open.phase === "sizing" && open.history.length === round, `${what}: the open view is its phase, total, round and locked rounds`);
     check(keysOf(shown) === "doubled,guess,index,points,reference,target,total,truth" && shown.index === round && shown.total === ROUNDS && shown.doubled === (round === ROUNDS - 1), `${what}: the round is its place, its two countries and three fields for the lock`);
     check(shown.truth === null && shown.guess === null && shown.points === null, `${what}: truth, guess and points are null before the lock`);
-    check(keysOf(shown.target) === "called,iso2,name,outline" && keysOf(shown.target.outline) === "d,h,w", `${what}: the target is its names, its flag code and its outline`);
-    check(keysOf(shown.reference) === "area,called,iso2,name,outline" && keysOf(shown.reference.outline) === "d,h,w" && shown.reference.area === dealt.reference.area, `${what}: the reference adds its area`);
+    check(keysOf(shown.target) === "beside,called,iso2,many,name,outline" && keysOf(shown.target.outline) === "d,h,w", `${what}: the target is its names, its flag code and its outline`);
+    check(keysOf(shown.reference) === "area,beside,called,iso2,many,name,outline" && keysOf(shown.reference.outline) === "d,h,w" && shown.reference.area === dealt.reference.area, `${what}: the reference adds its area`);
     const sent = JSON.stringify(open);
     const ratio = dealt.target.area / dealt.reference.area;
     check(!digits(sent, String(dealt.target.area)), `${what}: the open view does not hold the target's area`);
@@ -467,7 +498,7 @@ for (let seed = 1; seed <= 400; seed += 1) {
     check(reveal.phase === "reveal" && !!told && told.guess === START_STEP + round * 9 - 20 && told.points === locked.rounds[round].points, `${what}: the reveal holds the locked step and the points of the rules`);
     check(!!told?.truth && keysOf(told.truth) === "area,fact,slug" && told.truth.area === dealt.target.area && told.truth.slug === dealt.target.slug && told.truth.fact === factLine(dealt.reference, dealt.target), `${what}: and the truth: area, page and fact`);
     const row = reveal.history[round];
-    check(reveal.history.length === round + 1 && !!row && keysOf(row) === "fact,guess,points,reference,target,weight" && keysOf(row.reference) === "area,called,iso2,name" && keysOf(row.target) === "area,called,iso2,name,slug" && row.weight === ROUND_WEIGHTS[round] && row.points === told?.points, `${what}: the locked round is a history row with both areas`);
+    check(reveal.history.length === round + 1 && !!row && keysOf(row) === "fact,guess,points,reference,target,weight" && keysOf(row.reference) === "area,beside,called,iso2,many,name" && keysOf(row.target) === "area,beside,called,iso2,many,name,slug" && row.weight === ROUND_WEIGHTS[round] && row.points === told?.points, `${what}: the locked round is a history row with both areas`);
     check(JSON.stringify(sizeUpView(twinOf(locked))) !== JSON.stringify(reveal), `${what}: the reveal does depend on the target's area, so the comparison above has teeth`);
     state = next(locked);
   }
@@ -484,11 +515,13 @@ const PAR = 420;
 const lazy: number[] = [];
 /** The points of every round that was locked untouched. */
 const lazyRounds: number[] = [];
+/** How each of them stood to the truth: the guessed area over the true one. */
+const lazyRatios: number[] = [];
 for (let seed = 1; seed <= SEEDS; seed += 1) {
   let state = createSizeUp(mulberry32(seed));
   while (state.phase !== "results") state = state.phase === "sizing" ? lock(state, START_STEP) : next(state);
   lazy.push(state.total);
-  for (const round of state.rounds) lazyRounds.push(round.points ?? -1);
+  for (const round of state.rounds) { lazyRounds.push(round.points ?? -1); lazyRatios.push(areaForStep(round.reference.area, START_STEP) / round.target.area); }
 }
 const lazyShare = lazy.filter((total) => total >= PAR).length / lazy.length;
 check(median(lazy) < 300, `locking every round untouched has a median far under the Daily target (${median(lazy)} of ${PAR})`);
@@ -535,29 +568,43 @@ for (let step = 40; step <= 120; step += 10) {
 check(direction.share < 0.75 && direction.sharp < 0.01, `right about the bigger country in every round and always ${guessRelation(direction.step)}: median ${direction.median}, the target on ${(direction.share * 100).toFixed(1)} % of boards, 540 on ${(direction.sharp * 100).toFixed(2)} %`);
 check(bestMedian.median < PAR - 100, `and the single size with the best median stays a hundred points under the target (step ${bestMedian.step}, ${guessRelation(bestMedian.step)}: median ${bestMedian.median}, ${(bestMedian.share * 100).toFixed(1)} % at or above ${PAR})`);
 
-// --- the word of a round --------------------------------------------------------
-// Size Up's own (22 December 2026). The curve is generous on purpose: twice or half the true area still scores 70.
-// Under the word list Flag Mixer uses ("Close" from 50) a round that was locked without a look read "Close" or better
-// four times in five. "Close" therefore begins at 70 here, and 20 to 69 reads "Off". The points, the tone bands and
-// the share squares are not touched by this: only the word.
-const wordAt = (points: number[]) => points.map(sizeWord).join("|");
-check(wordAt([100, 95]) === "Spot on|Spot on" && wordAt([94, 80]) === "Very close|Very close", `95 and up reads "Spot on", 80 to 94 "Very close" (${wordAt([100, 95, 94, 80])})`);
-check(wordAt([79, 70]) === "Close|Close", `70 to 79 reads "Close" (${wordAt([79, 70])})`);
-check(wordAt([69, 50, 49, 20]) === "Off|Off|Off|Off", `20 to 69 reads "Off": 69 is not "Close" (${wordAt([69, 50, 49, 20])})`);
-check(wordAt([19, 0]) === "Far off|Far off", `under 20 reads "Far off" (${wordAt([19, 0])})`);
-check(sizeWord(pointsFor(2_000_000, 1_000_000)) === "Close" && pointsFor(2_000_000, 1_000_000) === 70, `a size twice the true one scores 70 and is the least that reads "Close" (${pointsFor(2_000_000, 1_000_000)})`);
+// --- the verdict of a round -------------------------------------------------------
+// One figure in the display face, then the points (23 December 2026): "12% too big", "3 times too small". The words
+// "Close" and "Off" are gone: the curve is generous on purpose (twice or half the true area still scores 70), and a word
+// on top of it praised rounds that were locked without a look. The figure says how far off the size was and cannot
+// praise. A percentage up to twice off, a number of times from there, and nothing to tell apart within 1.5 %.
+const gapAt = (guess: number, truth: number, locale: "en" | "de" = "en") => plain(gapText(gapOf(guess, truth), locale));
+check(gapAt(112, 100) === "12% too big" && gapAt(88, 100) === "12% too small" && gapAt(300, 100) === "3 times too big" && gapAt(100, 300) === "3 times too small" && gapAt(100, 100) === "Spot on" && gapAt(101.4, 100) === "Spot on" && gapAt(101.6, 100) === "2% too big" && gapAt(98.4, 100) === "2% too small",
+  `a verdict is a percentage, a number of times or "Spot on" (${[gapAt(112, 100), gapAt(100, 300), gapAt(101.6, 100)].join(", ")})`);
+check(gapAt(112, 100, "de") === "12 % zu groß" && gapAt(88, 100, "de") === "12 % zu klein" && gapAt(300, 100, "de") === "3-mal zu groß" && gapAt(100, 250, "de") === "2,5-mal zu klein" && gapAt(100, 100, "de") === "Auf den Punkt",
+  `and in German (${[gapAt(112, 100, "de"), gapAt(100, 250, "de"), gapAt(100, 100, "de")].join(", ")})`);
+check(gapAt(199, 100) === "99% too big" && gapAt(200, 100) === "2 times too big" && gapAt(50, 100) === "2 times too small" && gapAt(50.6, 100) === "49% too small" && gapAt(1600, 100) === "16 times too big" && gapAt(100, 3200) === "32 times too small",
+  `twice off is where the percentage ends and the number of times begins (${[gapAt(199, 100), gapAt(200, 100), gapAt(50.6, 100), gapAt(50, 100)].join(", ")})`);
+check(plain(gapHeadline("Belgium", gapOf(112, 100), "en")) === "Belgium, 12% too big" && plain(gapHeadline("Belgien", gapOf(100, 100), "de")) === "Belgien, auf den Punkt" && plain(gapHeadline("Belgium", gapOf(100, 100), "en")) === "Belgium, spot on",
+  "the headline of a result is the name and the verdict, in lower case after the comma");
+// Over real pairs and every position of the slider: the verdict follows the points and never reads better than they are.
+for (const [reference, target] of [["DEU", "FRA"], ["ARG", "AFG"], ["CAN", "CHL"], ["ZAF", "RUS"], ["NLD", "MDG"]] as const) {
+  const r = pool.find((c) => c.iso3 === reference), t = pool.find((c) => c.iso3 === target);
+  if (!r || !t) { check(false, `${target} beside ${reference}: both are in the pool`); continue; }
+  for (let step = -SLIDER_STEPS; step <= SLIDER_STEPS; step += 1) {
+    const guess = areaForStep(r.area, step), points = pointsFor(guess, t.area), gap = gapOf(guess, t.area), ratio = guess / t.area;
+    const what = `${target} beside ${reference}, step ${step}`;
+    check(gap.kind === "exact" ? points >= 99 : gap.kind === "times" ? points <= 70 && gap.over === ratio > 1 && Math.abs(gap.times - (ratio > 1 ? ratio : 1 / ratio)) < 1e-9 : points >= 70 && points <= 99 && gap.over === ratio > 1 && gap.percent === Math.min(99, Math.max(1, Math.round(Math.abs(ratio - 1) * 100))),
+      `${what}: the verdict "${plain(gapText(gap, "en"))}" is the size of the miss and fits ${points} points`);
+    check(/^(Spot on|\d{1,2}% too (big|small)|\d+(\.\d)? times too (big|small))$/.test(plain(gapText(gap, "en"))) && /^(Auf den Punkt|\d{1,2} % zu (groß|klein)|\d+(,\d)?-mal zu (groß|klein))$/.test(plain(gapText(gap, "de"))) && gapText(gap, "en").length <= 22 && gapText(gap, "de").length <= 22,
+      `${what}: it is one short figure in both languages (${plain(gapText(gap, "en"))}, ${plain(gapText(gap, "de"))})`);
+  }
+}
+check(pointsFor(2_000_000, 1_000_000) === 70 && gapAt(2_000_000, 1_000_000) === "2 times too big", `a size twice the true one scores 70 and reads "2 times too big" (${pointsFor(2_000_000, 1_000_000)})`);
 check([pointsTone(80), pointsTone(79), pointsTone(50), pointsTone(49)].join() === "good,neutral,neutral,bad", "the tone bands of the points stay at 80 and 50");
 check(NEAR_POINTS === 90, "from 90 points the stage draws the guess as its dashes alone");
-const reads = (word: (points: number) => string, wanted: readonly string[]) => lazyRounds.filter((points) => wanted.includes(word(points))).length / lazyRounds.length;
-const lazyOff = reads(sizeWord, ["Off", "Far off"]);
-const lazyPraised = reads(sizeWord, ["Close", "Very close", "Spot on"]);
-check(lazyRounds.length === SEEDS * ROUNDS && lazyRounds.every((points) => points >= 0), `every untouched round of the ${SEEDS} boards was counted (${lazyRounds.length})`);
-check(lazyOff > 0.7 && lazyPraised < 0.3, `a round locked untouched reads "Off" three times in four (${(lazyOff * 100).toFixed(1)} % "Off" or "Far off", ${(lazyPraised * 100).toFixed(1)} % "Close" or better)`);
-// The control: the same rounds under the word list of Flag Mixer, which is why Size Up does not use it. With pairs of
-// at most four times that list praised four untouched rounds in five; with sixteen times it still praises nearly
-// twice as many as Size Up's own.
-const sharedPraised = reads(roundWord, ["Close", "Very close", "Spot on"]);
-check(sharedPraised > lazyPraised * 1.5 && sharedPraised > lazyPraised + 0.15, `under the word list shared with Flag Mixer the same rounds read "Close" or better far more often (${(sharedPraised * 100).toFixed(1)} % against ${(lazyPraised * 100).toFixed(1)} %)`);
+// A round locked untouched says the country is as big as its neighbour. No pair is closer than 1.25 times, so such a
+// round never reads "Spot on" and never a miss under a fifth: nothing on the screen praises a round nobody looked at.
+const lazyGaps = lazyRatios.map((ratio) => gapOf(ratio, 1));
+check(lazyRounds.length === SEEDS * ROUNDS && lazyRatios.length === lazyRounds.length && lazyRounds.every((points) => points >= 0), `every untouched round of the ${SEEDS} boards was counted (${lazyRounds.length})`);
+check(lazyGaps.every((gap) => gap.kind === "times" || (gap.kind === "percent" && gap.percent >= 20)), `a round locked untouched reads a fifth off at the least (${lazyGaps.filter((gap) => gap.kind === "percent").reduce((least, gap) => Math.min(least, gap.kind === "percent" ? gap.percent : 100), 100)} % is the least)`);
+const lazyTimes = lazyGaps.filter((gap) => gap.kind === "times").length / lazyGaps.length;
+check(lazyTimes > 0.7, `and a number of times, twice off or more, on seven of ten such rounds (${(lazyTimes * 100).toFixed(1)} %)`);
 
 // --- sizes on the wire and in the snapshot ---------------------------------------
 // Every dealable pair, heaviest first: a board's worst cases are computed, not sampled.
@@ -709,7 +756,7 @@ const byLength = correlation(logAreas, pathLengths);
 const byPoints = correlation(logAreas, vertexCounts);
 check(Math.abs(byLength) <= 0.6 && Math.abs(byPoints) <= 0.6, `the length of a path says no more about the area than the design accepted (correlation ${byLength.toFixed(2)} by characters, ${byPoints.toFixed(2)} by points)`);
 console.log(`check-size-up: outlines ${Math.min(...vertexCounts)} to ${Math.max(...vertexCounts)} points, median ${median(vertexCounts)}, ${vertexCounts.filter((n) => n < 40).length} under 40; ${Math.min(...unitAreas)} to ${Math.max(...unitAreas)} square units against ${OUTLINE_UNITS ** 2}; correlation of the logarithm of the area with the path length ${byLength.toFixed(2)}, with the points ${byPoints.toFixed(2)}`);
-console.log(`check-size-up: an untouched round reads "Off" in ${(lazyOff * 100).toFixed(1)} % of cases ("Close" or better in ${(sharedPraised * 100).toFixed(1)} % under the shared word list)`);
+console.log(`check-size-up: an untouched round reads a number of times in ${(lazyTimes * 100).toFixed(1)} % of cases and never less than a fifth off`);
 console.log(`check-size-up: untouched boards median ${median(lazy)}, ${(lazyShare * 100).toFixed(1)} % at or above ${PAR}; heaviest open round ${worstOpen} B (${heaviestPair.map((p) => `${p.t.iso3} beside ${p.r.iso3}`).join()}), reveal with its next round ${worstReveal} B, dealt board ${worstSolution} B (${worstSnapshot} B in the snapshot); ${pairs.length} dealable pairs`);
 console.log(`check-size-up: the country to size is the smaller one in ${(smallerShare * 100).toFixed(1)} % of rounds; ${(beyondShare * 100).toFixed(1)} % of rounds lie beyond four times; best single size a quarter doubling apart step ${bestQuarter.step} (${guessRelation(bestQuarter.step)}) on ${(bestQuarter.share * 100).toFixed(1)} % of boards, of all steps ${bestShare.step} on ${(bestShare.share * 100).toFixed(1)} %, best median ${bestMedian.median} at step ${bestMedian.step} (${(bestMedian.share * 100).toFixed(1)} %)`);
 console.log(`check-size-up: seen most as reference ${besides.slice(0, 4).map((x) => `${x.iso3} ${(x.share * 100).toFixed(0)} %`).join(", ")} of boards; the usual size beside each reference reaches ${PAR} on ${(byReferenceShare * 100).toFixed(1)} % (median ${median(byReference)}); always right about the bigger one and always ${guessRelation(direction.step)} on ${(direction.share * 100).toFixed(1)} % (median ${direction.median})`);

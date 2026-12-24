@@ -1,83 +1,234 @@
+/*
+ * GeoWordle. The map is the stage; the six rows stand under it, the field in the dock. A row is 36 px on a
+ * phone, so the map, six rows, the field and the button fit a small screen without a scroll.
+ */
 @layer components {
- .geography-next {display:flex;align-items:center;gap:16px;margin-top:24px;padding:16px;background:var(--color-card);border-radius:var(--radius-card);}.geography-next>div{flex:1;}.geography-next img{object-fit:contain;}
- .gw-board {display:flex;flex-direction:column;gap:16px;width:100%;}
- .gw-map {display:block;width:100%;height:240px;background:var(--color-card);overflow:hidden;}
- .gw-map>path:first-child {fill:var(--color-paper);stroke:var(--color-mute);stroke-width:1.25px;vector-effect:non-scaling-stroke;}
- .gw-map-live {cursor:pointer;touch-action:pan-y;}
- .gw-start {color:var(--color-mute);text-align:center;}
- .gw-heat-cold {--gw-heat:var(--color-geo-cold);}
- .gw-heat-cool {--gw-heat:var(--color-game-geo);}
- .gw-heat-warm {--gw-heat:var(--color-game-draft);}
- .gw-heat-hot {--gw-heat:var(--color-game-pin);}
- .gw-heat-burning {--gw-heat:var(--color-ember);}
- .gw-heat-hit {--gw-heat:var(--color-ink);}
- .gw-land {fill:var(--gw-heat);}
- /* Direction arrows on the map (26 November 2026): ink on a paper halo, the latest one larger. */
- .gw-map-arrow path {fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;}
- .gw-map-arrow-halo {stroke:var(--color-paper);stroke-width:5px;}
- .gw-map-arrow-line {stroke:var(--color-ink);stroke-width:2px;}
- .gw-map-arrow-dot {fill:var(--color-ink);stroke:var(--color-paper);stroke-width:1.5px;vector-effect:non-scaling-stroke;}
- .gw-map-arrow:not(.gw-map-arrow-latest) {opacity:.55;}
- .gw-map-arrow-latest .gw-map-arrow-halo {stroke-width:6px;}
- .gw-map-arrow-latest .gw-map-arrow-line {stroke-width:2.5px;}
- .gw-direction {display:inline-flex;align-items:center;gap:4px;color:var(--color-ink);}
- .gw-arrow {flex:none;}
- .gw-pending-land {fill:var(--color-game-geo);stroke:var(--color-ink);stroke-width:2;stroke-dasharray:4 3;}
- .gw-board .gw-row.gw-pending {flex-direction:row;align-items:center;justify-content:space-between;background:var(--color-game-geo);padding-inline:12px;border-radius:var(--radius-ctl);border-bottom-color:transparent;}
- .gw-pending-art .clay-object {width:40px;height:40px;}
- .gw-heat-dot {display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--gw-heat);box-shadow:inset 0 0 0 1px var(--color-edge);flex:none;}
- .gw-legend,.gw-legend-colours,.gw-band {display:flex;align-items:center;gap:6px;}
- .gw-legend {justify-content:center;margin-top:-8px;}
- .gw-legend-colours {gap:4px;}
- .gw-row {min-height:64px;padding:10px 0;border-bottom:1px solid var(--color-line);display:flex;flex-direction:column;gap:4px;}
- .gw-country {display:flex;align-items:center;gap:10px;}
- .gw-readout {display:flex;align-items:center;gap:12px;padding-left:30px;flex-wrap:wrap;}
- .gw-neighbour {gap:6px 12px;}
- .gw-neighbour>b {color:var(--color-ember);}
- .gw-empty {flex-direction:row;align-items:center;gap:16px;color:var(--color-mute);}
- .gw-pip {width:8px;height:8px;background:var(--color-wait);border-radius:50%;margin-left:6px;flex:none;}
- .gw-input {display:flex;gap:8px;position:sticky;bottom:12px;background:var(--color-paper);padding:4px 0;z-index:2;}
- .gw-input .suggest {flex:1;min-width:0;} .gw-input>button {height:52px;}
- .gw-input .field {height:52px;} .gw-input .field input {height:52px;}
- .gw-clue {display:flex;flex-direction:column;align-items:center;gap:8px;} .gw-clue svg {height:120px;width:120px;}
- .gw-clue-control .btn-tertiary {color:var(--color-ink);}
- .gw-clue-control {margin-top:4px;} .gw-clue-control button {min-height:44px;gap:10px;}
- .gw-confirm {padding:16px;border-radius:var(--radius-card);background:var(--color-card);} .gw-confirm>div {display:flex;gap:8px;} .gw-confirm>p+div {margin-top:12px;}
- .gw-source {line-height:1.45;color:var(--color-mute);} .gw-source summary {display:flex;align-items:center;gap:6px;min-height:44px;width:fit-content;cursor:pointer;list-style:none;} .gw-source summary:focus-visible {outline:2px solid var(--color-ink);outline-offset:2px;}
- .gw-history>summary:focus-visible {outline:2px solid var(--color-ink);outline-offset:2px;}
- .gw-history .gw-clue svg {height:80px;width:80px;}
- .gw-result {scroll-margin-top:16px;}
- .gw-result:focus {outline:none;box-shadow:none;}
- /* the answer inside the result card: kicker, flag and name, closest guess, map */
- .gw-answer {display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;margin-top:14px;}
- .gw-answer-kicker {color:var(--color-mute);}
- .gw-answer-name {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;max-width:100%;}
- .gw-answer-name b {font-family:var(--font-display);font-weight:600;font-size:32px;line-height:36px;overflow-wrap:anywhere;}
- .gw-answer-closest {color:var(--color-ink);}
- .gw-answer .gw-answer-map {height:190px;margin-top:6px;border-radius:var(--radius-ctl);box-shadow:inset 0 0 0 1px var(--color-wait);}
- .gw-answer .gw-answer-map>path:first-child {stroke:var(--color-faint);stroke-width:1px;}
- .gw-answer .gw-legend {flex-wrap:wrap;justify-content:center;margin-top:0;gap:4px 8px;}
- .gw-answer-land {fill:var(--color-ink);stroke:var(--color-paper);stroke-width:1.5px;}
- .gw-answer-ring {fill:none;stroke:var(--color-ember);stroke-width:2px;}
- .gw-answer-dot {fill:var(--color-ink);stroke:var(--color-paper);stroke-width:1.5px;}
- .gw-answer-label {font-family:var(--font-display);font-weight:600;fill:var(--color-ink);stroke:var(--color-paper);stroke-width:3px;stroke-linejoin:round;paint-order:stroke;pointer-events:none;}
- .gw-answer-swatch {background:var(--color-ink);}
- .gw-legend-heat {display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
- .gw-legend-answer {display:inline-flex;align-items:center;gap:4px;margin-right:8px;color:var(--color-ink);}
- .gw-closest {margin-left:8px;padding:1px 8px;border-radius:var(--radius-chip);background:var(--color-surface-sunk);color:var(--color-ink);}
- .gw-bonus {display:flex;flex-direction:column;gap:16px;padding:16px 0;}
- .gw-bonus-offer {display:flex;flex-direction:column;gap:12px;}
- .gw-bonus-offer p {display:flex;flex-direction:column;gap:2px;}
- .gw-bonus-offer b {font-weight:500;}
- .gw-bonus-actions {display:flex;align-items:center;gap:20px;}
- .gw-bonus-tiles {display:grid;grid-template-columns:1fr 1fr;gap:10px;}
- .gw-bonus-tile {display:flex;align-items:center;gap:8px;min-height:56px;padding:12px;background:var(--color-card);border-radius:var(--radius-ctl);text-align:left;}
- .gw-bonus-tile.selected {background:var(--color-ink);color:var(--color-paper);} .gw-bonus-tile.wrong {background:var(--color-ember);color:var(--color-paper);} .gw-bonus-tile.missed {outline:2px solid var(--color-ink);outline-offset:-2px;}
- .gw-bonus-country {display:flex;gap:10px;align-items:center;}
- @media(min-width:768px){.gw-map{height:340px;}.gw-row:not(.gw-empty){flex-direction:row;align-items:center;justify-content:space-between;}.gw-readout{padding-left:0;}.gw-row{min-height:56px;}.gw-bonus-tiles{grid-template-columns:repeat(3,1fr);}.gw-input{position:static;}}
- @media(max-width:767px) and (max-height:700px){.gw-map{height:180px;}}
- @media(prefers-reduced-motion:no-preference){.gw-route{animation:gw-route 400ms var(--ease-out);}.gw-row{animation:gw-row 220ms var(--ease-out);}}
- @keyframes gw-route {from{opacity:0.3;}to{opacity:1;}} @keyframes gw-row {from{transform:translateY(4px);}to{transform:none;}}
- @media(prefers-reduced-motion:no-preference){.gw-pending-art .clay-object{animation:gw-look 650ms var(--ease-out) 2;transform-origin:center bottom;}.gw-land{transition:fill 180ms var(--ease-out);}}
- @keyframes gw-look {0%,100%{transform:none;}35%{transform:translateX(-4px) rotate(-10deg);}65%{transform:translateX(3px) rotate(7deg);}}
+  .gw-heat-cold { --gw-heat: var(--color-geo-cold); --gw-on: var(--color-ink); }
+  .gw-heat-cool { --gw-heat: var(--color-game-geo); --gw-on: var(--color-ink); }
+  .gw-heat-warm { --gw-heat: var(--color-game-draft); --gw-on: var(--color-ink); }
+  .gw-heat-hot { --gw-heat: var(--color-game-pin); --gw-on: var(--color-ink); }
+  .gw-heat-burning { --gw-heat: var(--color-ember); --gw-on: var(--color-paper); }
+  .gw-heat-hit { --gw-heat: var(--color-ink); --gw-on: var(--color-paper); }
+
+  .play-stage.gw { gap: 8px; padding: 0 0 4px; }
+  .gw-mapbox { position: relative; flex: 1 1 auto; min-height: 100px; overflow: hidden; background: var(--color-card); }
+  .gw-map { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+  .gw-map[data-live] { cursor: pointer; touch-action: pan-y; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  .gw[data-zoomed] .gw-map[data-live] { touch-action: none; }
+  .gw-ground { stroke: var(--color-faint); stroke-width: 0.75px; }
+  .gw-land { fill: var(--gw-heat); stroke: var(--color-ink); stroke-width: 1px; stroke-linejoin: round; }
+  .gw-choice { fill: var(--color-ink); stroke: var(--color-paper); stroke-width: 1.5px; pointer-events: none; }
+  /* under a mouse: the country a click would choose, and its name at the pointer */
+  .gw-over { fill: var(--color-ink); fill-opacity: 0.16; stroke: var(--color-ink); stroke-width: 1.5px; stroke-linejoin: round; pointer-events: none; }
+  .gw-over-name { position: absolute; z-index: 2; transform: translate(-50%, calc(-100% - 12px)); padding: 3px 8px; border-radius: var(--radius-chip); background: var(--color-ink); color: var(--color-on-ink); font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+  .gw-over-name[data-under] { transform: translate(-50%, 22px); }
+  .gw-map-arrow path { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .gw-map-arrow { pointer-events: none; }
+  .gw-map-arrow-halo { stroke: var(--color-paper); stroke-width: 5px; }
+  .gw-map-arrow-line { stroke: var(--color-ink); stroke-width: 2px; }
+  .gw-map-arrow-dot { fill: var(--color-ink); stroke: var(--color-paper); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+  .gw-map-arrow:not(.gw-map-arrow-latest) { opacity: 0.55; }
+  .gw-map-arrow-latest .gw-map-arrow-halo { stroke-width: 6px; }
+  .gw-map-arrow-latest .gw-map-arrow-line { stroke-width: 2.5px; }
+  .gw-tip { position: absolute; left: 50%; top: 10px; z-index: 1; transform: translateX(-50%); max-width: calc(100% - 24px); padding: 6px 12px; border-radius: var(--radius-note); background: var(--color-ink); color: var(--color-on-ink); font-size: 14px; line-height: 20px; text-align: center; white-space: nowrap; pointer-events: none; }
+  .gw-clue { position: absolute; right: 10px; bottom: 10px; z-index: 1; display: grid; justify-items: center; gap: 2px; padding: 6px 8px 4px; border-radius: var(--radius-note); background: var(--color-bar); box-shadow: 0 0 0 1px var(--color-rule-field); pointer-events: none; }
+  .gw-clue svg { width: 64px; height: 64px; }
+  .gw-clue path, .gw-review-clue path { fill: var(--color-ink); }
+  .gw-clue figcaption, .gw-review-clue figcaption { font-size: 11px; line-height: 14px; color: var(--color-mute); }
+  .gw-clue b { max-width: 96px; font-size: 13px; line-height: 17px; text-align: center; }
+
+  /* the rows */
+  .gw-rows { --gw-row: 36px; --gw-tall: 48px; flex: none; display: grid; padding: 0 16px; }
+  .gw-cols, .gw-row { display: grid; grid-template-columns: 14px 22px minmax(0, 1fr) minmax(64px, auto) 20px 74px; align-items: center; column-gap: 6px; }
+  .gw-cols { min-height: 20px; font-size: 11px; line-height: 14px; letter-spacing: 0.02em; color: var(--color-mute); }
+  .gw-cols[data-second] { display: none; }
+  .gw-cols span:nth-child(1) { grid-column: 1 / 4; }
+  .gw-cols span:nth-child(2) { grid-column: 4; text-align: right; }
+  .gw-cols span:nth-child(3) { grid-column: 5 / 7; }
+  .gw-row { min-height: var(--gw-row); border-top: 1px solid var(--color-line); font-size: 15px; line-height: 18px; }
+  .gw-n { font-size: 12px; line-height: 16px; color: var(--color-mute); text-align: center; }
+  .gw-row .flag { grid-column: 2; }
+  .gw-name { grid-column: 3; min-width: 0; font-weight: 600; overflow-wrap: break-word; hyphens: auto; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; padding-block: 2px; line-height: 16px; }
+  /* "Marshallinseln" and "Liechtenstein" on the narrowest phones: smaller letters, so that the word stays whole */
+  @media (max-width: 379px) { .gw-name[data-long] { font-size: 13px; letter-spacing: -0.02em; } }
+  .gw-km { grid-column: 4; text-align: right; font-family: var(--font-display); font-size: 17px; line-height: 20px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .gw-dir { grid-column: 5; display: inline-flex; align-items: center; justify-content: center; }
+  .gw-arrow { flex: none; transition: transform var(--dur-base) var(--ease-out); }
+  .gw-band { grid-column: 6; justify-self: start; max-width: 100%; padding: 2px 6px; border-radius: var(--radius-chip); background: var(--gw-heat); color: var(--gw-on); font-size: 12px; line-height: 16px; font-weight: 600; font-style: normal; white-space: nowrap; }
+  .gw-found { grid-column: 4 / 7; justify-self: end; display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px 2px 6px; border-radius: var(--radius-chip); background: var(--color-ink); color: var(--color-paper); font-size: 13px; line-height: 18px; font-weight: 600; }
+  .gw-row[data-state="empty"] .gw-n, .gw-row[data-state="next"] .gw-n { color: var(--color-mute); }
+  .gw-row[data-state="next"], .gw-row[data-state="offer"], .gw-row[data-state="ask"] { margin-inline: -8px; padding-inline: 8px; border-top-color: transparent; border-radius: var(--radius-ctl); background: var(--color-paper); }
+  .gw-row[data-state="next"] + .gw-row, .gw-row[data-state="offer"] + .gw-row, .gw-row[data-state="ask"] + .gw-row { border-top-color: transparent; }
+  .gw-wait { grid-column: 2 / 5; min-width: 0; font-size: 14px; line-height: 18px; color: var(--color-mute); }
+  .gw-row[data-state="next"]:not([data-offers]) .gw-wait { grid-column: 2 / 7; }
+  /* the aim of the game, before the first guess: two sentences on the room of the first two rows, so nothing moves when it leaves */
+  .gw-rows > .gw-row[data-aim] { grid-row-end: span 2; min-height: calc(var(--gw-row) * 2); }
+  .gw-row[data-aim] .gw-wait { color: var(--color-ink); text-wrap: pretty; }
+  .gw-row[data-under] { display: none; }
+  /* the sentence lies on rows 1 and 2: both numbers stay in the margin, so the list does not count 1, 3, 4 */
+  .gw-row[data-aim] .gw-n::after { content: "2"; display: block; margin-top: calc(var(--gw-row) - 16px); }
+  /* the German tip is wider than a 320 px phone: two lines instead of a cut word */
+  @media (max-width: 359px) { .gw-tip { width: max-content; white-space: normal; text-wrap: balance; } }
+  .gw-quiet { grid-column: 5 / 7; justify-self: end; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-block: -4px; padding-left: 8px; font-size: 14px; line-height: 18px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--color-faint); text-underline-offset: 3px; white-space: nowrap; }
+  .gw-row[data-state="waiting"] .gw-name, .gw-row[data-state="clue"] .gw-name { font-weight: 500; }
+  .gw-row[data-state="waiting"] { color: var(--color-mute); }
+  .gw-row[data-state="clue"] > svg, .gw-offer svg { grid-column: 2; }
+  .gw-spent { grid-column: 4 / 7; justify-self: end; font-size: 13px; line-height: 18px; color: var(--color-mute); white-space: nowrap; }
+  /* The two rows with something to press are taller and reach over the free row under them, so the list never moves when they come and go. */
+  .gw-row.gw-offer, .gw-row.gw-ask { position: relative; z-index: 1; min-height: var(--gw-tall); margin-block: calc((var(--gw-row) - var(--gw-tall)) / 4) calc((var(--gw-row) - var(--gw-tall)) * 3 / 4); }
+  .gw-row.gw-offer { display: block; box-shadow: inset 0 0 0 1.5px var(--color-ink); }
+  .gw-offer button { display: grid; grid-template-columns: 14px 22px minmax(0, 1fr) auto; align-items: center; column-gap: 6px; width: 100%; min-height: var(--gw-tall); text-align: left; }
+  .gw-offer .gw-spent { grid-column: 4; }
+  .gw-row.gw-ask { display: flex; align-items: center; gap: 8px; }
+  .gw-ask-line { flex: 1 1 auto; min-width: 0; font-size: 14px; line-height: 18px; font-weight: 600; }
+  .gw-mini { flex: none; min-height: 44px; padding: 0 12px; border-radius: var(--radius-btn); background: var(--color-card); font-size: 14px; line-height: 18px; font-weight: 600; white-space: nowrap; }
+  .gw-mini-ink { background: var(--color-ink); color: var(--color-paper); }
+  .gw-mini:focus-visible, .gw-quiet:focus-visible, .gw-offer button:focus-visible, .gw-bonus-tile:focus-visible { outline: 3px solid var(--color-ember); outline-offset: 2px; }
+
+  /* the dock: what you were told, the field, the guess */
+  .gw-dock .gw-entry { display: flex; flex-direction: column; gap: 8px; }
+  .gw-entry .suggest { flex: 1 1 auto; min-width: 0; }
+  .gw-entry .field input { height: 52px; background: var(--color-bar); box-shadow: inset 0 0 0 1.5px var(--color-ink); border-radius: var(--radius-btn); }
+  .gw-entry .field input::placeholder { color: var(--color-mute); }
+  /* the field is the one place a player types all game long: its focus is a heavier ink line, not the ember ring of an error */
+  .gw-entry .field input:focus-visible { outline: none; box-shadow: inset 0 0 0 2.5px var(--color-ink); }
+  .gw-entry .btn { width: 100%; }
+  .gw-entry .btn > span, .gw-entry .btn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* the field stands at the bottom edge of the table on every screen: its names open upwards */
+  .gw-entry .suggest .list { top: auto; bottom: 100%; margin: 0 0 6px; box-shadow: 0 0 0 1px var(--color-rule-field), var(--lift); }
+  /* what Enter takes, for hands on a keyboard; the sign is a picture, no part of the country's name */
+  @media (hover: hover) and (pointer: fine) {
+    .gw-entry .suggest .list li:is(:first-child, [aria-selected="true"])::after { content: "\21B5"; content: "\21B5" / ""; margin-left: auto; color: var(--color-mute); font-size: 15px; }
+    .gw-entry .suggest .list:has(li:nth-child(n+2)[aria-selected="true"]) li:first-child::after { content: none; }
+  }
+  .gw-entry .suggest.suggest-flow { display: flex; flex-direction: column-reverse; gap: 6px; }
+  .gw-entry .suggest.suggest-flow .list { position: static; margin: 0; box-shadow: none; }
+  .gw-note { max-width: 440px; margin: 0 auto 8px; padding: 8px 12px; border-radius: var(--radius-note); background: var(--color-paper); font-size: 14px; line-height: 19px; }
+  .gw-rows-keys { padding: 0; margin-bottom: 6px; }
+  .gw-rows-keys .gw-row { border-top: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    /* before the first move the field asks once, softly, to be used */
+    /* the box around the field, not the field: Safari stops painting the placeholder of an input that was animated */
+    .gw-entry[data-first] .field { animation: gw-ask 900ms var(--ease-out) 600ms 1 both; }
+    @keyframes gw-ask { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.025); } }
+  }
+  @media (min-width: 1024px) {
+    .play-stage.gw { gap: 12px; padding: 20px 28px 8px; }
+    .gw-mapbox { min-height: 260px; border-radius: var(--radius-card); }
+    .gw-rows { width: 100%; max-width: 720px; margin-inline: auto; padding: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(24px, 2.4vw, 36px); }
+    .gw-rows > :nth-child(-n+5) { grid-column: 1; }
+    .gw-rows > :nth-child(n+6), .gw-rows > .gw-cols[data-second] { grid-column: 2; }
+    .gw-rows > :nth-child(-n+2) { grid-row: 1; }
+    .gw-rows > :nth-child(3), .gw-rows > :nth-child(6) { grid-row: 2; }
+    .gw-rows > :nth-child(4), .gw-rows > :nth-child(7) { grid-row: 3; }
+    .gw-rows > :nth-child(5), .gw-rows > :nth-child(8) { grid-row: 4; }
+    .gw-cols[data-second] { display: grid; }
+    .gw-cols, .gw-row { grid-template-columns: 12px 24px minmax(0, 1fr) minmax(66px, auto) 20px 72px; column-gap: 5px; }
+    .gw-rows { --gw-row: 44px; }
+    .gw-rows-keys { display: none; }
+    .gw-dock .gw-entry { flex-direction: row; max-width: 720px; }
+    .gw-entry .btn { width: auto; flex: 0 1 auto; max-width: 60%; }
+    .gw-tip { font-size: 15px; }
+  }
+  /* the three columns of a laptop: a name such as Deutschland or Kazakhstan stays on one line */
+  @media (min-width: 1200px) { .gw-row .gw-name { font-size: 14px; } }
+  /* a laptop window: the map gives way, the field stays in view */
+  @media (min-width: 1024px) and (max-height: 859px) {
+    .play-stage.gw { gap: 8px; padding: 12px 28px 4px; }
+    .gw-mapbox { min-height: 190px; }
+    .gw-rows { --gw-row: 40px; }
+  }
+
+  /* a tablet on its side and the narrowest of three columns: one column of rows, so a country keeps its name in one piece */
+  @media (min-width: 1024px) and (max-width: 1119px), (min-width: 1200px) and (max-width: 1319px) {
+    .gw-rows { --gw-row: 34px; --gw-tall: 44px; grid-template-columns: minmax(0, 1fr); }
+    .gw-rows > :nth-child(n) { grid-column: 1; grid-row: auto; }
+    .gw-cols[data-second] { display: none; }
+    .gw-row .gw-name { font-size: 15px; }
+  }
+
+  /* The narrowest phones have 64 px for a name beside its distance, and every fourth name was torn: there the distance
+     stands under the name. */
+  @media (max-width: 339px) {
+    .gw-rows { --gw-row: 38px; }
+    .gw-rows > .gw-cols { display: none; }
+    .gw-row { grid-template-columns: 14px 22px minmax(0, 1fr) 0 20px 74px; }
+    .gw-row > .gw-n, .gw-row > .flag, .gw-row > svg, .gw-row .gw-dir, .gw-row .gw-band, .gw-row .gw-found, .gw-row .gw-wait, .gw-row .gw-quiet { grid-row: 1 / span 2; }
+    .gw-row .gw-name { padding-block: 0; font-size: 14px; line-height: 17px; }
+    .gw-row .gw-km { grid-column: 3; grid-row: 2; text-align: left; font-size: 15px; line-height: 18px; }
+  }
+
+  /* a phone on its side: two columns of rows, field and button in one line, so nothing is covered at 390 px of height */
+  @media (min-width: 600px) and (max-width: 1023px) and (max-height: 520px) {
+    .play-stage.gw { gap: 4px; padding-bottom: 0; }
+    .gw-mapbox { min-height: 72px; }
+    .gw-rows { --gw-row: 32px; --gw-tall: 44px; }
+    .gw-rows { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 28px; }
+    .gw-rows > :nth-child(-n+5) { grid-column: 1; }
+    .gw-rows > :nth-child(n+6), .gw-rows > .gw-cols[data-second] { grid-column: 2; }
+    .gw-rows > :nth-child(-n+2) { grid-row: 1; }
+    .gw-rows > :nth-child(3), .gw-rows > :nth-child(6) { grid-row: 2; }
+    .gw-rows > :nth-child(4), .gw-rows > :nth-child(7) { grid-row: 3; }
+    .gw-rows > :nth-child(5), .gw-rows > :nth-child(8) { grid-row: 4; }
+    .gw-cols[data-second] { display: grid; }
+    .gw-dock .gw-entry { flex-direction: row; }
+    .gw-entry .btn { width: auto; flex: 0 1 auto; max-width: 55%; }
+  }
+  /* Field and button stand in the column beside the map (play-shell.css), the last answer above them in full. A row is
+     about 200 px wide here: the name of the country has the first line to itself, the distance the second, and the arrow
+     stands beside both. In one line "Frankreich" had 65 px and was torn. */
+  @media (min-width: 480px) and (max-width: 1023px) and (max-height: 520px) and (orientation: landscape) {
+    .gw-rows { --gw-row: 38px; column-gap: 20px; }
+    .gw-rows > .gw-cols, .gw-rows .gw-band { display: none; }
+    .gw-row, .gw-offer button { grid-template-columns: 12px 24px minmax(0, 1fr) auto; column-gap: 6px; }
+    .gw-row > .gw-n, .gw-row > .flag, .gw-row > svg, .gw-offer .gw-n, .gw-offer svg, .gw-row .gw-dir, .gw-row .gw-wait, .gw-row .gw-quiet { grid-row: 1 / span 2; }
+    .gw-row .gw-name { padding-block: 0; font-size: 14px; line-height: 17px; }
+    .gw-row .gw-km, .gw-row .gw-spent, .gw-row .gw-found { grid-column: 3; justify-self: start; text-align: left; }
+    .gw-row .gw-km { font-size: 15px; line-height: 18px; }
+    .gw-row .gw-dir, .gw-row .gw-quiet { grid-column: 4; }
+    .gw-row .gw-wait { grid-column: 2 / 4; }
+    .gw-row[data-state="next"]:not([data-offers]) .gw-wait { grid-column: 2 / 5; }
+    .gw-rows.gw-rows-keys { grid-template-columns: minmax(0, 1fr); }
+    .gw-dock .gw-entry { flex-direction: column; }
+    .gw-entry .btn { width: 100%; max-width: none; white-space: normal; text-wrap: balance; }
+  }
+
+  /* the finished map */
+  .gw-picture { display: grid; gap: 8px; width: 100%; }
+  .gw-answer-map { position: static; aspect-ratio: 12 / 5; height: auto; border-radius: var(--radius-note); background: var(--color-card); }
+  .gw-answer-land { fill: var(--color-ink); stroke: var(--color-paper); stroke-width: 1.5px; stroke-linejoin: round; }
+  .gw-answer-ring { fill: none; stroke: var(--color-ink); stroke-width: 1.5px; }
+  .gw-route { stroke: var(--color-ink); stroke-width: 1.25px; stroke-dasharray: 4 4; stroke-linecap: round; }
+  .gw-answer-label { fill: var(--color-ink); stroke: var(--color-card); stroke-width: 5px; paint-order: stroke; vector-effect: non-scaling-stroke; stroke-linejoin: round; font-family: var(--font-display); font-weight: 600; }
+  .gw-key { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12px; line-height: 16px; color: var(--color-mute); }
+  .gw-key-dots { display: inline-flex; gap: 3px; }
+  .gw-key-dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--gw-heat); box-shadow: inset 0 0 0 1px var(--color-rule-field); }
+
+  /* review rows */
+  .gw-review-name { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+  .gw-review-name span { min-width: 0; overflow-wrap: anywhere; }
+  .gw-review-facts, .gw-review-found { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .gw-review .gw-band { grid-column: auto; }
+  .gw-review-clue { display: grid; justify-items: center; gap: 4px; padding-top: 12px; }
+  .gw-review-clue svg { width: 96px; height: 96px; }
+
+  /* the bonus round: below the result, never in front of the next game */
+  .gw-bonus { display: grid; gap: 12px; padding: 16px; border-radius: var(--radius-card); background: var(--color-card); }
+  .gw-bonus-offer { display: flex; align-items: center; gap: 12px; }
+  .gw-bonus-offer p { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; font-size: 14px; line-height: 19px; color: var(--color-mute); }
+  .gw-bonus-offer b { font-size: 16px; line-height: 21px; color: var(--color-ink); }
+  .gw-bonus-offer .btn { flex: none; width: auto; }
+  .gw-bonus-step { font-size: 13px; line-height: 18px; color: var(--color-mute); }
+  .gw-bonus-ask { display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-size: 20px; line-height: 25px; font-weight: 600; text-wrap: balance; }
+  .gw-bonus-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .gw-bonus-tile { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 10px; border-radius: var(--radius-btn); background: var(--color-paper); font-size: 15px; line-height: 19px; text-align: left; }
+  .gw-bonus-tile span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .gw-bonus-tile[data-picked] { box-shadow: inset 0 0 0 2px var(--color-ink); }
+  .gw-bonus-tile[data-mark="right"] { background: var(--color-ink); color: var(--color-paper); box-shadow: none; }
+  .gw-bonus-tile[data-mark="missed"] { box-shadow: inset 0 0 0 2px var(--color-ink); }
+  .gw-bonus-tile[data-mark="wrong"] { box-shadow: inset 0 0 0 2px var(--color-ember); color: var(--color-ember); }
+  .gw-bonus-said { font-size: 15px; line-height: 21px; }
+  .gw-bonus-links { display: flex; flex-wrap: wrap; gap: 0 20px; font-size: 13px; line-height: 18px; }
+  .gw-bonus-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-mute); text-decoration: underline; text-decoration-color: var(--color-faint); text-underline-offset: 3px; }
+  @media (max-width: 359px) { .gw-bonus-tiles { grid-template-columns: 1fr; } }
 }

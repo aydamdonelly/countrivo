@@ -47,7 +47,7 @@ stub('../src/server/admin-session.ts', { hasAdminSession: async () => allowed })
 stub('../src/server/anonymous-identity.ts', { gameDatabase: () => db });
 stub('../src/app/actions/admin.ts', Object.fromEntries(['openAdmin', 'closeAdmin', 'setNameVisibility', 'prepareTomorrowBoards', 'banNamePublisher', 'unbanNamePublisher'].map(key => [key, () => {}])));
 stub('../src/ui/clay.tsx', { Clay: () => null });
-const Admin = require('../src/app/(app)/admin/page.tsx').default;
+const Admin = require('../src/app/(en)/(app)/admin/page.tsx').default;
 function nodes(root, matches) {
   const found = [];
   function walk(value) {
@@ -81,17 +81,30 @@ await Admin(props);
 assert.equal(reads.length, 0, 'unauthenticated admin never fetches reports or device identifiers');
 
 let detail = { runId: 7, isOwn: false, gameSlug: 'country-draft', dailyDate: '2026-10-15', displayName: 'Public nickname', username: 'Public nickname', scoreDisplay: '145 / 195', scoreRaw: 145, rankDaily: 1, resultJson: null };
+// 23 December 2026: the shared run page was rebuilt. It reads the game from the table, the viewer's own history
+// from the device, and prints through its own card; the report rule it has to keep is the same.
 stub('../src/app/actions/game-runs.ts', { getRunDetail: async () => detail, getDailySummary: async () => ({ playerCount: 1 }) });
-stub('../src/lib/data/registry.ts', { getGameBySlug: () => ({ title: 'Country Draft' }) });
-stub('../src/server/boards.ts', { compactScore: value => value });
+stub('../src/content/table.ts', { gamePresentation: () => ({ title: 'Country Draft', clay: 'cl-01', done: 'done' }) });
 stub('../src/games/registry.ts', { isPlayable: () => false, RUN_DETAILS: {} });
-stub('../src/ui/index.ts', { Button: () => null, Crest: () => null, ResultPanel: () => null });
+stub('../src/lib/game-href.ts', { isDailyGame: () => true });
+stub('../src/server/you.ts', { deviceHistory: async () => ({ runs: [] }) });
+stub('../src/ui/clay.tsx', { Clay: () => null, gameClayFrame: () => ({ state: 'done', tone: 'color' }) });
+stub('../src/ui/game-play-link.tsx', { GamePlayLink: () => null });
+stub('../src/ui/site-foot.tsx', { SiteFoot: () => null });
 function ReportName() { return null; }
 stub('../src/features/social/report-name.tsx', { ReportName });
 const { RunPage } = require('../src/features/social/run-page.tsx');
 let reportControls = nodes(await RunPage({ slug: 'country-draft', runId: '7' }), node => node.type === ReportName);
 assert.equal(reportControls.length, 1, 'a public foreign nickname has report and block controls on the shared run');
 assert.equal(reportControls[0].props.runId, 7); assert.equal(reportControls[0].props.name, detail.displayName);
+detail = { ...detail, displayName: 'guest-a12bc345', username: 'guest-a12bc345' };
+reportControls = nodes(await RunPage({ slug: 'country-draft', runId: '7' }), node => node.type === ReportName);
+assert.equal(reportControls.length, 1, 'a foreign guest can be reported and blocked on the shared run too');
+assert.equal(reportControls[0].props.runId, 7); assert.equal(reportControls[0].props.name, 'A guest', 'a guest is called a guest, never by the generated name');
+for (const locale of ['en', 'de']) {
+  detail = { ...detail, displayName: 'Public nickname', username: 'Public nickname' };
+  assert.equal(nodes(await RunPage({ slug: 'country-draft', runId: '7', locale }), node => node.type === ReportName).length, 1, `the ${locale} page keeps the controls`);
+}
 detail = { ...detail, isOwn: true };
 assert.equal(nodes(await RunPage({ slug: 'country-draft', runId: '7' }), node => node.type === ReportName).length, 0, 'own results never invite self-blocking or self-reporting');
 Module._load = load;

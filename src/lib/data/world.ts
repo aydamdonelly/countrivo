@@ -43,8 +43,3 @@ export function worldStandings(iso3:string): WorldStanding[] {
     return [{category,rank:1+entries.filter((stat)=>stat>value).length,count:entries.length,value,sovereign:own}];
   });
 }
-
-/** One category's standing, or undefined when the place has no value for it. */
-export function worldStanding(iso3: string, categorySlug: string): WorldStanding | undefined {
-  return worldStandings(iso3).find((row) => row.category.slug === categorySlug);
-}

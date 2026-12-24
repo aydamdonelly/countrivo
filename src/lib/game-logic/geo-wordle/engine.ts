@@ -1,7 +1,15 @@
 import { countries, capitalsAccepted, centroids, geography, inGameGuesses, sovereignIso3 } from "@/lib/data/loader";
+import { countryStories } from "@/lib/data/country-stories";
+import { mapCountryPaths } from "@/lib/data/map-country-paths";
 import {CAPITAL_OVERRIDES} from '@/content/capitals';
+import { capitalName } from "@/i18n/capitals";
+import { countryName } from "@/i18n/countries";
+import { englishCountry } from "@/i18n/english";
+import { germanCountry, isPluralCountry, sentenceStart } from "@/i18n/german";
+import type { Locale } from "@/i18n/locale";
+import { inRegion, regionName } from "@/i18n/regions";
 import { getStatValue } from "@/lib/data/ranks";
-import { borderDistanceKm } from "@/lib/game-logic/geography";
+import { borderDistanceKm, nearestPartBox, type MapBox } from "@/lib/game-logic/geography";
 import { seededPick } from "@/lib/seeded-random";
 import type { Country } from "@/types/country";
 
@@ -138,15 +146,6 @@ export function centroidFor(iso3: string): { lat: number; lng: number } | null {
   return c ? { lat: c[0], lng: c[1] } : null;
 }
 
-/**
- * Every centroid on the board, used as the faint backdrop of the mini map:
- * plotted at low opacity the 237 points read as the continents themselves, so
- * the map needs no polygon data. Never includes which one is the answer.
- */
-export function allCentroids(): ReadonlyArray<{ iso3: string; lat: number; lng: number }> {
-  return Object.entries(centroids).map(([iso3, [lat, lng]]) => ({ iso3, lat, lng }));
-}
-
 /** Resolve the secret country object for a state. */
 export function answerCountry(state: GeoWordleState): Country | undefined {
   return byIso3.get(state.answerIso3);
@@ -227,20 +226,46 @@ export function revealOutlineClue(state:GeoWordleState):GeoWordleState {
  const used=state.guesses.length+1;
  return {...state,clueAt:state.guesses.length,phase:used>=MAX_GUESSES?"lost":"playing"};
 }
-export interface GeoAnswer {iso3:string;name:string;iso2:string;slug:string;capital:string;capitalsAccepted:readonly string[];capitalQuestion:string;capitalExplanation:string;capitalSourceUrl:string;capitalSourceLabel:string;borders:string[];region:string;nearestCountry:string|null}
+export interface GeoAnswer {
+ iso3:string;name:string;iso2:string;slug:string;capital:string;capitalsAccepted:readonly string[];capitalQuestion:string;capitalExplanation:string;
+ capitalSourceUrl:string;capitalSourceLabel:string;borders:string[];region:string;nearestCountry:string|null;
+ /** `Paraguay is in South America.`, in the reader's language. */
+ where:string;
+ /** The country's checked story with its source; null for a place without one. */
+ story:{text:string;label:string;url:string}|null;
+}
 export interface GeoWordleView {
  phase:GeoWordleState["phase"];guesses:GeoGuess[];clueAt:number|null;
  clue:{path:string;viewBox:string;label:string|null}|null;answer:GeoAnswer|null;
  answerPath:string|null;guessPaths:Record<string,string>;
+ /**
+  * The part of the closest guess its distance was measured from, as a box on the map: what the board frames its
+  * search around. It says which landmass of a scattered country counted, and nothing the row does not imply.
+  */
+ near:MapBox|null;
 }
-export function geoWordleView(state:GeoWordleState):GeoWordleView {
+/** The first sentence of a story. A day ("12. September") or a short form ("St.") ends no sentence; a year does. */
+export function firstSentence(text:string):string {
+ // A full stop ends a sentence after a word, a year, "3100 BC", "Haas III", "4:2" or "H0H 0H0", not after "St", "3" or "J".
+ // Before a number only a word of three letters counts, so that "ca. 1900" stays in one piece.
+ return text.split(/(?<=(?:[\p{Ll})”"’]{2}|\d{4}|\d:\d| BC| I{2,3}|\dH\d)[.!?])\s+(?=[\p{Lu}„“"(])|(?<=\p{Ll}{3}[.!?])\s+(?=\d)/u)[0];
+}
+/** A country's shape on the board map: the light outline every map of the site draws, the full one for a place the light atlas lacks. */
+function boardPath(iso3:string):string {return mapCountryPaths[iso3]??geography.countries[iso3]?.path??"";}
+/**
+ * What a player may see of a board, in their language. The state, the stored run and the snapshot keep their
+ * English names; German is looked up here by ISO code. The answer, its shape and its story leave only with a
+ * finished board, and a guess brings nothing but its own outline.
+ */
+export function geoWordleView(state:GeoWordleState,locale:Locale="en"):GeoWordleView {
  const answer=answerCountry(state),shape=geography.countries[state.answerIso3];
  let clue:GeoWordleView["clue"]=null;
  if(state.clueAt!==null&&answer){
   const atoll=new Set(["KIR","MHL","FSM","TUV","MDV","NRU","PLW"]);
   if(!shape||atoll.has(answer.iso3)){
    const area=getStatValue(answer.iso3,"area-km2");
-   clue={path:"",viewBox:"0 0 120 120",label:`${answer.subregion || answer.region}${area!==null ? `, ${area<1000 ? "under 1,000" : area<10000 ? "under 10,000" : "over 10,000"} km²` : ""}`};
+   const size=area===null?"":locale==="de"?`, ${area<1000?"unter 1.000":area<10000?"unter 10.000":"über 10.000"} km²`:`, ${area<1000 ? "under 1,000" : area<10000 ? "under 10,000" : "over 10,000"} km²`;
+   clue={path:"",viewBox:"0 0 120 120",label:`${regionName(answer.subregion || answer.region,locale)}${size}`};
   }else{
    const coordinates=[...shape.path.matchAll(/[ML](-?[\d.]+),(-?[\d.]+)/g)].map(m=>({x:Number(m[1]),y:Number(m[2])}));
    const xs=coordinates.map(p=>p.x),ys=coordinates.map(p=>p.y);
@@ -257,5 +282,23 @@ export function geoWordleView(state:GeoWordleState):GeoWordleView {
  const sovereign=new Set(sovereignIso3);const a=centroids[answer.iso3];
  if(a){let best=Infinity;for(const c of countries){const p=centroids[c.iso3];if(c.iso3===answer.iso3||!sovereign.has(c.iso3)||!p)continue;const distance=haversineKm(a[0],a[1],p[0],p[1]);if(distance<best){best=distance;nearestCountry=c.iso3;}}}
  }
- return {phase:state.phase,guesses:state.guesses,clueAt:state.clueAt,clue,answer:revealed&&answer?{iso3:answer.iso3,name:answer.displayName,iso2:answer.iso2,slug:answer.slug,capital:answer.capital,capitalsAccepted:capitalsAccepted[answer.iso3]??[],capitalQuestion:CAPITAL_OVERRIDES[answer.iso3]?.question??'Pick its capital.',capitalExplanation:CAPITAL_OVERRIDES[answer.iso3]?.explanation??`The capital listed for ${answer.displayName} is ${answer.capital}.`,capitalSourceUrl:CAPITAL_OVERRIDES[answer.iso3]?.sourceUrl??'/sources#countries',capitalSourceLabel:CAPITAL_OVERRIDES[answer.iso3]?.sourceLabel??'Country dataset',borders:answer.borders,region:answer.region,nearestCountry}:null,answerPath:revealed?shape?.path??null:null,guessPaths:Object.fromEntries(state.guesses.map(g=>[g.iso3,geography.countries[g.iso3]?.path??""]))};
+ const guesses=locale==="en"?state.guesses:state.guesses.map(g=>({...g,name:countryName(locale,g.iso3,g.name)}));
+ const misses=state.guesses.filter(g=>!g.correct);
+ const closest=misses.length?misses.reduce((best,g)=>g.distanceKm<best.distanceKm?g:best):null;
+ return {phase:state.phase,guesses,near:closest&&!revealed?nearestPartBox(closest.iso3,state.answerIso3):null,clueAt:state.clueAt,clue,answer:revealed&&answer?answerView(answer,nearestCountry,locale):null,
+  answerPath:revealed?boardPath(state.answerIso3)||null:null,guessPaths:Object.fromEntries(state.guesses.map(g=>[g.iso3,boardPath(g.iso3)]))};
+}
+function answerView(answer:Country,nearestCountry:string|null,locale:Locale):GeoAnswer {
+ const name=countryName(locale,answer.iso3,answer.displayName),override=CAPITAL_OVERRIDES[answer.iso3],story=countryStories[answer.iso3];
+ const german=locale==="de";
+ const capital=capitalName(locale,answer.capital),end=capital.endsWith(".")?"":".";
+ const place=answer.subregion||answer.region;
+ return {iso3:answer.iso3,name,iso2:answer.iso2,slug:answer.slug,capital,
+  capitalsAccepted:(capitalsAccepted[answer.iso3]??[]).map(city=>capitalName(locale,city)),
+  capitalQuestion:override?.words[locale].question??(german?"Welche Stadt ist die Hauptstadt?":"Pick its capital."),
+  capitalExplanation:override?.words[locale].explanation??(german?`Die Hauptstadt ${germanCountry(answer.iso3,name,"of")} ist ${capital}${end}`:`The capital of ${englishCountry(answer.iso3,name)} is ${capital}${end}`),
+  capitalSourceUrl:override?.sourceUrl??'/sources#countries',capitalSourceLabel:override?.sourceLabel??(german?'Länderdaten':'Country dataset'),
+  borders:answer.borders,region:answer.region,nearestCountry,
+  where:german?`${sentenceStart(germanCountry(answer.iso3,name,"nom"))} ${isPluralCountry(answer.iso3)?"liegen":"liegt"} ${inRegion(place,locale)}.`:`${sentenceStart(englishCountry(answer.iso3,name))} is ${inRegion(place,locale)}.`,
+  story:story?{text:story.story[locale],label:story.source.label,url:story.source.url}:null};
 }

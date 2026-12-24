@@ -1,0 +1,313 @@
+/*
+ * The frame of a game. A phone reads top to bottom: band, race line, stage, button; on a result hero, board,
+ * next game, rest. From 1024 px the game and today's board stand side by side, from 1200 px the chain of the
+ * day joins on the left. A game styles only what is inside its stage and its dock.
+ *
+ * Inside the field the secondary grey is the darker one: the usual mute falls under 4.5:1 on a game's tint.
+ */
+@layer components {
+  .play { width: 100%; max-width: 1360px; margin-inline: auto; }
+  .play-table { --color-mute: var(--color-mute-field); --color-line: var(--color-rule-field); position: relative; display: flex; flex-direction: column; min-width: 0; background: var(--game-field, var(--color-card)); }
+  .play-chain { display: none; }
+  /* the beats of a reveal, see use-telling.ts */
+  .play { --rv-breath: 400ms; --rv-truth: 360ms; --rv-gap-at: 760ms; --rv-gap: 500ms; }
+  /* --play-top: where the table begins, so that a running game ends at the lower edge of the window. --offer-h: the line
+     that offers the other language, in the header and above everything. Below 1024 px a game on its own page has no
+     header (header.css), so nothing stands above it. The map quiz measures its own top (map-quiz.tsx). */
+  .play-site:has(.language-offer) { --offer-h: 44px; }
+  .play { --play-top: 0px; }
+  .play[data-phase="live"] .play-table { min-height: calc(100svh - var(--play-top)); }
+  /* --table-h: the height a running game has in a tall window, for the games whose cards and tiles grow with it. On a tablet
+     held upright that is all the window leaves; the games start to use it at 930 px of window, which gives the table
+     754 px under the head of the home. */
+  @media (min-width: 700px) and (max-width: 1023px) and (min-height: 930px) { .play { --table-h: calc(100svh - var(--play-top)); } }
+
+  /* the band */
+  .play-bar { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 4px 6px 4px 4px; background: var(--game-accent); color: var(--color-ink); }
+  .play-back { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; border-radius: var(--radius-ctl); }
+  .play-back .navigation-status-label { display: none; }
+  .play-bar-clay { width: 36px; height: 36px; margin-left: -6px; }
+  .play-title { flex: 1 1 auto; min-width: 0; font-family: var(--font-display); font-size: 19px; line-height: 22px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .play-title small { margin-left: 8px; font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 500; color: var(--color-mute-tile); }
+  /* One round dot per round with a clear gap, also for eight and ten: a row of narrow rings read as a number ("0000000000").
+     A round still to come is a pale dot, a decided one is ink, the one that is on is paper with a ring. */
+  .round-marks { display: inline-flex; align-items: center; gap: 4px; flex: none; height: 14px; }
+  .round-marks i { position: relative; flex: none; width: 7px; height: 7px; border-radius: 4px; background: var(--color-ink); opacity: 0.3; }
+  /* a round that counts double is a tall mark: the finale shows from the first second */
+  .round-marks i[data-doubled] { height: 14px; }
+  .round-marks i[data-state] { opacity: 1; }
+  .round-marks i[data-state="now"] { background: var(--color-paper); box-shadow: 0 0 0 1.5px var(--color-ink); }
+  .round-marks i[data-state="near"] { background: linear-gradient(to top, var(--color-ink) 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px var(--color-ink); }
+  .round-marks i[data-state="miss"] { background: transparent; box-shadow: inset 0 0 0 1.5px var(--color-ink); }
+  .round-marks i[data-state="miss"]::after { content: ""; position: absolute; left: 1px; right: 1px; top: 50%; height: 1.5px; margin-top: -0.75px; background: var(--color-ink); transform: rotate(-45deg); }
+  .play-score { display: inline-flex; align-items: baseline; gap: 4px; flex: none; min-width: 44px; justify-content: flex-end; }
+  .play-score b { font-family: var(--font-display); font-size: 22px; line-height: 26px; }
+  .play-score small { font-size: 12px; line-height: 16px; color: var(--color-mute-tile); white-space: nowrap; }
+  /* A phone's band is a grid: the marks stand under the name, so the name of every game has the whole middle of the
+     band and stays on one line at 360 px, with five marks or with ten. "of 195" stands under the points. */
+  @media (max-width: 599px) {
+    .play-bar { display: grid; grid-template-columns: 44px auto minmax(0, 1fr) auto auto; grid-template-rows: 1fr auto auto 1fr; column-gap: 6px; row-gap: 3px; }
+    .play-back, .play-bar-clay, .play-score, .play-bar .game-help-trigger { grid-row: 1 / -1; }
+    .play-back { grid-column: 1; }
+    .play-bar-clay { grid-column: 2; }
+    .play-title { grid-column: 3; grid-row: 2; position: relative; overflow: visible; white-space: normal; line-height: 21px; }
+    .round-marks { grid-column: 3; grid-row: 3; justify-self: start; height: 12px; }
+    .round-marks i[data-doubled] { height: 12px; }
+    .play-score { grid-column: 4; flex-direction: column; align-items: flex-end; gap: 0; min-width: 34px; }
+    .play-bar .game-help-trigger { grid-column: 5; }
+    /* "Practice" stands under the name: behind the marks where a game has them (the band hands the word over as
+       --play-mode, and the heading keeps its own copy for a screen reader) */
+    .play-title small { display: block; margin: -1px 0 0; font-size: 11px; line-height: 13px; }
+    .play-bar[data-marks] .play-title small { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .round-marks::after { content: var(--play-mode, none); margin-left: 4px; font-size: 11px; line-height: 12px; font-weight: 500; color: var(--color-mute-tile); white-space: nowrap; }
+    .play-score b { line-height: 21px; }
+    .play-score small { font-size: 11px; line-height: 12px; }
+  }
+  @media (max-width: 379px) { .play-title { font-size: 18px; } }
+  @media (max-width: 345px) { .play-bar-clay { display: none; } }
+  .play-bar .game-help-trigger { flex: none; }
+
+  /* one line about today, a door to the board */
+  .play-race { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--color-line); font-size: 13px; line-height: 18px; color: var(--color-ink); }
+  /* the line is never cut: what does not fit beside the first half goes on in a second line, inside the same 44 px */
+  .race-text { flex: 1 1 auto; min-width: 0; text-align: left; text-wrap: pretty; }
+  .race-now { display: inline-block; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .race-next { color: var(--color-mute); font-variant-numeric: tabular-nums; }
+  .race-next::before { content: "·"; margin-right: 6px; }
+  .play-race svg { flex: none; margin-left: auto; color: var(--color-mute); }
+  .race-sheet { display: flex; flex-direction: column; gap: 12px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .race-now[data-climbed] { animation: race-climb 900ms var(--ease-out); }
+    @keyframes race-climb { 0% { color: var(--color-ember-field); transform: translateY(8px); } 30% { transform: none; } 70% { color: var(--color-ember-field); } }
+  }
+
+  /* stage and dock */
+  .play-stage { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; padding: 12px 16px; }
+  .play-stage > * { min-width: 0; }
+  .play-notice { padding: 8px 12px; margin-bottom: 8px; border-radius: var(--radius-note); background: var(--color-paper); font-size: 13px; line-height: 18px; }
+  .play-dock { position: sticky; bottom: 0; z-index: 4; padding: 8px 16px max(12px, env(safe-area-inset-bottom)); background: var(--game-field, var(--color-card)); }
+  /* "Seat Antonie van Leeuwenhoek as Army", "Guess Saint Vincent and the Grenadines": two lines rather than words up to the edge */
+  .play-dock .btn { padding-inline: 14px; white-space: normal; text-wrap: balance; }
+  /* before the first move the bottom edge says what to do, at the height the button will have */
+  .play-hint { display: flex; align-items: center; justify-content: center; min-height: var(--ctl-h-primary); text-align: center; font-size: 15px; line-height: 20px; color: var(--color-mute); }
+
+  /* a small iPhone with its address bar out leaves 553 px */
+  @media (max-width: 1023px) and (max-height: 599px) { .play-stage { padding-block: 8px; } }
+
+  /* a phone while a game runs shows the game alone */
+  @media (max-width: 1023px) {
+    .play[data-phase="live"] > .play-board { display: none; }
+    .play[data-phase="done"] { display: flex; flex-direction: column; background: var(--color-paper); }
+    .play[data-phase="done"] > .play-board { padding: 14px 16px 12px; }
+    .play-next { position: sticky; bottom: 0; z-index: 4; padding: 10px 16px max(12px, env(safe-area-inset-bottom)); background: var(--color-paper); box-shadow: 0 -1px 0 var(--color-line); }
+    .play-rest { padding: 24px 16px 40px; }
+  }
+  @media (min-width: 600px) and (max-width: 1023px) {
+    .play { max-width: 680px; }
+    .play-table { border-radius: var(--radius-card); overflow: clip; }
+    .play-dock { border-radius: 0 0 var(--radius-card) var(--radius-card); }
+  }
+
+  /* A phone on its side has 320 to 430 px of height: with band, line and button above each other the button lay on the
+     game. While a game runs the button stands beside the stage instead, and the line about today gives way; on a result
+     the board stands beside what you did, as in a wide window. From 480 px of width on, so that an upright phone whose
+     keyboard is open keeps its one column. */
+  @media (min-width: 480px) and (max-width: 1023px) and (max-height: 520px) and (orientation: landscape) {
+    .play { max-width: none; }
+    .play-table { border-radius: 0; }
+    .play-bar { min-height: 44px; padding-block: 0; }
+    .play-bar-clay { width: 32px; height: 32px; }
+    .play-race { display: none; }
+    .play[data-phase="live"] .play-table { display: grid; grid-template-columns: minmax(0, 1fr) clamp(208px, 30vw, 272px); grid-template-rows: auto minmax(0, 1fr); align-content: start; }
+    .play[data-phase="live"] .play-table > * { grid-column: 1 / -1; }
+    .play[data-phase="live"] .play-table > .play-stage { grid-column: 1; }
+    .play[data-phase="live"] .play-table > .play-dock { grid-column: 2; top: 0; bottom: auto; align-self: start; display: flex; flex-direction: column; justify-content: center; min-height: calc(100vh - 44px); min-height: calc(100svh - 44px); padding-left: 12px; background: none; }
+    .play[data-phase="done"] { display: grid; grid-template-columns: minmax(0, 1fr) clamp(248px, 38vw, 320px); grid-template-rows: auto auto 1fr; align-items: start; }
+    .play[data-phase="done"] > .play-table, .play[data-phase="done"] > .play-next { grid-column: 1; }
+    .play[data-phase="done"] > .play-board { grid-column: 2; grid-row: 1 / span 2; }
+    .play[data-phase="done"] > .play-rest { grid-column: 1 / -1; }
+    .play[data-phase="done"] > .play-next { position: static; box-shadow: none; }
+  }
+
+  /* the board's column holds one more thing on a wide screen only: a phone finds it on the home and in the result */
+  .play-aside { display: none; }
+
+  /* wide screens: three columns, the game as tall as the window */
+  @media (min-width: 1024px) {
+    .play { display: grid; grid-template-columns: minmax(0, 1fr) 304px; grid-template-rows: auto auto 1fr; column-gap: 28px; align-items: start; padding: 0 24px 24px; }
+    .play > .play-table { grid-column: 1; grid-row: 1; }
+    .play > .play-next { grid-column: 1; grid-row: 2; }
+    .play > .play-rest { grid-column: 1; grid-row: 3; }
+    .play > .play-board { grid-column: 2; grid-row: 1 / span 3; position: sticky; top: 16px; }
+    .play-table { border-radius: var(--radius-card); overflow: clip; }
+    /* --table-h is the height a running game has in a tall window. A game may let its tiles and pictures grow with it
+       (Blind Pick, Country Draft, Stat Guesser do, from 860 px of window on), so that the stage is filled and not a
+       small board over an empty third. Band 64 px, stage padding 40 px and dock 84 px are part of it. */
+    .play { --play-top: calc(88px + var(--offer-h, 0px)); --table-h: clamp(560px, calc(100svh - var(--play-top)), 860px); }
+    .play[data-phase="live"] .play-table { min-height: var(--table-h); }
+    .play-bar { gap: 14px; min-height: 64px; padding: 6px 12px; }
+    .play-bar-clay { width: 48px; height: 48px; margin-left: -8px; }
+    .play-title { font-size: 26px; line-height: 32px; }
+    .play-title small { font-size: 14px; line-height: 20px; }
+    .round-marks { gap: 6px; height: 22px; }
+    .round-marks i { width: 11px; height: 11px; border-radius: 6px; }
+    .round-marks i[data-doubled] { height: 22px; }
+    /* eight marks or more are a step smaller, and still dots with a gap */
+    .play-bar[data-many] .round-marks { gap: 5px; }
+    .play-bar[data-many] .round-marks i { width: 9px; height: 9px; }
+    .play-bar[data-many] .round-marks i[data-doubled] { height: 18px; }
+    .play-score b { font-size: 30px; line-height: 34px; }
+    .play-score small { font-size: 14px; }
+    .play-race { display: none; }
+    .play-aside { display: block; margin-top: 20px; }
+    .play-stage { padding: 20px 28px; }
+    .play-dock { padding: 8px 28px 24px; }
+    .play-dock > .btn, .play-dock > .play-hint, .play-dock > .play-dock-row { width: 100%; max-width: 440px; margin-inline: auto; }
+    .play-next { padding-top: 16px; }
+    .play-rest { padding-top: 28px; }
+  }
+  /*
+   * A laptop window (1366 x 650, 1536 x 730): what stands around a game gets lower, so that its buttons stay in the
+   * window without a scroll. Every game makes the same cut in its own styles.
+   */
+  @media (min-width: 1024px) and (max-height: 859px) {
+    .play { --play-top: calc(76px + var(--offer-h, 0px)); padding-bottom: 12px; }
+    .play[data-phase="live"] .play-table { min-height: max(500px, calc(100svh - var(--play-top))); }
+    .play-bar { min-height: 52px; padding-block: 2px; }
+    .play-bar-clay { width: 40px; height: 40px; }
+    .play-title { font-size: 23px; line-height: 28px; }
+    .play-score b { font-size: 26px; line-height: 30px; }
+    .play-stage { padding-block: 12px; }
+    .play-dock { padding-block: 4px 14px; }
+  }
+  @media (min-width: 1200px) {
+    /* the two side columns give a little on a narrow window, so the game never gets less than 630 px */
+    .play { grid-template-columns: clamp(196px, 16vw, 224px) minmax(0, 1fr) clamp(272px, 21.2vw, 304px); column-gap: clamp(20px, 2vw, 28px); }
+    .play > .play-table, .play > .play-next, .play > .play-rest { grid-column: 2; }
+    .play > .play-board { grid-column: 3; }
+    .play > .play-chain { display: block; grid-column: 1; grid-row: 1 / span 3; position: sticky; top: 16px; }
+  }
+
+  /* the chain of the day */
+  .chain { display: flex; flex-direction: column; gap: 10px; }
+  .chain-head :is(h1, h2) { font-family: var(--font-display); font-size: 21px; line-height: 26px; font-weight: 600; }
+  .chain-head p, .chain-foot { font-size: 13px; line-height: 18px; color: var(--color-mute); text-wrap: balance; }
+  .chain-foot { display: grid; gap: 4px; }
+  .chain-foot .cd { gap: 4px; white-space: normal; }
+  .chain-foot .cd b { color: var(--color-ink); font-weight: 600; white-space: nowrap; }
+  .chain-list li { border-top: 1px solid var(--color-line); }
+  .chain-list li:last-child { border-bottom: 1px solid var(--color-line); }
+  .chain-link { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 50px; padding: 4px 6px 4px 2px; color: var(--color-ink); }
+  .chain-clay { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: var(--game-accent); }
+  .chain-clay .clay-object { width: 28px; height: 28px; }
+  .chain-name { min-width: 0; font-size: 15px; line-height: 19px; font-weight: 600; }
+  .chain-name small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--color-mute); }
+  .chain-side { display: grid; justify-items: end; font-size: 12px; line-height: 16px; color: var(--color-mute); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .chain-side b { font-family: var(--font-display); font-size: 17px; line-height: 20px; color: var(--color-ink); }
+  /* A result in words ("not found", "nicht gefunden") takes two lines; on one it ran into the name of its game. */
+  .chain-side { max-width: 86px; }
+  .chain-side b { white-space: normal; text-align: right; }
+  .chain-list li[data-state="now"], .chain-list li[data-here] { background: var(--game-field); border-color: transparent; border-radius: var(--radius-note); }
+  .chain-list li[data-state="now"] .chain-link, .chain-list li[data-here] .chain-link { padding-left: 8px; margin-inline: 0; }
+  .chain-list li:is([data-state="now"], [data-here]) :is(.chain-name small, .chain-side) { color: var(--color-mute-field); }
+  .chain-list li[data-state="now"] .chain-side { color: var(--color-ember-field); font-weight: 600; }
+  .chain-list li[data-state="next"] .chain-side b { font-family: var(--font-sans); font-size: 13px; line-height: 18px; }
+  .chain-list li[data-state="done"] .chain-name small { display: none; }
+  .chain-link .navigation-status-label, .chain-disc .navigation-status-label { display: none; }
+  @media (hover: hover) { .chain-link:hover .chain-name { text-decoration: underline; text-decoration-color: var(--color-wait); text-underline-offset: 3px; } }
+  @media (max-width: 1365px) { .chain-link { grid-template-columns: 32px minmax(0, 1fr) auto; column-gap: 8px; padding-right: 4px; } .chain-clay { width: 32px; height: 32px; } .chain-list li[data-state="next"] .chain-name small { white-space: normal; } }
+  @media (max-height: 760px) { .chain-link { min-height: 44px; } .chain-name small { display: none; } }
+
+  /* on the home a phone reads the headline and the nine as a strip of discs above the game */
+  .chain-strip { display: none; }
+  .chain-place { font-variant-numeric: tabular-nums; }
+  @media (max-width: 1199px) {
+    /* header, headline and strip: the game below them still ends at the bottom edge of the window */
+    .play[data-home] { --play-top: calc(164px + var(--offer-h, 0px)); }
+    .play[data-home] > .play-chain { display: block; background: var(--color-paper); }
+    .play[data-home] .chain { gap: 6px; }
+    .play[data-home] .chain-head { padding: 0 16px; }
+    .play[data-home] .chain-head h1 { font-size: 20px; line-height: 25px; }
+    .play[data-home] .chain-head p { font-size: 14px; line-height: 19px; }
+    .play[data-home] :is(.chain-list, .chain-foot) { display: none; }
+    .play[data-home] .chain-strip { display: flex; justify-content: space-between; padding: 2px 10px 8px; }
+    .chain-strip li { flex: 1 1 0; min-width: 0; }
+    .chain-disc { position: relative; display: grid; justify-items: center; gap: 2px; min-height: 52px; color: var(--color-ink); }
+    .chain-disc .chain-clay { width: 34px; height: 34px; }
+    .chain-disc small { font-size: 11px; line-height: 14px; color: var(--color-mute); white-space: nowrap; }
+    .chain-strip li[data-state="now"] .chain-clay { box-shadow: 0 0 0 2px var(--color-paper), 0 0 0 4px var(--color-ink); }
+    .chain-strip li[data-state="now"] small { font-weight: 600; color: var(--color-ember); }
+    .chain-strip li[data-state="done"] small { font-weight: 600; color: var(--color-ink); }
+    .chain-strip li[data-state="done"] .chain-clay { opacity: 0.55; }
+  }
+  @media (min-width: 1024px) and (max-width: 1199px) {
+    /* a tablet on its side, a small laptop: headline and strip share one line, the height belongs to the game */
+    .play[data-home] { --play-top: calc(152px + var(--offer-h, 0px)); grid-template-rows: auto auto auto 1fr; row-gap: 0; }
+    .play[data-home] > .play-chain { grid-column: 1 / -1; grid-row: 1; padding-bottom: 12px; }
+    .play[data-home] .chain { flex-direction: row; align-items: center; justify-content: space-between; gap: 24px; min-height: 52px; }
+    .play[data-home] .chain-head { min-width: 0; padding: 0; }
+    .play[data-home] .chain-strip { flex: none; gap: 4px; padding: 0; }
+    .play[data-home] .chain-strip li { flex: 0 0 60px; }
+    .play[data-home] > .play-table { grid-row: 2; }
+    .play[data-home] > .play-next { grid-row: 3; }
+    .play[data-home] > .play-rest { grid-row: 4; }
+    .play[data-home] > .play-board { grid-row: 2 / span 3; }
+  }
+  /* the header is 12 px higher from 768 px on */
+  @media (min-width: 768px) and (max-width: 1023px) { .play[data-home] { --play-top: calc(176px + var(--offer-h, 0px)); } }
+  /*
+   * A short phone (below 760 visible px). A game needs about 640 px from its band to its button, and header, headline
+   * and strip stand above it. So the top is drawn tighter there and the line about today rests while the game runs
+   * (the leaderboard stands right below the board). What still lies below the window comes up with the first touch
+   * (board-glide.tsx). These rules stand here and not with the home: they answer the ones above and have to follow them.
+   */
+  @media (max-width: 1023px) and (max-height: 759px) {
+    .play-site:has(.play[data-home]) .site-header-in { height: 44px; }
+    .play[data-home] { --play-top: calc(146px + var(--offer-h, 0px)); }
+    @supports not selector(:has(a)) { .play[data-home] { margin-top: -8px; } }
+    .play[data-home] .chain { gap: 3px; }
+    .play[data-home] .chain-head h1 { font-size: 19px; line-height: 23px; }
+    .play[data-home] .chain-head p { font-size: 13px; line-height: 17px; }
+    .play[data-home] .chain-strip { padding-bottom: 5px; }
+    .play[data-home][data-phase="live"] .play-race { display: none; }
+  }
+  /* A small iPhone with its address bar out: the line under the headline rests too, so the second card shows. */
+  @media (max-width: 1023px) and (max-height: 599px) {
+    .play[data-home] { --play-top: calc(129px + var(--offer-h, 0px)); }
+    .play[data-home] .chain-head p { display: none; }
+  }
+  /* The next game lies over the lower edge of a small window: whatever takes the focus or is scrolled into view stops
+     above it, and where a shadow is not painted the bar has a line of its own. */
+  @media (max-width: 1023px) { html:has(.play[data-phase="done"] > .play-next) { scroll-padding-bottom: 136px; } }
+  @media (min-width: 480px) and (max-width: 1023px) and (max-height: 520px) and (orientation: landscape) { html:has(.play[data-phase="done"] > .play-next) { scroll-padding-bottom: 0; } }
+  @media (forced-colors: active) and (max-width: 1023px) { .play-next { border-top: 1px solid CanvasText; } }
+  @media (min-width: 1200px) { .play[data-home] .chain-head h1 { font-size: 23px; line-height: 28px; text-wrap: balance; } }
+
+  @media (forced-colors: active) {
+    .round-marks i { border: 1px solid CanvasText; }
+    .round-marks i[data-state] { background: CanvasText; forced-color-adjust: none; }
+    .play-table { border: 1px solid CanvasText; }
+  }
+  /*
+   * The parts every game's reveal is made of. Without `data-telling` they stand settled.
+   *   .rv-truth    what was true: drops in at the second beat
+   *   .rv-gap      what lies between guess and truth: comes in at the third
+   *   .rv-verdict  the word and the points: stands with the fourth
+   */
+  .play[data-telling="run"] .rv-verdict { visibility: hidden; }
+  @media (prefers-reduced-motion: no-preference) {
+    .play[data-telling="run"] .rv-truth { animation: rv-truth var(--rv-truth) steps(4, end) var(--rv-breath) backwards; }
+    .play[data-telling="run"] .rv-gap { animation: rv-gap var(--rv-gap) var(--ease-out) var(--rv-gap-at) backwards; }
+    .play[data-telling="done"] .rv-verdict { animation: rv-land 240ms steps(4, end); }
+    @keyframes rv-truth { from { opacity: 0; transform: translateY(-12px); } }
+    @keyframes rv-gap { from { opacity: 0; } }
+    @keyframes rv-land { from { transform: scale(0.88); } }
+    .play-score b { animation: num-pop 140ms var(--ease-out); }
+    .round-marks i[data-state="good"], .round-marks i[data-state="done"] { animation: round-mark 240ms steps(4, end); }
+    @keyframes round-mark { from { transform: scale(0.4); } }
+  }
+}
+@layer components {
+  .play.play-closed { display: flex; flex-direction: column; gap: 12px; padding: 32px var(--gutter); }
+  .play-closed a { text-decoration: underline; text-underline-offset: 3px; }
+}

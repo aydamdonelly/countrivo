@@ -1,0 +1,23 @@
+/* Every result this game ever had, as columns; yours in ember. */
+@layer components {
+  .all-games { width: 100%; }
+  /* a small iPhone with its address bar out: your row with the name field comes first (score-dots.css) */
+  @media (max-width: 1023px) and (max-height: 599px) { .result-told > .all-games { display: none; } }
+  .all-games-line { font-size: 14px; line-height: 20px; }
+  .all-games-chart { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; height: 56px; margin-top: 2px; box-shadow: 0 1.5px 0 var(--color-rule-field); }
+  .all-games-chart i { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; height: 100%; padding-top: 16px; }
+  .all-games-chart s { flex: none; width: 100%; max-height: 100%; border-radius: 2px 2px 0 0; background: var(--color-mute); opacity: 0.4; }
+  .all-games-chart i[data-you] s { background: var(--color-ember); opacity: 1; }
+  .all-games-chart b { flex: none; height: 16px; margin-top: -16px; font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; }
+  .all-games-chart b[data-side="left"] { align-self: flex-start; }
+  .all-games-chart b[data-side="right"] { align-self: flex-end; }
+  .all-games-ends { display: flex; justify-content: space-between; gap: 12px; padding-top: 4px; font-size: 12px; line-height: 16px; color: var(--color-mute); }
+  @media (prefers-reduced-motion: no-preference) {
+    .all-games[data-fresh] s { transform-origin: bottom; animation: all-games-grow 360ms var(--ease-out) 300ms backwards; }
+    .all-games[data-fresh] i[data-you] s { animation-delay: 620ms; }
+    .all-games[data-fresh] b { animation: all-games-you 160ms linear 900ms backwards; }
+    @keyframes all-games-grow { from { transform: scaleY(0); } }
+    @keyframes all-games-you { from { opacity: 0; } }
+  }
+  @media (forced-colors: active) { .all-games-chart s { background: CanvasText; } .all-games-chart i[data-you] s { background: Highlight; forced-color-adjust: none; } }
+}

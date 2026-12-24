@@ -1,0 +1,127 @@
+# Every check script of this repo, classified. Read by scripts/check-all.mjs. Columns are separated by one TAB:
+#   file   group   args   what it asserts
+# group:
+#   static  no server, no database, no browser.
+#   pw      no Next server, but drives Chrome through Playwright on fixtures (PLAYWRIGHT_MODULE).
+#   server  needs a local server whose POSTs cannot reach a real database (next dev is enough) and PLAYWRIGHT_MODULE.
+#   prod    as server, on a production build (next build, then next start); some read .next.
+#   never   never part of a run: writes to the production database or calls an outside service. Owner only, by hand.
+# args: "-" for none; {base} becomes COUNTRIVO_QA_BASE, {db} becomes COUNTRIVO_QA_DB (the port of a local test database).
+# A new check script must be listed here: check-all.mjs refuses to run while one is missing.
+# Shared by checks: local-games.mjs (a browser that plays on a local server) and atlas-player.mjs (the player with the data files).
+# Not checks, although named check-*: check-seo-font.ts (font widths for check-seo-source.ts) and check-seo-png.mjs (PNG reader for the SEO checks).
+check-access.mjs	server	-	Skip link first and visible, one main beside header and foot, a name on every control, one shared status region, English game names marked on German pages, 320 by 256 without sideways scroll or a tall sticky bar; 25 pages in two languages, every write aborted
+check-admin-feedback.mjs	pw	-	Admin feedback page on isolated fixtures: auth, privacy, escaping, timeout, responsive layout
+check-auto-advance.mjs	server	-	Higher or Lower one tap per round, 400 ms status line, practice recap and result at three viewports; practice route only, every POST answered or aborted locally
+check-blind-pick-data.ts	static	-	Blind Pick content gate: every statistic is fit to play, rotation keeps difficulty
+check-blind-pick-ui.mjs	server	-	Blind Pick board, placement motion and result UI through an in-memory fixture session
+check-blind-pick.mjs	static	-	Blind Pick engine: solver, one undo, hidden information, frozen boards, daily rotation
+check-board-ux.mjs	pw	-	Isolated board components: framing, explanation, secrecy, keyboard, responsive (own local http server)
+check-capital-bonus.ts	static	-	Capital bonus data: complete arrays, accepted answers, aliases, disputed capitals
+check-capital-quiz.ts	static	-	Capital Quiz engine over thousands of boards in every filter
+check-challenges.mjs	static	-	Challenge links: signatures, tampering, ownership, dates, editions, private-field exclusion
+check-cleanup.mjs	server	{db}	Nightly cleanup and forgetting a device, against the local test database: what goes, what stays
+check-click-depth.mjs	prod	--base {base}	Clicks from the home to every sitemap page
+check-contracts.ts	static	-	Game contract gate: every game builds, plays, encodes and scores from a fixed seed (npm run check:contracts)
+check-country-draft.ts	static	-	Country Draft engine, pools, ceilings and reason lines (npm run check:draft)
+check-crawler-access.ts	never	-	Fetches https://countrivo.com as each crawler (npm run check:crawlers): an outside service
+check-crowd-standing-cache.mjs	static	-	Crowd standing on the installed unstable_cache with an in-memory store: ten-minute entry, stale-while-refresh, 900 ms deadline, one key, warm retry, the refresh after a move, one log line for a lost standing
+check-crowd-standing-server.mjs	static	-	Crowd standing server module on an in-memory runs table: filters, deadline, failures, warm task
+check-crowd-standing.ts	static	-	Crowd standing: formats match engine maxima, buckets, paging, numbers, copy, block markup
+check-css-reach.mjs	static	-	Every page loads the stylesheet of every class it writes
+check-daily-activity.ts	static	-	Daily activity cookie logic
+check-daily-clay-routes.mjs	server	-	Daily completion state in first HTML, hydration, date and edition, progress, practice
+check-daily-clay.mjs	server	-	Clay assets: order, SSR mode/date/edition, colour bitmaps and padding in Chromium and WebKit (needs sharp and a WebKit binary)
+check-daily-ranks.ts	never	-	Reads the legacy game_runs through the database REST API; --fix calls a writing RPC (npm run check:ranks)
+check-data-timestamps.ts	static	-	Date rules of build-data-timestamps.ts on a temp copy: an up-to-date file is left alone, a moved key is never dated without a rule, each rule gives its date
+check-day-strip.mjs	server	-	Nine-cell day-complete strip at eight widths: 44 px cells, five over four or one row, no overlap; home progress row and grid; nine-line day share; state from cookies, no POST
+check-day-table.ts	static	-	The day table: points per board, places, goals and climbs; the line about the day in both languages, with its source and inside two lines of a phone
+check-device-country.ts	static	-	The flag the picker suggests: only where the browser names a country, never the United States from an English browser on a foreign clock
+check-device-transfer.ts	server	{db}	Device transfer against the LOCAL database: reuse, expiry, brute force, races, who may call what, what is stored (npm run check:transfer). Refuses every host but this machine
+check-discovery.ts	static	-	Discovery content: neighbour facts, border chains, capital roles, country pages
+check-draft-presentation.mjs	server	-	Country Draft presentation with fixture acknowledgements (option --mobile-layout-only)
+check-editorial-render.mjs	server	-	Narrow-screen fact, ranking and continent pages (the check itself intercepts nothing)
+check-estimate-bundle.mjs	prod	-	No built client chunk contains a flag template, an outline path or the area table (reads .next/static)
+check-estimate-graph.ts	static	-	No client file reaches the Flag Mixer or Size Up data, engines, modules or src/server through value imports
+check-estimate-html.mjs	server	--base {base}	First HTML of both games, daily and practice: complete board, no-script form, allow-listed view in the payload, seed 0, no flag image of the open round. GET only
+check-estimate-sessions.ts	static	-	Flag Mixer and Size Up on the real session code with an in-memory database: allow-listed views, no truth in any response or rendered board, exactly once, stale and duplicate requests, server-side points, snapshots, archive refusal, practice exclusion, usage batches without the migration
+check-estimate-slide.ts	static	-	How the sliders of Size Up and Flag Mixer follow a hand, as plain numbers: no jump under a press, pixel by pixel, both ends in reach
+check-estimate-ui.mjs	server	-	Flag Mixer and Size Up walkthroughs on engine-built views at five sizes in English and German: first board fits, 44 px targets, lock, reveal, retry, result; every POST answered in the browser. Takes about 300 s: run with CHECK_TIMEOUT=600
+check-europe-flags.ts	static	-	Regional flag practice boards: 365 valid boards per region
+check-feedback-board-ui.mjs	server	-	Public feedback board UI: list, votes, empty and error states, all from fixtures
+check-feedback-board.sql	never	-	SQL transaction against the real database (begin, insert, rollback); needs an owner connection
+check-feedback-board.ts	static	-	Feedback board validation, visibility and privacy
+check-feedback-moderation-ui.mjs	server	-	Feedback moderation UI: report and block flows from fixtures
+check-feedback-moderation.sql	never	-	SQL transaction against the real database; needs an owner connection
+check-feedback-moderation.ts	static	-	Feedback moderation validation and privacy
+check-first-board.mjs	never	-	Upserts and deletes a qa-rsc edition in the production countrivo_boards with the service key
+check-flag-mixer.ts	static	-	Flag Mixer data, score curve, boards, opening colours, codec, replay and landing copy
+check-flag-sprint-ui.mjs	prod	-	Flag Quiz sprint walkthrough on engine-built views (written for a production build, runs more than 20 s)
+check-flag-sprint.ts	static	-	Flag Quiz sprint engine and the real session code on an in-memory database
+check-game-copy.ts	static	-	The words under every game in both languages
+check-geo-response-performance.mjs	server	-	GeoWordle response timings with held moves (prints measurements)
+check-geo-wordle.ts	static	-	GeoWordle pool, aliases, search, seeds, replay, outcomes, bearings
+check-geography-fairness.ts	static	-	365 days of daily seeds per game: fairness and rejection counts
+check-geowordle-clarity.mjs	server	-	GeoWordle neighbour feedback and completion at 390 and 1440 px from fixtures
+check-guest-results.sql	never	-	SQL transaction against the real database; needs an owner connection
+check-help-sheet.mjs	server	-	Help sheet of every board in a browser: two languages, three sizes, keyboard
+check-german-words.ts	static	-	One German word per idea: statistic names, Tagesspiel, Runde, Ergebnis, kommt, the good result of a game
+check-howto.mjs	static	-	Help sheet: every step has its picture and its sentence, in the right size and age
+check-indexnow.ts	static	-	IndexNow mapping and an offline dry run in a temp fixture (never the real submit script against the network)
+check-input-accessibility.mjs	server	-	Keyboard and screen-reader behaviour of game inputs, report and block dialogs (option --report-only)
+check-instant-map-draft.mjs	server	-	Pinpoint and Country Draft show the next stage at once under slow, failed and stale answers
+check-instant-quick-next.mjs	server	-	Quick games show the next challenge at once under slow, failed, stale and dropped answers
+check-interaction-feedback.mjs	server	-	A slow connection acknowledges a choice without guessing its result (moves held, then aborted)
+check-intuitive-ui.mjs	server	-	Home, practice and every practice board at 320, 390 and 1440 px: no overflow, under 110 visible words, help opens (action POSTs aborted)
+check-keyboard-play.mjs	server	{base} {db}	Every daily game played from the first to the last round with the keyboard alone, at 1440x900 and 1366x650: after every key the focus is on the control that comes next and the page did not scroll; key lines only where a keyboard is likely, no "tap" in a dock, hover names on GeoWordle. Really plays, so it needs the local test database and refuses a server that does not read it. Takes about 4 minutes
+check-perfect-play.mjs	server	{base} {db}	Right answers earn full scores: the nine dailies played through by a player who looks everything up in the public data files, English on a phone, German on a computer; plays only on a local server whose test database it can read, and refuses otherwise
+check-leaderboard-entry.mjs	server	-	Leaderboard page at 320, 390 and 1440 px: Blind Pick order and target (en, de), shared places and clay awards, report and block form, twenty-letter names, "Delete my name and results" on /privacy; every POST answered in the browser. Needs players on today's local boards
+check-legacy-css.mjs	prod	-	Modern and isolated legacy CSS layouts match on phone and desktop (reads built CSS)
+check-map-quiz.ts	static	-	Map quiz engine and maps
+check-motion-feedback.mjs	server	-	Answer motion under normal and reduced motion with synthetic acknowledgements
+check-name-moderation.mjs	static	-	Name moderation pages with isolated records: reports, ordering, withdrawn names, admin authorisation
+check-native-bootstrap.mjs	static	-	Capacitor bootstrap with isolated modules: hung, rejected and missing services
+check-native-map-navigation.mjs	server	-	Map gestures do not navigate, back and forward work (WebKit too when PLAYWRIGHT_WEBKIT is set)
+check-navigation-feedback.mjs	prod	-	Click acknowledgement while real RSC requests are held; needs the prefetch of a production server (next dev sends none); all writes blocked
+check-first-screen.mjs	static	-	A first visit: no device lookup for a new browser, nothing fetched ahead but the next game, two files for the games' styles, lazy pictures, font swap
+check-navigation-freshness.mjs	static	-	Mutation handlers with in-memory persistence: no move names a path, boards emptied on finish and name, a page behind this browser's moves is found
+check-navigation-performance.mjs	prod	-	Keyboard intent prefetches the GeoWordle practice route and it opens fast (prefetch exists only in a production build)
+check-next-daily.ts	static	-	Next-game handoff, pure: the first unfinished daily after the one just finished in table order, wrapping around, and the share text of a full day
+check-optional-result-context.mjs	static	-	Optional result context: success, error, deadline, late rejection, timer cleanup
+check-party.ts	static	-	Party rooms: codes, deal, standing, import graph, migration
+check-player-name.ts	static	-	Names on boards and in rooms: slurs, insults, reserved words and addresses refused; real names and every country pass
+check-pinpoint.ts	static	-	Pinpoint geometry, secrecy, scoring and codec over 30 boards
+check-play-feedback.mjs	server	-	Play shell and slow or offline feedback; moves intercepted
+check-published-statistics.ts	static	-	Published statistics and generated boards (with --base={base} it adds read-only GETs)
+check-quick-daily.mjs	never	-	Plays the real ten-call daily through the UI and saves a real run
+check-quick-previews.mjs	static	-	Quick game previews: next public challenges, answers stay hidden
+check-quiz-pages.mjs	prod	-	Quiz pages by region in a real browser; about 850 s for all 17 topics, give it CHECK_TIMEOUT=1700 (QUIZ_ONLY=<slug> for one, QUIZ_TRACE=1 to see where it is)
+check-ranked-leaderboards.sql	never	-	SQL transaction against the real database; needs an owner connection
+check-remembered-name.mjs	static	-	Which name a finished daily carries by itself: the last named daily of the device, never a practice name; real module on an in-memory table
+check-reminder.ts	static	-	Daily reminder rules
+check-render.mjs	server	--base {base} --read-only	Table redesign render regressions on every route. Without --read-only it submits real no-script moves, so the flag is mandatory
+check-result-frame.mjs	prod	-	Finished daily on the bundled real frame with the built CSS (reads .next, uses no server): first screen at eight sizes, name in the own row (refused, lost, sent three times, changed, removed), flag picker, next game by keyboard, sticky bar, all-games block, day done, practice result, name under review, unread board; en, de, reduced motion, forced colours
+check-run-projection.mjs	static	-	The run a result gets: place from the table of the day, the board only as a stand-in, hidden names, one 900 ms budget, crowd standing, lean reads (was check-leaderboard-preview.mjs)
+check-seo-metadata.ts	prod	--base {base}	Walks every sitemap URL of a local production build: title, description, canonical, og and twitter tags, JSON-LD, every share image 200 PNG 1200x630; GET only, localhost only
+check-seo-render.mjs	prod	--base {base}	Browser check of the SEO pages at 375x667, 390x844 and 1280x900: world map paint, hover, keyboard focus and links with and without JavaScript, archive row art at 44 px, the Vatican area answer; GET only, localhost only
+check-seo-source.ts	static	-	Every (seo) page through one metadata builder, image declarations against files, 294 share cards fit, sitemap dates, no area reads as 0
+check-session-fastpath.mjs	static	-	Session fast path: database call counts per move with in-memory persistence
+check-share-image-redirects.mjs	static	-	Every old share picture address has one permanent redirect to a picture route that exists: suffixes computed from the route folders with the hash of Next, compared with the build when there is one
+check-site-feedback-db.sql	never	-	SQL transaction against the real database; needs an owner connection
+check-site-feedback-ui.mjs	server	-	Site feedback dialog at four viewports; all POSTs intercepted
+check-site-feedback.ts	static	-	Site feedback validation, mapping and failure handling on a stub database
+check-size-up.ts	static	-	Size Up scoring curve, outline data against official areas, boards over 4000 seeds, stage fit, codec, payload, no d3 in src
+check-stat-practice.ts	static	-	Stat Guesser practice: country selection, daily exclusion, references
+check-stat-scale.ts	static	-	Stat Guesser's ruler: the figures under it keep a gap for every statistic, in both languages, on every width from 320 px up; a unit after the figure stands once
+check-store-texts.mjs	static	-	App Store drafts inside Apple's limits
+check-theme.mjs	static	-	Single theme and no loading states anywhere under src (npm run check:theme)
+check-usage-context.mjs	static	-	Usage queue with isolated storage and a stubbed action
+check-usage-ui.mjs	server	-	Usage transport in the browser: batching, pauses while typing; all POSTs intercepted
+check-usage.sql	never	-	SQL transaction against the real database; needs an owner connection
+check-usage.ts	static	-	Usage event validation
+check-weekly.ts	static	-	Place of the week: calendar, distance, content, secrecy
+check-weight.mjs	prod	-	What may reach a browser: kilobytes per page, map files, data modules, no answer in a file (reads .next)
+check-wide-figures.ts	server	{base} {db}	The widest figures of Higher or Lower and every country name in GeoWordle fit, 24 windows, two languages
+check-window.mjs	server	-	Every daily board whole in the window: button, question and controls at 13 sizes in two languages
+check-page-edge.mjs	server	-	Pages around the games: one left edge and two widths (frame, reading column of 1080 px) at 1280, 1440 and 1920 in two languages; no date broken in the middle at 320 to 390 px
+check-torn-words.mjs	prod	-	Every kind of page at 320, 360, 820 and 1280 px in both languages: no word torn over two lines, no figure parted from its unit

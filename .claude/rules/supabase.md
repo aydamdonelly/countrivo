@@ -1,18 +1,22 @@
 # Supabase Patterns
 
 ## Client Selection
-- Server components / server actions -> `import { createClient } from "@/lib/supabase/server"` (cookies-based)
-- Client components -> `import { createClient } from "@/lib/supabase/client"` (browser-based)
-- NEVER import server client in "use client" files
+- One client: `gameDatabase()` from `src/server/anonymous-identity.ts`, server-side only, with `COUNTRIVO_SUPABASE_SERVICE_KEY`
+- No browser client, no Supabase auth, no Realtime. `src/lib/supabase` is gone
+- NEVER import `src/server/*` in "use client" files
 
 ## Server Actions
-- Always check auth: `const { data: { user } } = await supabase.auth.getUser()`
+- No accounts: the player is the signed HttpOnly device cookie, read on the server
 - Return typed results: `{ success: boolean; data?: T; error?: string }`
 - Location: `src/app/actions/`
 - Always add "use server" directive at top of file
 
-## Multiplayer
-- Realtime rooms via `src/lib/supabase/rooms.ts` (client-side only)
-- Table: game_rooms (code, game_type, seed, status, player_count)
-- Room codes: 4 chars, no ambiguous chars (I/O/0/1 excluded)
-- Use Supabase Realtime channels for broadcast + presence
+## Tables
+- Only the isolated `countrivo_*` tables and functions; migrations in `supabase/migrations`
+- Never change the shape of stored data or an applied migration; add a new migration
+
+## Party rooms
+- `src/server/party.ts`, `src/app/actions/party.ts`, `src/lib/party`; tables `countrivo_party_*`
+- A room is polled through a server action, not through Realtime
+- Room codes: 4 letters from `BCDFGHJKMNPQRSTVWXYZ` (`src/lib/party/code.ts`)
+- Nothing of a party reaches runs or leaderboards

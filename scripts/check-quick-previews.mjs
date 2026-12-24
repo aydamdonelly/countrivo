@@ -36,18 +36,21 @@ for (const { module, project, action } of games) {
           check("Preview matches the exact public next-round projection", preview, project(next, mode, "2026-10-13"));
           check("Preview exposes only a playing stage", preview.phase, "playing");
           check("Preview cannot recursively include later rounds", preview.nextView, undefined);
-          check("Preview does not contain a share result", preview.shareText, "");
+          check("Preview carries no sentence of a result", "shareText" in preview || "comparison" in preview || "gap" in preview, false);
           check("Preview advances only one public round", preview.round, reveal.round + 1);
           if (preview.kind === "higher-or-lower") {
             check("Unknown country value remains hidden", preview.right.value, null);
-            check("Next call remains hidden", [preview.chosen, preview.correct, preview.comparison], [null, null, null]);
+            check("Next call remains hidden", [preview.chosen, preview.correct], [null, null]);
+            check("Revealed calls end with the round before", preview.calls.length, preview.round);
+            for (const locale of ["en", "de"]) { const told = project(next, mode, "2026-10-13", true, locale); check("The asked value stays hidden in every language", told.right.value, null); }
           } else if (preview.kind === "flag-quiz") {
             check("Correct flag option remains hidden", [preview.picked, preview.correctIndex, preview.fact, preview.source], [null, null, null, null]);
+            check("Answered flags end with the round before", preview.rows.length, preview.round);
             assert.match(preview.flagSrc, /^\/quiz-flags\/[a-f0-9]{40}\.svg$/); assertions++;
           } else {
-            check("Stat answer, fit, points and context remain hidden", [preview.actualValue, preview.guessValue, preview.points, preview.context, preview.gap], [null, null, null, null, null]);
+            check("Stat answer, fit, points and context remain hidden", [preview.actualValue, preview.guessValue, preview.points, preview.context], [null, null, null, []]);
+            check("Locked rounds end with the round before", preview.rows.length, preview.round);
           }
-          check("Preview history contains only answered rounds", preview.history.length <= reveal.round + 1, true);
         }
         state = next;
       }

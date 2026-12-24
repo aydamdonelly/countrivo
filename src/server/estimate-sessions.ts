@@ -8,6 +8,8 @@ import "server-only";
  * day, the archive) is prepareGameSession and commitGameSession of ./game-sessions, unchanged.
  */
 import type { GameModule } from "@/games/types";
+import { countryName } from "@/i18n/countries";
+import { DEFAULT_LOCALE, type Locale } from "@/i18n/locale";
 import type { Mode } from "@/ui/types";
 import { mulberry32 } from "@/lib/seeded-random";
 import { gameModule as flagMixer } from "@/games/flag-mixer/module";
@@ -64,11 +66,12 @@ export async function flagMixerSessionModule(mode: Mode, dateKey: string, editio
   return { ...flagMixer, create(seed: number) { return createFlagMixer(mulberry32(seed), exclude); } };
 }
 
-/** The only shape of a Flag Mixer board that leaves the server. */
-export function flagMixerSessionView(state: FlagMixerState): MixerView {
-  const view = mixerView(state);
+/** The only shape of a Flag Mixer board that leaves the server, in the language of the reader it is made for. */
+export function flagMixerSessionView(state: FlagMixerState, locale: Locale = DEFAULT_LOCALE): MixerView {
+  const project = (board: FlagMixerState) => mixerView(board, locale, (iso3, dealt) => countryName(locale, iso3, dealt));
+  const view = project(state);
   // A committed reveal also carries the next round, unlocked, through the same projector, so "Next" can show it at once.
-  return state.phase === "reveal" && state.current + 1 < state.rounds.length ? { ...view, nextView: mixerView(nextRound(state)) } : view;
+  return state.phase === "reveal" && state.current + 1 < state.rounds.length ? { ...view, nextView: project(nextRound(state)) } : view;
 }
 
 // --- Size Up ---------------------------------------------------------------------------
@@ -101,9 +104,10 @@ export async function sizeUpSessionModule(mode: Mode, dateKey: string, edition: 
   return { ...sizeUp, create(seed: number) { return createSizeUp(mulberry32(seed), { exclude }); } };
 }
 
-/** The only shape of a Size Up board that leaves the server. */
-export function sizeUpSessionView(state: SizeUpState): SizeUpView {
-  const view = sizeUpView(state);
+/** The only shape of a Size Up board that leaves the server, in the language of the reader it is made for. */
+export function sizeUpSessionView(state: SizeUpState, locale: Locale = DEFAULT_LOCALE): SizeUpView {
+  const project = (board: SizeUpState) => sizeUpView(board, locale, (iso3, dealt) => countryName(locale, iso3, dealt));
+  const view = project(state);
   // A committed reveal also carries the next pair, unlocked, through the same projector: its truth is null and its target has no area.
-  return state.phase === "reveal" && state.current + 1 < state.rounds.length ? { ...view, nextView: sizeUpView(nextPair(state)) } : view;
+  return state.phase === "reveal" && state.current + 1 < state.rounds.length ? { ...view, nextView: project(nextPair(state)) } : view;
 }

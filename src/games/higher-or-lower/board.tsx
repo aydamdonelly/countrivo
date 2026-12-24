@@ -1,82 +1,161 @@
-import type { QuickAction, HigherQuickView } from "@/games/quick-views";
-import { cn } from "@/lib/utils";
+import { useEffect, useRef, type MouseEvent as ReactMouseEvent } from "react";
+import { boardOwnsKeys, isGameHelpOpen, oncePerPress, useWindowKey } from "@/features/play/keys";
+import { PlayDock, PlayStage, useFrameTelling } from "@/features/play/shell/stage";
+import type { HigherCall, HigherQuickView, QuickAction } from "@/games/quick-views";
+import { held } from "@/games/quick-words";
+import { useLocale } from "@/i18n/context";
+import { callWords, cardParts, gapText } from "@/lib/game-logic/higher-or-lower/stats";
 import { Button } from "@/ui/button";
-import { Flag } from "@/ui/flag";
+import { ArrowDownIcon } from "@/ui/icons/arrow-down";
+import { ArrowUpIcon } from "@/ui/icons/arrow-up";
 import { CheckIcon } from "@/ui/icons/check";
 import { CrossIcon } from "@/ui/icons/cross";
-import { ArrowUpRightIcon } from "@/ui/icons/arrow-up-right";
-import { ArrowUpIcon } from "@/ui/icons/arrow-up";
-import { ArrowDownIcon } from "@/ui/icons/arrow-down";
-import { useEffect, useRef, type ReactNode } from "react";
-import { useAutoAdvance, useAutoNextSetting } from "@/games/higher-or-lower/auto-advance";
-
-/** `5.52 million` as figure and word: on a phone the word sits whole under its figure (quick-remote.css). */
-function valueParts(value: string | null): { figure: string; word: string | null } {
-  const match = /^(.*\S)\s+([A-Za-z]+)$/.exec(value ?? "");
-  return match ? { figure: match[1], word: match[2] } : { figure: value ?? "?", word: null };
-}
-/**
- * The game counts things (people, square kilometres, dollars of a whole economy). A count is written with a word from
- * ten thousand on ("677 thousand", "$405 billion") and as a bare whole number below ("468", "5 765"); no other
- * statistic prints either. One game plays one statistic, so every pair of it answers alike.
- */
-const showsCount = (view: HigherQuickView) => [view.left.value, view.right.value].some((value) => valueParts(value).word !== null || (value !== null && /^\d[\d\s]*$/.test(value)));
-/** The longest names of the pool are set a step smaller on a phone, so that none needs a third line (quick-remote.css). */
-const nameStep = (name: string) => (name.length > 28 ? 2 : name.length > 22 ? 1 : undefined);
+import { useAutoAdvance, useAutoNextSetting } from "./auto-advance";
+import { Tick } from "./tick";
+import { BREATH_MS, TICK_MS } from "./timing";
+import { higherWords, question, spokenVerdict, truthLine, unitLine } from "./words";
+import "@/games/games.css";
 
 interface BoardProps {
   view: HigherQuickView;
+  /** A move is out and nothing covers the wait. */
   busy: boolean;
+  /** Any move is out, also one the next pair already covers: a call waits until the pair is confirmed. */
+  waiting: boolean;
   /** An error notice is showing. */
-  failed?: boolean;
-  pendingChoice?: "higher" | "lower" | null;
-  /** `automatic`: the board's own timer sends this Next, not the player. */
-  send: (action: QuickAction, automatic?: boolean) => Promise<void>;
-  /** The host's status and error notice. The board places it under the buttons. */
-  notice?: ReactNode;
+  failed: boolean;
+  /** The call that is being confirmed. */
+  pendingCall: HigherCall | null;
+  act(action: QuickAction): void;
+  /** The board's own timer sends this Next, not the player. */
+  advance(): void;
 }
 
-export function Board({ view, busy, failed = false, pendingChoice, send, notice }: BoardProps) {
-  const reveal = view.phase === "reveal";
-  const controls = useRef<HTMLDivElement>(null);
-  const keyboardChoice = useRef(false);
+/** The flag of a card: the clay relief at the size the card gives it. */
+function CardFlag({ iso2 }: { iso2: string }) {
+  const code = iso2.toLowerCase();
+  // eslint-disable-next-line @next/next/no-img-element -- pre-sized local material renders
+  return <span className="hl-flag"><img src={`/clay-flags/${code}.webp`} srcSet={`/clay-flags/${code}.240.webp 240w, /clay-flags/${code}.384.webp 384w, /clay-flags/${code}.webp 640w`} sizes="(min-width: 1024px) 200px, 96px" width={96} height={72} alt="" decoding="async" /></span>;
+}
+
+/** The longest names of the pool are set a step smaller, so that none needs a third line. */
+const nameStep = (name: string) => (name.length > 24 ? 2 : name.length > 18 ? 1 : undefined);
+
+export function Board({ view, busy, waiting, failed, pendingCall, act, advance }: BoardProps) {
+  const locale = useLocale();
+  const t = higherWords(locale), calls = callWords(view.stat, locale);
+  const telling = useFrameTelling();
+  const reveal = view.phase === "reveal" && view.right.value !== null;
+  /** The verdict is out: the reveal is told, or it was never told here (a reload). */
+  const told = reveal && telling.told;
+  const root = useRef<HTMLDivElement>(null), controls = useRef<HTMLDivElement>(null);
+  const keyboard = useRef(false);
   const [autoNext, setAutoNext] = useAutoNextSetting();
-  const auto = useAutoAdvance({ reveal, round: view.round, busy, failed, enabled: autoNext, controls, advance: () => void send({ t: "next" }, true) });
+  const auto = useAutoAdvance({ reveal, told, round: view.round, busy, failed, enabled: autoNext, controls, advance });
+  const last = view.round + 1 >= view.total;
+  const answer: HigherCall | null = view.right.value === null ? null : view.right.value > view.left.value ? "higher" : "lower";
+  const winner = told ? answer === "higher" ? "asked" : "known" : null;
+  const ask = question(view.stat, view.right, locale);
+
+  function call(direction: HigherCall, event?: ReactMouseEvent<HTMLElement>) {
+    if (waiting || reveal || auto.dealing) return;
+    if (event) { if (event.detail > 1 || !auto.live(event)) return; keyboard.current = event.detail === 0; auto.arm(view.round, event); }
+    act({ t: "guess", c: direction });
+  }
+  function goOn() {
+    if (busy || !reveal) return;
+    // The first tap of an impatient player ends the telling, the next one goes on.
+    if (!telling.armed()) { telling.skip(); return; }
+    auto.cancel();
+    act({ t: "next" });
+  }
+  /** Any tap on the stage goes on, except one on a control of its own (the switch, the source). */
+  function stageTap(event: ReactMouseEvent<HTMLElement>) {
+    if (!reveal || event.detail > 1 || !auto.live(event)) return;
+    if (event.target instanceof Element && event.target.closest("button, a, summary, details, input, label")) return;
+    goOn();
+  }
+
+  // The arrows answer, Enter goes on, from anywhere on the board.
+  useWindowKey(event => {
+    if (event.metaKey || event.ctrlKey || event.altKey || isGameHelpOpen() || !boardOwnsKeys(root.current)) return;
+    const target = event.target;
+    if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+    const onControl = target instanceof HTMLElement && /^(BUTTON|A|SUMMARY)$/.test(target.tagName);
+    // Focus on a control that is not a call (help, back, the switch) keeps its keys to itself.
+    const foreign = onControl && !target.closest(".hl-controls");
+    const arrow = !foreign && (event.key === "ArrowUp" || event.key === "ArrowDown");
+    // An arrow that comes too early or is held down is no call, but it does not move the page under the game either.
+    if (arrow && (!reveal || keyboard.current)) event.preventDefault();
+    if (event.repeat) return;
+    if (arrow && !reveal) {
+      keyboard.current = true;
+      call(event.key === "ArrowUp" ? "higher" : "lower");
+    } else if (reveal && event.key === "Enter" && !onControl) {
+      event.preventDefault();
+      keyboard.current = true;
+      goOn();
+    }
+  });
+
+  // A keyboard player keeps a place to stand when the buttons change.
   useEffect(() => {
-    if (!busy && keyboardChoice.current) controls.current?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
-  }, [reveal, busy]);
-  // On a phone a value with a word takes two lines. A game that counts keeps that room for both values from its first
-  // pair to its last: the hidden value and a figure without a word then change no height, neither when a pair is
-  // dealt nor when it is revealed.
-  const twoLines = showsCount(view);
-  return <><div className="qr-higher"><div className="qr-stage-title"><p className="t-body qr-stat">{view.stat}</p>{view.doubled ? <span className="qr-multiplier t-meta" aria-label="This round counts double">×2</span> : null}</div>
-    <div className="qr-pair">{[view.left, view.right].map((country, index) => {
-      const shown = index === 1 && reveal, value = valueParts(country.value);
-      return <div className={cn("qr-country", shown && "qr-country-reveal")} key={`${index}-${country.name}`}>
-        <div><Flag iso2={country.iso2} size="s" alt="" eager /><b className="t-h3" data-long={nameStep(country.name)}>{country.name}</b>{index === 1 ? <span className="qr-mark">{reveal ? <span className={cn("qr-verdict t-body", !view.correct && "text-ember")}>{view.correct ? <CheckIcon size={18} /> : <CrossIcon size={18} />}{view.correct ? "Right" : "Wrong"}</span> : null}</span> : null}</div>
-        <b className="qr-value num" data-lines={twoLines ? 2 : undefined}><span>{value.figure}</span>{value.word ? <>{" "}<span className="qr-value-word">{value.word}</span></> : null}{shown && view.correct !== null ? <span className="qr-direction" aria-hidden="true">{(view.chosen === "higher") === view.correct ? <ArrowUpIcon size={22} /> : <ArrowDownIcon size={22} />}</span> : null}</b>
-        <small className="t-meta">{view.unit}</small>
-      </div>;
-    })}</div>
-    {/* One slot for the question and the verdict that replaces it: the question keeps its room, so Next stands where the calls stood. */}
-    <div className="qr-prompt">{reveal ? <><p key="room" className="qr-prompt-room t-h3" aria-hidden="true">{view.question}</p><p key="verdict" className={cn("qr-verdict-line t-body", !view.correct && "is-wrong")}>{view.comparison}</p></> : <p key="question" className="qr-question t-h3">{view.question}</p>}</div>
-    <p className="sr-only" role="status" aria-atomic="true">{reveal ? view.comparison ?? "" : ""}</p>
-    <div ref={controls} className="qr-call-controls" role="group" aria-label={reveal ? "Next round" : view.question}>{reveal ? <Button block variant="primary" disabled={busy} pending={busy} pendingLabel={view.round + 1 >= view.total ? "Opening result…" : "Next…"} data-auto={auto.armed ? "armed" : undefined} onClick={(event) => {
-      if (event.detail > 1 || !auto.live(event)) return;
-      keyboardChoice.current = event.detail === 0; auto.cancel(); void send({ t: "next" });
-    }}>{view.round + 1 >= view.total ? "Result" : "Next"}</Button> : <>{["higher", "lower"].map((direction) => <button className="qr-call" key={direction} type="button" disabled={busy || auto.dealing} aria-pressed={pendingChoice === direction} onClick={(event) => {
-      if (event.detail > 1 || !auto.live(event)) return;
-      keyboardChoice.current = event.detail === 0; auto.arm(view.round, event); void send({ t: "guess", c: direction === "higher" ? "higher" : "lower" });
-    }}><span className={direction === "higher" ? "up" : "down"} aria-hidden="true"><ArrowUpRightIcon size={18} /></span>{direction === "higher" ? "Higher" : "Lower"}</button>)}</>}</div>
-  </div>
-  {/* One row under the buttons in both phases, so nothing next to a finger moves. On the right the switch for the
-      automatic Next, there before the first countdown ever runs. On the left Source while a reveal rests, and the
-      host's notice: the status of a slow request in the row, an error on a line of its own between buttons and row.
-      The notice comes first in the document, so the retry of an error is reached before Source, as it is seen.
-      The row follows the board as its sibling: the board itself keeps one status region, the one of its verdict. */}
-  <div className="qr-under" data-state={failed ? "error" : undefined}>
-    {notice}
-    {reveal && !busy ? <div className="qr-info"><details onToggle={(event) => { if (event.currentTarget.open) auto.cancel(); }}><summary className="t-meta">Source</summary><p className="t-meta text-mute">{view.source}</p></details></div> : null}
-    <button type="button" role="switch" aria-checked={autoNext} className="qr-auto t-meta" onClick={() => setAutoNext(!autoNext)}>Auto next<span className="qr-auto-track" aria-hidden="true" /></button>
-  </div></>;
+    // The calls of a previewed pair are closed until the server has confirmed it: focus lands once they open.
+    if (!busy && (reveal || !waiting) && keyboard.current) controls.current?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
+  }, [reveal, busy, waiting]);
+
+  const known = cardParts(view.stat, view.left.value, locale);
+  const unit = unitLine(view.stat, view.year, locale);
+  const gap = view.right.value === null ? "" : gapText(view.stat, view.left.value, view.right.value, locale);
+  return <>
+    <PlayStage ref={root} className="hl" data-round={view.round} data-state={told ? view.correct ? "right" : "wrong" : reveal ? "telling" : "open"} onClick={stageTap}>
+      {/* One place for the question and the verdict that follows it: both keep two lines, so nothing below moves. */}
+      <div className="hl-prompt">
+        {told ? <p className="hl-verdict rv-verdict" data-ok={view.correct || undefined}>
+          <span className="hl-verdict-mark" aria-hidden="true">{view.correct ? <CheckIcon size={20} /> : <CrossIcon size={20} />}</span>
+          <span><b>{view.correct ? t.right : t.wrong}</b> {answer ? held(truthLine(view.stat, view.right, answer, locale)) : null}</span>
+        </p> : <h2 className="hl-question" data-long={ask.length > 52 || undefined}>{held(ask)}</h2>}
+      </div>
+      <div className="hl-pair" key={view.round} data-doubled={view.doubled || undefined}>
+        <div className="hl-card" data-side="known" data-win={winner === "known" || undefined}>
+          <CardFlag iso2={view.left.iso2} />
+          <div className="hl-text">
+            <b className="hl-name" data-long={nameStep(view.left.name)}>{view.left.name}</b>
+            <b className="hl-value num"><span className="hl-figure">{known.figure}</span>{known.word ? <> <span className="hl-word">{known.word}</span></> : null}</b>
+            <small className="hl-unit">{winner === "known" ? <span className="hl-gap rv-verdict">{gap}</span> : unit}</small>
+          </div>
+        </div>
+        <span className="hl-or" aria-hidden="true">{t.or}</span>
+        <div className="hl-card" data-side="asked" data-open={!reveal || undefined} data-win={winner === "asked" || undefined}>
+          <CardFlag iso2={view.right.iso2} />
+          <div className="hl-text">
+            {view.doubled ? <span className="hl-double">{t.double}</span> : null}
+            <b className="hl-name" data-long={nameStep(view.right.name)}>{view.right.name}</b>
+            <b className="hl-value num">{view.right.value === null || !reveal ? <><span className="hl-figure hl-open" aria-hidden="true">?</span><span className="sr-only">{t.open}</span></>
+              : <Tick key={view.round} stat={view.stat} value={view.right.value} locale={locale} run={!telling.told} delay={BREATH_MS} ms={TICK_MS} />}</b>
+            <small className="hl-unit">{winner === "asked" ? <span className="hl-gap rv-verdict">{gap}</span> : unit}</small>
+          </div>
+        </div>
+      </div>
+      <p className="sr-only" role="status" aria-atomic="true">{told ? spokenVerdict(view, locale) : ""}</p>
+      {/* One row at the foot of the stage in both phases: the source of the figures and the switch for the automatic Next,
+          there before the first countdown ever runs. */}
+      <div className="hl-foot">
+        <details className="hl-source" onToggle={event => { if (event.currentTarget.open) auto.cancel(); }}><summary>{t.source}</summary><p>{t.sourceLine(view.source, view.year)}</p></details>
+        <button type="button" role="switch" aria-checked={autoNext} className="hl-auto" onClick={() => setAutoNext(!autoNext)}>{t.auto}<span className="hl-auto-track" aria-hidden="true" /></button>
+      </div>
+    </PlayStage>
+    <PlayDock>
+      <div ref={controls} className="hl-controls play-dock-row" role="group" aria-label={reveal ? last ? t.result : t.next : ask}>
+        {reveal ? <Button block variant="primary" className="hl-next" disabled={busy} data-auto={auto.armed ? "armed" : undefined} onKeyDown={oncePerPress} onClick={event => {
+          if (event.detail > 1 || !auto.live(event)) return;
+          keyboard.current = event.detail === 0;
+          goOn();
+        }}>{last ? t.result : t.next}</Button> : (["lower", "higher"] as const).map(direction => <button className="hl-call" key={direction} type="button" data-call={direction}
+          disabled={waiting || auto.dealing} data-rest={pendingCall !== null && pendingCall !== direction || undefined} aria-pressed={pendingCall === direction} onKeyDown={oncePerPress} onClick={event => call(direction, event)}>
+          {direction === "higher" ? <ArrowUpIcon size={22} /> : <ArrowDownIcon size={22} />}{calls[direction]}
+        </button>)}
+      </div>
+    </PlayDock>
+  </>;
 }

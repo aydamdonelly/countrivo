@@ -1,0 +1,11 @@
+/*
+ * A question before something of this device is removed, and the sentence when it could not be done. It stands
+ * on the You page and under "Delete my name and results" on the privacy page, so its rules travel with it.
+ */
+@layer components {
+  /* The German sentence is longer than a third of a small computer's page: it may take two lines. */
+  .you-forget { height: auto; min-height: 44px; font-size: 14px; white-space: normal; text-align: left; }
+  .you-ask { display: grid; gap: 8px; width: 100%; padding: 12px; border-radius: var(--radius-card); background: var(--color-card); font-size: 14px; line-height: 20px; }
+  .you-ask > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+  .you-error { font-size: 14px; line-height: 20px; color: var(--color-ember); }
+}

@@ -1,9 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { useText } from "@/i18n/context";
+import type { Localized } from "@/i18n/locale";
 import { Flame } from "@/ui/flame";
 
-export interface StreakProps {
+const TEXT: Localized<(days: number) => string> = {
+  en: days => `${days} day streak`,
+  de: days => days === 1 ? "1 Tag in Folge" : `${days} Tage in Folge`,
+};
+
+interface StreakProps {
   /** profiles.streak_current; null for guests. */
   n: number | null;
   className?: string;
@@ -16,6 +23,7 @@ export interface StreakProps {
  * scale 1 to 1.08 to 1 over 350 ms (the element is re-keyed so the animation replays).
  */
 export function Streak({ n, className }: StreakProps) {
+  const t = useText(TEXT);
   const [prev, setPrev] = useState(n);
   const [beat, setBeat] = useState(0);
   if (n !== prev) {
@@ -24,7 +32,7 @@ export function Streak({ n, className }: StreakProps) {
   }
   const show = n != null && n > 0;
   return (
-    <span className={className ? `st ${className}` : "st"} title={show ? `${n} day streak` : undefined}>
+    <span className={className ? `st ${className}` : "st"} role={show ? "img" : undefined} aria-label={show ? t(n) : undefined} title={show ? t(n) : undefined}>
       <Flame size={18} />
       {show ? (
         <b key={beat} className={beat > 0 ? "num beat" : "num"}>

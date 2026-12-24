@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-export interface PortraitProps {
+interface PortraitProps {
   /** figures.json slug; the file is public/figures/{slug}.jpg when we have a free image. */
   slug: string;
   /** Used for the fallback monogram and the alt text. */
@@ -9,6 +9,8 @@ export interface PortraitProps {
   has: boolean;
   size?: number;
   className?: string;
+  /** A portrait far down a long page waits until it is near the window. On a board it is there at once. */
+  lazy?: boolean;
 }
 
 /**
@@ -17,7 +19,7 @@ export interface PortraitProps {
  * competitor ships one generic illustration for several different people, with a
  * disclaimer under each). Credits live on /credits.
  */
-export function Portrait({ slug, name, has, size = 44, className }: PortraitProps) {
+export function Portrait({ slug, name, has, size = 44, className, lazy }: PortraitProps) {
   const style: CSSProperties = { width: size, height: size, fontSize: size };
   const initial = name.trim().charAt(0).toUpperCase();
   return has ? (
@@ -27,8 +29,8 @@ export function Portrait({ slug, name, has, size = 44, className }: PortraitProp
       alt=""
       width={size}
       height={size}
-      loading="eager"
-      decoding="sync"
+      loading={lazy ? "lazy" : "eager"}
+      decoding={lazy ? "async" : "sync"}
       className={className ? `fig ${className}` : "fig"}
       style={style}
     />

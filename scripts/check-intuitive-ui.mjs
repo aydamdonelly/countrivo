@@ -9,10 +9,16 @@ const out='.check-render/intuitive';mkdirSync(out,{recursive:true});
 const results=[];let checks=0;
 const dailyCount=JSON.parse(readFileSync('src/data/game-registry.json','utf8')).filter(game=>game.availableModes?.includes('daily')).length;
 function check(ok,label){assert(ok,label);checks++;}
-function visibleWords(){
+// firstScreen: only the words that stand in the window as the page opens.
+function visibleWords(firstScreen){
+ // A game stands in the frame since 23 December 2026: on a wide window the chain of nine is on its left and today's board
+ // on its right, and the page ends in the foot with every place of the site. All three are lists to look up, as on the home,
+ // and are left out. What was counted before the frame is counted now against the same limit: the header and the game.
+ const skip=firstScreen?'.play-board, .chain-list, .home-rows':'.play-board, .play-chain, .site-foot';
  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let text='';
  for(let node=walker.nextNode();node;node=walker.nextNode()){
   const parent=node.parentElement;if(!parent||parent.closest('script,style,.sr-only,nextjs-portal'))continue;
+  if(skip&&parent.closest(skip))continue;
   let hidden=false;
   for(let element=parent;element;element=element.parentElement){
    if(element.tagName==='DETAILS'&&!element.open&&!element.querySelector(':scope > summary')?.contains(parent)){hidden=true;break;}
@@ -20,7 +26,7 @@ function visibleWords(){
   }
   if(hidden)continue;
   const range=document.createRange();range.selectNode(node);const box=range.getBoundingClientRect();
-  if(box.width>1&&box.height>1)text+=' '+node.textContent;
+  if(box.width>1&&box.height>1&&(!firstScreen||box.top<innerHeight&&box.bottom>0))text+=' '+node.textContent;
  }
  return text.trim().split(/\s+/).filter(Boolean).length;
 }
@@ -36,10 +42,22 @@ try {
    await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].filter(image=>{const r=image.getBoundingClientRect();return image.checkVisibility()&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;}).map(image=>image.decode().catch(()=>{})));});
    check(response?.status()===200,`${name}@${width} HTTP`);
    check(!await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),`${name}@${width} no overflow`);
-   const words=await page.evaluate(visibleWords);
-   check(words<110,`${name}@${width} must stay concise, got ${words} visible words`);
-   if(name==='home'){check(await page.locator('.daily-game-grid .game-tile-main').count()===dailyCount,`Home shows one direct choice per daily (${dailyCount}, from the registry)`);check(await page.locator('.daily-game-grid .game-tile-actions a').count()===0,'Tiles carry no per-game Practice/Archive bars');check(await page.locator('.home-more a[href="/practice"]').count()===1&&await page.locator('.home-more a[href="/archive"]').count()===1,'Practice and Archive appear once, below the grid');check(await page.locator('.daily-game-grid .game-lead').count()===1&&await page.locator('.game-lead .lead-chip').textContent()==='Start here','A first visit sees one Start here card');check(await page.locator('.btn-primary:visible').count()===1,'Home has exactly one primary action');}
-   if(name==='country-draft'){check(await page.locator('.dr-country-card').count()===3,'Draft immediately displays choices');check(await page.locator('.dr-help-details[open]').count()===0,'Draft rules do not block playing');}
+   // 23 December 2026: the home carries the day's leaderboard, the nine tiles and a foot with every place, and practice lists
+   // all eleven boards and the same foot. Their whole pages are long by design, so for these two the measure is the first
+   // screen (the window is 900 px tall); every game page is still counted whole.
+   // On a wide window the day's leaderboard and the list of the nine stand beside the board: rows of names and
+   // scores are a table to look up, not words to read first, and are left out of the count.
+   const firstScreen=name==='home'||name==='practice';
+   const words=await page.evaluate(visibleWords,firstScreen);
+   check(words<110,`${name}@${width} must stay concise, got ${words} visible words${firstScreen?' in the first screen':''}`);
+   if(name==='home'){
+    check(await page.locator('.home-tiles .home-tile-link').count()===dailyCount,`Home shows one direct choice per daily (${dailyCount}, from the registry)`);
+    check(await page.locator('.home-tiles a').count()===dailyCount,'Tiles carry no per-game Practice/Archive bars');
+    check(await page.locator('.table-home > :not(.site-foot) a[href="/practice"]').count()===1&&await page.locator('.table-home > :not(.site-foot) a[href="/archive"]').count()===1,'Practice and Archive appear once, below the tiles (the foot aside)');
+    check(await page.locator('.home-tile[data-state="now"]').count()===1&&await page.locator('.home-tile[data-state="now"]').first().evaluate(tile=>tile===tile.parentElement.firstElementChild)&&(await page.locator('h1').first().textContent())==='Nine geography games a day','A first visit sees one game ready to play, the first of the day, under one headline');
+    check(await page.locator('.table-home .btn-primary:visible').count()===0,'Below the board no primary action competes with the game');
+   }
+   if(name==='country-draft'){check(await page.locator('.dr-country').count()===3,'Draft immediately displays choices');check(await page.locator('.game-help-panel').evaluateAll(nodes=>nodes.filter(node=>getComputedStyle(node).display!=='none').length)===0,'Draft rules do not block playing');}
    const help=page.locator('.game-help-trigger');
    if(await help.count()&&await help.isVisible()) {
     await help.click();check(await page.locator('.game-help-panel:popover-open').count()===1,'Help opens natively');

@@ -1,6 +1,6 @@
 import { jsonLdProps, node, SITE_URL } from "./breadcrumbs";
 
-export interface ListJsonLdItem {
+interface ListJsonLdItem {
   /** 1-based rank. */
   position: number;
   name: string;
@@ -8,7 +8,7 @@ export interface ListJsonLdItem {
   url?: string;
 }
 
-export interface ListItemJsonLdProps {
+interface ListItemJsonLdProps {
   name: string;
   description: string;
   /** Relative path, e.g. "/lists/largest-countries". */

@@ -1,7 +1,7 @@
 import type { InputHTMLAttributes, Ref } from "react";
 import { cn } from "@/lib/utils";
 
-export interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "id"> {
+interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "id"> {
   id: string;
   /** Shown above in 12 px mute, or visually hidden with `hideLabel`. */
   label?: string;

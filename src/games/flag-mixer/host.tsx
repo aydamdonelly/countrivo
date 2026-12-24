@@ -2,26 +2,26 @@
 
 import { commitFlagMixerSession, startFlagMixerPractice } from "@/app/actions/estimate-session";
 import { EstimateRemoteHost, type EstimateGame } from "@/features/play/estimate-remote-host";
+import { estimateMark } from "@/games/estimate-views";
 import type { HostProps } from "@/games/types";
 import type { MixerView } from "@/lib/game-logic/flag-mixer/view";
-import { buildFlagMixerShare } from "@/lib/share/flag-mixer";
 import { Board } from "./board";
 import type { MixerAction } from "./codec";
-import { gradeWord } from "./format";
-import { Review } from "./result";
+import { flagMixerStory } from "./story";
 
 /** Everything the shared estimate host knows about Flag Mixer. No engine, no data file, no seed. */
 const GAME: EstimateGame<MixerView, MixerAction> = {
-  title: "Flag Mixer", extra: "of 600", rounds: 5,
+  rounds: 5, doubled: [4], max: 600,
   commit: commitFlagMixerSession, startPractice: startFlagMixerPractice,
-  next: { t: "next" }, isNext: (action) => action.t === "next",
-  Board, Review, reviewSummary: "Your five mixes",
-  outcome: gradeWord,
-  share: (view, dateKey, practice) => buildFlagMixerShare({ total: view.total, max: 600, practice, rounds: view.history.map((row) => ({ family: row.family, points: row.points, weight: row.weight })) }, dateKey),
-  pending: { lock: "Checking your mix…", next: "Opening the next flag…", result: "Opening your result…" },
-  failure: "Could not save this mix.",
+  isNext: action => action.t === "next",
+  marks: view => view.history.map(row => estimateMark(row.points)),
+  Board, story: flagMixerStory,
+  words: {
+    en: { round: (index, total) => `Flag ${index} of ${total}`, lock: "Checking your mix…", next: "Opening the next flag…", result: "Opening your result…" },
+    de: { round: (index, total) => `Flagge ${index} von ${total}`, lock: "Deine Mischung wird geprüft…", next: "Die nächste Flagge kommt…", result: "Dein Ergebnis kommt…" },
+  },
 };
 
 export function FlagMixerHost(p: HostProps) {
-  return <EstimateRemoteHost {...p} game={GAME} initialView={p.flagMixerView} />;
+  return <EstimateRemoteHost host={p} game={GAME} view={p.flagMixerView} />;
 }

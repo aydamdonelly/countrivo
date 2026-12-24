@@ -1,10 +1,10 @@
-// Builds src/assets/marks/draft-map.json: the Country Draft result artifact (P9). Natural
+// Builds src/assets/marks/draft-map.json: the small world under a finished Country Draft. Natural
 // Earth land (world-atlas 50m) plus one outline per sovereign state, projected with
-// NaturalEarth1 fitted to a 640x300 box and simplified in projected space. The board is
-// scored out of 195 and the artifact fills that many countries, so every one of the 195
-// needs its own path; the land layer underneath carries the territories and the coastline.
-// Rendered by src/games/country-draft/draft-map.tsx at any size (viewBox 0 0 640 300).
-// Run: node scripts/build-draft-map.mjs
+// NaturalEarth1 fitted to a 640x300 box and simplified in projected space. The countries that
+// gave a cabinet its people are drawn in ink; the land layer underneath carries the rest.
+// scripts/build-map-files.mjs turns it into public/maps/cabinet.<hash>.svg, the file that
+// src/games/country-draft/draft-map.tsx draws from at any size. No script of a page holds it.
+// Run: node scripts/build-draft-map.mjs, then node scripts/build-map-files.mjs
 import { geoNaturalEarth1, geoPath } from "d3-geo";
 import { feature } from "topojson-client";
 import { writeFileSync, readFileSync } from "node:fs";

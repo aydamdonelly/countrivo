@@ -52,15 +52,18 @@ for (const engine of ['chromium', ...(process.env.PLAYWRIGHT_WEBKIT ? ['webkit']
         if (native) await page.evaluate(() => Object.defineProperty(window, 'Capacitor', {configurable: true, value: {isNativePlatform: () => true}}));
         await page.evaluate(title => {
           const observer = new MutationObserver(() => {
-            const pending = document.querySelector(`a[aria-label="Play ${title}"] [aria-busy="true"]`);
-            if (pending?.textContent !== 'Opening') return;
-            console.log(`COUNTRIVO_NAV_QA ${JSON.stringify({oldPageVisible: !!document.querySelector('.daily-game-grid')})}`);
+            // 24 December 2026: the mark stands in the link only while it is pending, for the eye; the page's one status region speaks it.
+            const pending = document.querySelector(`a[aria-label="Practice ${title}"] .navigation-status[data-pending]`);
+            if (!document.querySelector('.navigation-announcer[role="status"]')?.textContent.includes('Opening…')) return;
+            if (pending?.textContent !== 'Opening…') return;
+            console.log(`COUNTRIVO_NAV_QA ${JSON.stringify({oldPageVisible: !!document.querySelector('.practice-page .practice-tiles')})}`);
             observer.disconnect();
           });
           observer.observe(document.body, {subtree: true, childList: true, attributes: true, characterData: true});
         }, title);
         armed = true;
-        const link = page.getByRole('link', {name: `Play ${title}`, exact: true});
+        // 23 December 2026: a tile of the practice page is one link, named after what it does.
+        const link = page.getByRole('link', {name: `Practice ${title}`, exact: true});
         check(await link.getAttribute('href') === `/games/${slug}/play?mode=practice`, 'The exact destination, including mode, is retained');
         await link.focus();
         await link.dispatchEvent('touchstart');
@@ -93,7 +96,7 @@ for (const engine of ['chromium', ...(process.env.PLAYWRIGHT_WEBKIT ? ['webkit']
           armed = false;
           await page.goBack({waitUntil: 'domcontentloaded'});
           await page.getByRole('heading', {name: 'Unlimited geography games', exact: true}).waitFor();
-          check(await page.getByText('Opening', {exact: true}).count() === 0, 'History return does not retain the pending label');
+          check(await page.getByText('Opening…', {exact: true}).count() === 0 && await page.locator('[aria-busy="true"], a .navigation-status').count() === 0 && await page.locator('.navigation-announcer').textContent() === '', 'History return does not retain the pending label');
         }
         check(posts === 0, 'No move or other mutation is submitted');
         check(errors.length === 0, 'No JavaScript exception occurs');
@@ -114,12 +117,12 @@ for (const engine of ['chromium', ...(process.env.PLAYWRIGHT_WEBKIT ? ['webkit']
         await page.goto(`${base}/practice`, {waitUntil: 'networkidle', timeout: 45000});
         await page.evaluate(() => Object.defineProperty(window, 'Capacitor', {configurable: true, value: {isNativePlatform: () => true}}));
         const opened = context.waitForEvent('page');
-        await page.getByRole('link', {name: 'Play GeoWordle', exact: true}).click({modifiers: [process.platform === 'darwin' ? 'Meta' : 'Control']});
+        await page.getByRole('link', {name: 'Practice GeoWordle', exact: true}).click({modifiers: [process.platform === 'darwin' ? 'Meta' : 'Control']});
         const tab = await opened;
         await tab.waitForURL('**/games/geo-wordle/play?mode=practice');
         await tab.locator('.gw-map').waitFor();
         check(new URL(page.url()).pathname === '/practice', 'A modified click keeps the original page');
-        check(await page.getByText('Opening', {exact: true}).count() === 0, 'A modified click does not leave the original link pending');
+        check(await page.getByText('Opening…', {exact: true}).count() === 0 && await page.locator('[aria-busy="true"], a .navigation-status').count() === 0 && await page.locator('.navigation-announcer').textContent() === '', 'A modified click does not leave the original link pending');
         check(posts === 0, 'A modified click submits no mutation');
         rows.push({engine, kind: 'modified-click', newTab: true, originalPageRetained: true, posts});
         console.log('chromium native branch modified-click: pass');

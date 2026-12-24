@@ -1,7 +1,9 @@
+import { englishCountry } from "@/i18n/english";
+import { sentenceStart } from "@/i18n/german";
 import { getCountriesByContinent } from "@/lib/data/countries";
 import { getStatValue } from "@/lib/data/ranks";
 import { isSovereign, notSovereignPhrase, type WorldStanding } from "@/lib/data/world";
-import { areaMiles, areaNumber, regionName } from "@/lib/seo/country-metadata";
+import { areaMiles, areaNumber, closed, regionName } from "@/lib/seo/country-metadata";
 import { ordinal } from "@/lib/utils";
 import type { Country } from "@/types/country";
 
@@ -49,8 +51,8 @@ function placed(rank: number, word: string): string {
 
 /** A territory's honest position: where it would place among the sovereign states. */
 function wouldPlace(country: Country, standing: WorldStanding, measure: string): string {
-  const name = country.displayName;
-  return ` ${name} ${notSovereignPhrase(country.iso3)}; ranked by ${measure} with the ${standing.count} sovereign states, ${name} would place ${ordinal(standing.rank)}.`;
+  const name = englishCountry(country.iso3, country.displayName);
+  return ` ${sentenceStart(name)} ${notSovereignPhrase(country.iso3)}; ranked by ${measure} with the ${standing.count} sovereign states, ${name} would place ${ordinal(standing.rank)}.`;
 }
 
 export function buildCapsules(
@@ -58,7 +60,7 @@ export function buildCapsules(
   standings: readonly WorldStanding[],
   neighbors: Country[],
 ): Capsule[] {
-  const name = country.displayName;
+  const name = englishCountry(country.iso3, country.displayName), first = sentenceStart(name);
   const capsules: Capsule[] = [];
   const standing = (slug: string) => standings.find((row) => row.category.slug === slug);
   const sovereign = isSovereign(country.iso3);
@@ -66,9 +68,8 @@ export function buildCapsules(
   if (country.capital) {
     capsules.push({
       question: `What is the capital of ${name}?`,
-      answer: sovereign
-        ? `The capital of ${name} is ${country.capital}. ${country.capital} is the seat of national government for ${name}, a country in ${regionName(country.subregion)}.`
-        : `The capital of ${name} is ${country.capital}. ${country.capital} is the main seat of government of ${name}, in ${regionName(country.subregion)}.`,
+      // No word about the seat of government: in the Netherlands, Bolivia or Benin it is another city.
+      answer: `The capital of ${name} is ${closed(country.capital)} ${first} ${sovereign ? "is a country" : "lies"} in ${regionName(country.subregion || country.continent)}.`,
     });
   }
 
@@ -78,7 +79,7 @@ export function buildCapsules(
     const rankClause = row && row.sovereign ? `, ${placed(row.rank, "largest")} population in the world` : "";
     capsules.push({
       question: `What is the population of ${name}?`,
-      answer: `${name} has a population of about ${spellCount(population)} people${rankClause}. Population figures come from World Bank estimates.${row && !row.sovereign ? wouldPlace(country, row, "population") : ""}`,
+      answer: `${first} has a population of about ${spellCount(population)} people${rankClause}. Population figures come from World Bank estimates.${row && !row.sovereign ? wouldPlace(country, row, "population") : ""}`,
     });
   }
 
@@ -88,24 +89,24 @@ export function buildCapsules(
     const rankClause = row && row.sovereign ? `, making ${name} ${placed(row.rank, "largest")} country in the world by area` : "";
     capsules.push({
       question: `How big is ${name}?`,
-      answer: `${name} covers ${areaNumber(area)} square kilometers (${areaMiles(area)} square miles)${rankClause}.${row && !row.sovereign ? wouldPlace(country, row, "area") : ""}`,
+      answer: `${first} covers ${areaNumber(area)} square kilometers (${areaMiles(area)} square miles)${rankClause}.${row && !row.sovereign ? wouldPlace(country, row, "area") : ""}`,
     });
   }
 
   if (neighbors.length === 0) {
     capsules.push({
       question: `Which countries border ${name}?`,
-      answer: `${name} shares no land border with any other country. No neighboring state can be reached from ${name} overland.`,
+      answer: `${first} shares no land border with any other country. No neighboring state can be reached from ${name} overland.`,
     });
   } else if (neighbors.length === 1) {
     capsules.push({
       question: `Which countries border ${name}?`,
-      answer: `${name} borders exactly one country: ${neighbors[0].displayName}. No other nation shares a land frontier with ${name}.`,
+      answer: `${first} borders exactly one country: ${englishCountry(neighbors[0].iso3, neighbors[0].displayName)}. No other nation shares a land frontier with ${name}.`,
     });
   } else {
     capsules.push({
       question: `Which countries border ${name}?`,
-      answer: `${name} borders ${neighbors.length} countries: ${listNames(neighbors.map((n) => n.displayName))}.`,
+      answer: `${first} borders ${neighbors.length} countries: ${listNames(neighbors.map((n) => englishCountry(n.iso3, n.displayName)))}.`,
     });
   }
 
@@ -122,7 +123,7 @@ export function buildCapsules(
   const continentSize = getCountriesByContinent(country.continent).length;
   capsules.push({
     question: `What continent is ${name} in?`,
-    answer: `${name} is in ${country.continent}, in the ${country.subregion} region. ${name} is one of ${continentSize} countries and territories in ${country.continent}.`,
+    answer: `${first} is in ${regionName(country.continent)}, in the ${country.subregion} region. ${first} is one of ${continentSize} countries and territories in ${regionName(country.continent)}.`,
   });
 
   return capsules;

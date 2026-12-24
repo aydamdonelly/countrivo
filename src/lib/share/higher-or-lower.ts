@@ -10,10 +10,10 @@
  * Practice carries the streak and no squares (it has no fixed length).
  */
 
-import { bareGameShareUrl } from "./share-utils";
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+import type { Locale } from "@/i18n/locale";
+import { shareDate, shareLink } from "./locale-link";
 
-export interface HigherOrLowerShareInput {
+interface HigherOrLowerShareInput {
   practice: boolean;
   /** `YYYY-MM-DD`, the board's Berlin day. */
   dateKey: string;
@@ -27,20 +27,19 @@ export interface HigherOrLowerShareInput {
 }
 
 /** `12 Oct` from `2026-10-12`; an unexpected key passes through unchanged. */
-export function shareDay(dateKey: string): string {
-  const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(dateKey);
-  if (!m) return dateKey;
-  return `${Number(m[2])} ${MONTHS[Number(m[1]) - 1] ?? ""}`.trim();
+function shareDay(dateKey: string, locale: Locale = "en"): string {
+  return shareDate(dateKey, locale) || dateKey;
 }
 
-export function buildHigherOrLowerShareText(input: HigherOrLowerShareInput): string {
-  const url = bareGameShareUrl("higher-or-lower");
+/** `noun` arrives in the language of the text: `population`, `Einwohnerzahl`. A German text links to the German page. */
+export function buildHigherOrLowerShareText(input: HigherOrLowerShareInput, locale: Locale = "en"): string {
+  const url = shareLink("higher-or-lower", locale, true), german = locale === "de";
   if (input.practice) {
-    return ["Countrivo Higher or Lower practice", `${input.streak} in a row on ${input.noun}`, url].join("\n");
+    return [german ? "Countrivo Higher or Lower Übung" : "Countrivo Higher or Lower practice", german ? `${input.streak} in Folge, ${input.noun}` : `${input.streak} in a row on ${input.noun}`, url].join("\n");
   }
   return [
-    `Countrivo Higher or Lower ${shareDay(input.dateKey)}`,
-    `${input.points} of ${input.max} on ${input.noun}`,
+    `Countrivo Higher or Lower ${shareDay(input.dateKey, locale)}`,
+    german ? `${input.points} von ${input.max}, ${input.noun}` : `${input.points} of ${input.max} on ${input.noun}`,
     input.hits.map((h) => (h ? "🟩" : "🟥")).join(""),
     url,
   ].join("\n");

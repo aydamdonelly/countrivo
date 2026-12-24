@@ -1,289 +1,238 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getDailySummary } from "@/app/actions/game-runs";
+/*
+ * The host of the two practice drills (Speed Flags, Capital Quiz). Their board is dealt and played in the
+ * browser: the page hands over a seed and a sealed ticket, the finished log goes back and is replayed on the
+ * server before it is saved (src/app/actions/anonymous-games.ts). That protocol is unchanged.
+ *
+ * Everything around the board is the frame of every game (shell/play-shell.tsx). A drill has no board of the
+ * day and no place: it is measured against this device's own best, which stands in the board's column
+ * together with the last runs, and "One more" is the main action after a run.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type RefObject } from "react";
 import { beginPracticeRun, submitAnonymousRun } from "@/app/actions/anonymous-games";
 import { juice } from "@/hooks/use-juice";
-import { getStorageItem, setStorageItem } from "@/lib/storage";
-import { trackPlay } from "@/lib/play-events";
-import { buildShareGrid } from "@/lib/share";
+import { useCountryName, useLocale, useText } from "@/i18n/context";
+import type { Locale, Localized } from "@/i18n/locale";
+import { trackCompletedRun, trackPlay } from "@/lib/play-events";
+import { EMPTY_DRILL, withDrillRun, type DrillRecord } from "@/types/drill";
 import type { ServerGameRun } from "@/types/server";
-import { Button } from "@/ui/button";
-import { KeyHint } from "@/ui/key-hint";
-import { NextDailies } from "@/ui/next-dailies";
-import { Progress } from "@/ui/progress";
-import { ResultPanel, failReasonText, runRank, type ResultRanks } from "@/ui/result-panel";
-import { Verdict } from "@/ui/verdict";
-import type { Action, BoardComponent, GameModule, HostProps, ResultComponent, SubmitGameRunInput, VerdictInfo } from "@/games/types";
+import type { Action, GameModule, HostProps } from "@/games/types";
 import { persistsByDefault } from "@/games/types";
-import { fetchDailyMetas } from "./actions";
+import { DrillSide, type DrillWords } from "./drill-side";
 import { juiceFor, planFor } from "./feedback";
-import { clearProgress, secondsUntilReset, writeDone, writeLockoutBelt, writeProgress } from "./persist";
+import { boardOwnsKeys, isGameHelpOpen, useWindowKey } from "./keys";
 import { replay } from "./replay";
-import { ResultFollowup, ResultFeedback } from "./result-followup";
-import type { DailyMeta } from "./server";
+import { PlayShell, type ShellSession } from "./shell/play-shell";
+import type { LiveScore, ResultStory, RoundMark, Rounds } from "./shell/types";
+import { useTelling } from "./use-telling";
 
-export interface GameHostProps<S, A extends Action> extends HostProps {
-  module: GameModule<S, A>;
-  Board: BoardComponent<S, A>;
-  Result: ResultComponent<S>;
+export interface LocalBoardProps<S, A extends Action> {
+  state: S;
+  dispatch(action: A): void;
+  /** True during a feedback window or a timed follow-up: the answers rest. */
+  busy: boolean;
+  /** This device's best in the set on the board, before this run; null before the first one. */
+  best: number | null;
+  /** Goes on the board's `PlayStage`, so the keyboard knows where the game is. */
+  stage: RefObject<HTMLDivElement | null>;
 }
 
-type Phase = "live" | "finished" | "submitting" | "settled";
+export interface LocalStory {
+  host: HostProps;
+  locale: Locale;
+  /** The best before this run; null when this was the first. */
+  best: number | null;
+  /** A country's name in the page's language. */
+  name(iso3: string, fallback: string): string;
+}
+
+/** Everything the host knows about a drill. */
+export interface LocalGame<S, A extends Action> {
+  module: GameModule<S, A>;
+  Board: ComponentType<LocalBoardProps<S, A>>;
+  /** Which of the drill's sets is on the board (`europe`), `""` where there is one only. A best belongs to a set. */
+  scope(state: S): string;
+  /** The figure a best is made of. */
+  points(state: S): number;
+  /** Out of how many, where a run has a fixed size. */
+  of(state: S): number | null;
+  /** At least one move of this board is made. */
+  started(state: S): boolean;
+  rounds?(state: S, locale: Locale): Rounds;
+  score(state: S, locale: Locale): LiveScore;
+  /** The answer that is being shown, one name per reveal, and how it went. */
+  reveal?(state: S): { id: string; mark: RoundMark } | null;
+  /** How long a reveal takes until its verdict; a quiz of four answers tells faster than a map. */
+  tellMs?: number;
+  /** The clock of the game is the wall clock: every action goes to the server with its time. */
+  timed?: boolean;
+  /** The log a fresh board starts with, so "One more" stays in the set that was played. */
+  carry?(state: S): string;
+  story(state: S, context: LocalStory): ResultStory;
+  side: Localized<DrillWords>;
+}
 
 interface BoardKey {
   seed: number;
   log: string;
   startedAt: string;
-  gen: number;
   ticket: string;
+  generation: number;
 }
 
-/**
- * The generic host (blueprint 8.1, 8.4): owns the reducer, the action log and its
- * persistence, submission, the auth hand-off, Progress / Verdict / ResultPanel / JoinRow /
- * KeyHint, keyboard binding, juice, feedback windows and the push prompt. "New board" keys a
- * fresh session with a client seed; only the first practice board needs server parity.
- */
-export function GameHost<S, A extends Action>(props: GameHostProps<S, A>) {
-  const [board, setBoard] = useState<BoardKey>({ seed: props.seed, log: props.log, startedAt: props.startedAt, gen: 0, ticket: props.runTicket ?? "" });
-  const reseed = useCallback(() => {
-    void beginPracticeRun(props.slug).then((fresh) => {
-      setBoard((b) => ({ seed: fresh.seed, log: "", startedAt: fresh.startedAt, gen: b.gen + 1, ticket: fresh.ticket }));
-    });
-  }, [props.slug]);
-  return <Session key={`${board.seed}:${board.gen}`} {...props} seed={board.seed} log={board.log} startedAt={board.startedAt} runTicket={board.ticket} onNewBoard={reseed} />;
+const TEXT: Localized<{ noBoard: string; unsaved: string; saving: string }> = {
+  en: { noBoard: "Could not open a new board. Try again.", unsaved: "This run is not saved yet. Check your connection.", saving: "Saving your run…" },
+  de: { noBoard: "Ein neues Spiel ließ sich nicht öffnen. Versuch es noch einmal.", unsaved: "Dieses Ergebnis ist noch nicht gespeichert. Prüf deine Verbindung.", saving: "Dein Ergebnis wird gespeichert…" },
+};
+
+export function GameHost<S, A extends Action>({ game, host }: { game: LocalGame<S, A>; host: HostProps }) {
+  const t = useText(TEXT);
+  const [board, setBoard] = useState<BoardKey>({ seed: host.seed, log: host.log, startedAt: host.startedAt, ticket: host.runTicket ?? "", generation: 0 });
+  const [record, setRecord] = useState<DrillRecord>(host.drill ?? EMPTY_DRILL);
+  const [opening, setOpening] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const lock = useRef(false);
+
+  const again = useCallback((carry: string) => {
+    if (lock.current) return;
+    lock.current = true;
+    setOpening(true); setFailed(false);
+    beginPracticeRun(host.slug)
+      .then(fresh => setBoard(old => ({ seed: fresh.seed, log: carry, startedAt: fresh.startedAt, ticket: fresh.ticket, generation: old.generation + 1 })))
+      .catch(() => setFailed(true))
+      .finally(() => { lock.current = false; setOpening(false); });
+  }, [host.slug]);
+
+  return <Session key={board.generation} game={game} host={host} board={board} record={record} opening={opening} openError={failed ? t.noBoard : null}
+    onAgain={again} onRun={run => setRecord(old => withDrillRun(old, run))} />;
 }
 
-function nextDailyMeta(meta: DailyMeta | undefined): string {
-  if (!meta || meta.shots === 0) return "Be the first today";
-  return `${meta.shots} ${meta.shots === 1 ? "player" : "players"}${meta.top ? ` · top ${meta.top}` : ""}`;
+interface SessionProps<S, A extends Action> {
+  game: LocalGame<S, A>;
+  host: HostProps;
+  board: BoardKey;
+  record: DrillRecord;
+  opening: boolean;
+  openError: string | null;
+  onAgain(carry: string): void;
+  onRun(run: DrillRecord["runs"][number]): void;
 }
 
-function rememberStreak(dateKey: string): void {
-  const old = getStorageItem<{ lastDate: string; current: number }>("cv_streak_v2", { lastDate: "", current: 0 });
-  if (old.lastDate === dateKey) return;
-  const previous = new Date(`${dateKey}T12:00:00Z`);
-  previous.setUTCDate(previous.getUTCDate() - 1);
-  const current = old.lastDate === previous.toISOString().slice(0, 10) ? old.current + 1 : 1;
-  setStorageItem("cv_streak_v2", { lastDate: dateKey, current });
-  document.cookie = `cv_streak=${encodeURIComponent(JSON.stringify({day: dateKey, count: current}))}; Path=/; Max-Age=31536000; SameSite=Lax`;
-}
-
-function Session<S, A extends Action>(p: GameHostProps<S, A> & { onNewBoard: () => void }) {
-  const { module, Board, Result, slug, mode, dateKey, edition, seed, title } = p;
-  const [initial] = useState(() => replay(module, seed, mode, dateKey, p.log));
+function Session<S, A extends Action>({ game, host, board, record, opening, openError, onAgain, onRun }: SessionProps<S, A>) {
+  const locale = useLocale();
+  const t = useText(TEXT);
+  const name = useCountryName();
+  const { module } = game;
+  const { slug, mode, dateKey } = host;
+  const [initial] = useState(() => replay(module, board.seed, mode, dateKey, board.log));
   const [state, setState] = useState<S>(initial.state);
+  /** The board before the last move: what the bar shows until a reveal has told its verdict. */
+  const [before, setBefore] = useState<S>(initial.state);
   const stateRef = useRef<S>(initial.state);
-  const actionsRef = useRef<A[]>(initial.actions);
-  const [phase, setPhase] = useState<Phase>(() => (module.done(initial.state) ? "finished" : "live"));
-  const phaseRef = useRef<Phase>(phase);
-  const [verdict, setVerdict] = useState<(VerdictInfo & { id: number }) | null>(null);
+  const actions = useRef<A[]>(initial.actions);
+  const timed = useRef<A[]>([]);
+  const over = useRef(false);
+  const [moved, setMoved] = useState(false);
   const [run, setRun] = useState<ServerGameRun | null>(null);
-  const [publishedName, setPublishedName] = useState<string | null>(null);
-  const timedActions = useRef<A[]>([]);
-  const [fail, setFail] = useState<string | null>(null);
-  const [shots, setShots] = useState<number | null>(p.shots);
-  const [metas, setMetas] = useState<Record<string, DailyMeta> | null>(null);
-  const [payload, setPayload] = useState<SubmitGameRunInput | null>(null);
-  const persistOff = useRef(false);
-  /** A move was made on this board in this session; gates the play_start / play_finish events. */
-  const moved = useRef(false);
-  const seq = useRef(0);
-  const clientNowAtMount = useRef(0);
-  const startedAtMs = useMemo(() => new Date(p.startedAt).getTime(), [p.startedAt]);
+  const [saving, setSaving] = useState(false);
+  const [unsaved, setUnsaved] = useState(false);
+  /** The best this run was played against, fixed when it ends. */
+  const [bestAtEnd, setBestAtEnd] = useState<number | null>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const finished = module.done(state);
+  const scope = game.scope(state);
+  const best = record.best[scope] ?? null;
 
-  useEffect(() => {
-    clientNowAtMount.current = Date.now();
-  }, []);
+  const submit = useCallback(async () => {
+    setSaving(true); setUnsaved(false);
+    try {
+      const reply = await submitAnonymousRun({ ticket: board.ticket, log: module.codec.enc(actions.current), timedActions: game.timed ? timed.current : undefined });
+      if (reply.success && reply.run) { setRun(reply.run); trackCompletedRun(slug, mode, reply.run.id); }
+      else setUnsaved(true);
+    } catch { setUnsaved(true); }
+    setSaving(false);
+  }, [board.ticket, module, game.timed, slug, mode]);
 
-  const maxAge = useCallback(() => secondsUntilReset(p.resetAt, p.serverNow, clientNowAtMount.current || Date.now()), [p.resetAt, p.serverNow]);
+  const apply = useCallback((action: A, forced: boolean) => {
+    if (over.current) return;
+    const prev = stateRef.current;
+    if (!forced && !action.ui && action.t !== "tick") {
+      const plan = planFor(module, prev);
+      if (plan && plan.busy !== false) return;
+    }
+    const next = module.reduce(prev, action);
+    const verdict = module.verdict(prev, next, action);
+    // A game with a told reveal gets one tick under the finger and the haptic of its verdict from the telling.
+    if (verdict) { if (game.reveal) juice.haptic("light"); else juiceFor(verdict); }
+    if (next === prev) return;
+    const real = !forced && !action.ui && action.t !== "tick";
+    if (real) {
+      setBefore(prev);
+      if (!actions.current.length && !timed.current.length) trackPlay("play_start", slug, mode);
+      setMoved(true);
+    }
+    stateRef.current = next;
+    setState(next);
+    if (game.timed) timed.current = [...timed.current, action];
+    if (module.persist ? module.persist(action) : persistsByDefault(action)) actions.current = [...actions.current, action];
+    if (module.done(next)) {
+      over.current = true;
+      const points = game.points(next), set = game.scope(next);
+      setBestAtEnd(record.best[set] ?? null);
+      onRun({ score: points, of: game.of(next), scope: set, day: dateKey });
+      if (module.submits) void submit();
+    }
+  }, [module, game, slug, mode, dateKey, record.best, onRun, submit]);
 
-  const setPhaseNow = useCallback((next: Phase) => {
-    phaseRef.current = next;
-    setPhase(next);
-  }, []);
+  const dispatch = useCallback((action: A) => apply(action, false), [apply]);
 
-  const submit = useCallback(
-    async (pl: SubmitGameRunInput) => {
-      setPhaseNow("submitting");
-      try {
-        const res = await submitAnonymousRun({ ticket: p.runTicket ?? "", log: module.codec.enc(actionsRef.current), timedActions: slug === "speed-flags" ? timedActions.current : undefined });
-        if (res.success && res.run) {
-          setRun(res.run);
-          setPublishedName(res.publishedName ?? null);
-          setFail(null);
-          trackPlay("run_saved", slug, mode);
-          if (mode === "daily") {
-            getDailySummary(slug, dateKey)
-              .then((s) => setShots(s.playerCount))
-              .catch(() => undefined);
-            writeDone(dateKey, edition, slug, module.scoreLabel(stateRef.current), maxAge());
-            writeLockoutBelt(slug, dateKey, edition, pl.scoreRaw, module.scoreLabel(stateRef.current));
-            clearProgress(slug);
-          }
-        } else {
-          setFail(failReasonText(res.error ?? "unknown"));
-        }
-      } catch {
-        setFail(failReasonText("network"));
-      }
-      setPhaseNow("settled");
-    },
-    [mode, slug, dateKey, edition, p.runTicket, module, maxAge, setPhaseNow],
-  );
-
-  const finish = useCallback(
-    (next: S) => {
-      setPhaseNow("finished");
-      juice.celebrate();
-      if (moved.current) trackPlay("play_finish", slug, mode);
-      const pl = module.payload(next, { mode, dateKey, startedAt: p.startedAt });
-      setPayload(pl);
-      if (mode === "daily") {
-        rememberStreak(dateKey);
-        fetchDailyMetas(dateKey)
-          .then(setMetas)
-          .catch(() => setMetas({}));
-      }
-      if (!module.submits) {
-        setPhaseNow("settled");
-        return;
-      }
-      void submit(pl);
-    },
-    [module, mode, dateKey, slug, p.startedAt, submit, setPhaseNow],
-  );
-
-  const dispatchInternal = useCallback(
-    (action: A, force: boolean) => {
-      if (phaseRef.current !== "live") return;
-      const prev = stateRef.current;
-      if (!force && !action.ui && action.t !== "tick") {
-        const plan = planFor(module, prev);
-        if (plan && plan.busy !== false) return;
-      }
-      const next = module.reduce(prev, action);
-      const v = module.verdict(prev, next, action);
-      if (v) {
-        seq.current += 1;
-        setVerdict({ ...v, id: seq.current });
-        juiceFor(v);
-      }
-      if (next === prev) return;
-      if (!moved.current && !force && action.t !== "tick") {
-        moved.current = true;
-        trackPlay("play_start", slug, mode);
-      }
-      stateRef.current = next;
-      setState(next);
-      const persist = module.persist ? module.persist(action) : persistsByDefault(action);
-      if (slug === "speed-flags") timedActions.current = [...timedActions.current, action];
-      if (persist) actionsRef.current = [...actionsRef.current, action];
-      if (persist && mode === "daily" && !persistOff.current) {
-        const ok = writeProgress({ slug, dateKey, edition, startedAtMs, log: module.codec.enc(actionsRef.current), maxAge: maxAge() });
-        if (!ok) {
-          persistOff.current = true;
-          console.warn(`[play] ${slug}: the resume log reached its 900-byte cap; further actions are not persisted`);
-        }
-      }
-      if (module.done(next)) finish(next);
-    },
-    [module, mode, slug, dateKey, edition, startedAtMs, maxAge, finish],
-  );
-
-  const dispatch = useCallback((action: A) => dispatchInternal(action, false), [dispatchInternal]);
-
-  // A board that is already complete when it arrives (the done cookie was lost): finish it after mount.
-  useEffect(() => {
-    if (!module.done(initial.state)) return;
-    const id = window.setTimeout(() => finish(stateRef.current), 0);
-    return () => window.clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount only
-  }, []);
-
-  // The timed follow-up of the current state: a feedback window, an AI move, the 60 s auto-seen.
-  const plan = useMemo(() => (phase === "live" ? planFor(module, state) : null), [module, state, phase]);
-  const busy = phase === "live" && plan !== null && plan.busy !== false;
+  // The timed follow-up of the board as it stands: the short reveal of a sprint, the lock of a new flag.
+  const plan = useMemo(() => (finished ? null : planFor(module, state)), [module, state, finished]);
+  const busy = plan !== null && plan.busy !== false;
   useEffect(() => {
     if (!plan) return;
-    const id = window.setTimeout(() => dispatchInternal(plan.then, true), plan.ms);
+    const id = window.setTimeout(() => apply(plan.then, true), plan.ms);
     return () => window.clearTimeout(id);
-  }, [plan, dispatchInternal]);
+  }, [plan, apply]);
 
+  const reveal = finished ? null : game.reveal?.(state) ?? null;
+  const telling = useTelling({ id: reveal ? `${board.generation}:${reveal.id}` : null, live: moved, mark: reveal?.mark, ms: game.tellMs });
+  const shown = telling.told ? state : before;
 
-  const shareText = useMemo(() => {
-    if (phase === "live") return "";
-    const ctx = { mode, dateKey, title, rank: run?.rankDaily ?? null };
-    if (module.share) return module.share(state, ctx);
-    return buildShareGrid({
-      gameTitle: title,
-      gameSlug: slug,
-      scoreDisplay: module.scoreLabel(state),
-      numericScore: payload?.scoreRaw,
-      maxScore: payload?.scoreMax,
-      dateKey,
-      practice: mode === "practice",
-    });
-  }, [phase, module, state, mode, dateKey, title, slug, run, payload]);
+  // The keys of the game belong to it only while the board is where the player is.
+  useWindowKey(event => {
+    if (finished || !module.keys || busy || event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
+    if (!boardOwnsKeys(stage.current) || isGameHelpOpen()) return;
+    const target = event.target;
+    if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+    // Enter and Space on a focused button already press it.
+    if ((event.key === "Enter" || event.key === " ") && target instanceof HTMLElement && target.closest("button, a, summary")) return;
+    const press = module.keys(stateRef.current, dispatch)[event.key];
+    if (!press) return;
+    event.preventDefault();
+    if (telling.armed()) press();
+    else telling.skip();
+  });
 
-  const ranks = useMemo<ResultRanks | undefined>(() => {
-    if (phase === "live") return undefined;
-    if (mode === "practice") {
-      return p.practiceBest ? { globalRank: null, globalShots: 0, friendRank: null, friendCount: 0, best: p.practiceBest } : undefined;
-    }
-    if (!run && shots === null) return undefined;
-    const globalShots = Math.max(shots ?? 0, run?.rankDaily ?? 0, run ? 1 : 0);
-    return { globalRank: run?.rankDaily ?? null, globalShots, friendRank: null, friendCount: 0 };
-  }, [phase, mode, run, shots, p.practiceBest]);
+  // "One more" deals a fresh board in place of the result: the eye goes back to its top.
+  useEffect(() => {
+    const frame = board.generation > 0 ? stage.current?.closest(".play") : null;
+    if (frame && frame.getBoundingClientRect().top < 0) frame.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [board.generation]);
 
-  const showBoard = phase === "live" || module.keepBoardOnResult;
-  const prog = module.progress(state);
+  const carry = game.carry?.(state) ?? "";
+  const session: ShellSession = {
+    run, name: null, named: () => undefined, finished, waiting: opening, closed: false, notice: null, challenge: undefined,
+    error: openError ?? (finished && unsaved && !saving ? t.unsaved : null),
+    retry: openError ? () => onAgain(carry) : finished && unsaved && !saving ? () => void submit() : undefined,
+    generation: board.generation, fresh: moved, again: () => onAgain(carry),
+  };
 
-  const nextRows = useMemo(() => {
-    if (mode !== "daily" || !metas) return null;
-    const shot = new Set([...p.shotToday, slug]);
-    return {
-      rows: p.dailies.filter((d) => !shot.has(d.slug)).map((d) => ({ slug: d.slug, title: d.title, meta: nextDailyMeta(metas[d.slug]) })),
-      shot: p.dailies.filter((d) => shot.has(d.slug)).length,
-      total: p.dailies.length,
-    };
-  }, [mode, metas, p.shotToday, p.dailies, slug]);
-
-  return (
-    <div className="play-stack" data-phase={phase}>
-      {showBoard ? <Progress {...prog} /> : null}
-      {showBoard ? <Board state={state} dispatch={dispatch} mode={mode} busy={busy} viewer={p.viewer} seed={seed} /> : null}
-      {phase === "live" ? (
-        <>
-          <Verdict tone={verdict?.tone ?? null} text={verdict?.text} delta={verdict?.delta} animate={verdict !== null} />
-          {module.keyHint ? <KeyHint>{module.keyHint}</KeyHint> : null}
-        </>
-      ) : (
-        <>
-          <ResultPanel
-            feedback={<ResultFeedback slug={slug}/>}
-            mode={mode}
-            game={title}
-            score={module.scoreLabel(state)}
-            ranks={ranks}
-            personalBest={run?.isPersonalBest === true}
-            failReason={fail}
-            practiceHref={`/games/${slug}/play?mode=practice`}
-            animateScore
-            primaryAction={<ResultFollowup slug={slug} mode={mode} score={module.scoreLabel(state)} run={run} publishedName={publishedName} onPublished={setRun} />}
-            slug={slug}
-            dateKey={mode === "daily" ? p.dateKey : undefined}
-            rank={runRank(run)}
-            share={{ text: shareText, onShare: () => trackPlay("share", slug, mode) }}
-            actions={mode === "daily" ? undefined : <Button onClick={p.onNewBoard} block>New board</Button>}
-          >
-            {fail && payload ? <Button variant="secondary" onClick={() => void submit(payload)}>Try saving again</Button> : null}
-            <Result state={state} mode={mode} run={run} />
-          </ResultPanel>
-          {nextRows ? <NextDailies rows={nextRows.rows} shot={nextRows.shot} total={nextRows.total} /> : null}
-        </>
-      )}
-    </div>
-  );
+  return <PlayShell host={host} session={session} started={game.started(state)} telling={telling}
+    rounds={game.rounds?.(shown, locale)} score={game.score(shown, locale)} pendingLabel={t.saving}
+    story={finished ? game.story(state, { host, locale, best: bestAtEnd, name }) : null}
+    side={<DrillSide slug={slug} record={record} scope={scope} words={game.side[locale]} today={dateKey} />}>
+    <game.Board state={state} dispatch={dispatch} busy={busy} best={best} stage={stage} />
+  </PlayShell>;
 }

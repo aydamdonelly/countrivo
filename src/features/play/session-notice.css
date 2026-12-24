@@ -1,6 +1,8 @@
 @layer components {
-  /* Pending and recovery share a reserved row; a failed request does not add another row. */
-  .session-notice { display: grid; align-items: center; width: 100%; min-width: 0; min-height: 44px; }
+  /* Pending and recovery share one place. In the dock of a board it floats above the button, over the foot of the
+     stage: it takes no room while there is nothing to say, and nothing moves when there is. */
+  .session-notice { display: grid; align-items: center; width: 100%; min-width: 0; }
+  .play-dock .session-notice { position: absolute; right: 0; bottom: 100%; left: 0; z-index: 2; width: auto; padding: 0 16px; pointer-events: none; }
   .session-status, .session-error { grid-area: 1 / 1; min-width: 0; }
   .session-status { color: var(--color-mute); overflow-wrap: anywhere; }
   .session-status[data-pending]::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: currentColor; vertical-align: 1px; }
@@ -11,4 +13,6 @@
   .session-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .session-error p { min-width: 0; color: var(--color-ember); overflow-wrap: anywhere; }
   .session-error .btn { flex: none; }
+  .play-dock .session-status[data-pending] { justify-self: center; padding: 4px 12px; border-radius: var(--radius-btn); background: var(--color-paper); box-shadow: 0 0 0 1px var(--color-line); }
+  .play-dock .session-error { justify-self: center; width: 100%; max-width: 440px; padding: 6px 6px 6px 14px; border-radius: var(--radius-btn); background: var(--color-paper); box-shadow: 0 0 0 1px var(--color-line); pointer-events: auto; }
 }

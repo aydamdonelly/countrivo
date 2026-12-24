@@ -16,7 +16,6 @@ export interface PublicFeedback {
   vote: FeedbackVote;
   own: boolean;
 }
-export interface FeedbackBoardQuery { beforeId?: number; limit?: number; }
 export type FeedbackBoardReply = { success: true; items: PublicFeedback[]; nextBeforeId: number | null } | { success: false; error: string };
 export interface FeedbackVoteInput { feedbackId: number; value: FeedbackVote; requestId: string; }
 export type FeedbackVoteReply = { success: true; item: PublicFeedback } | { success: false; code: 'invalid' | 'rate_limited' | 'unavailable'; error: string };

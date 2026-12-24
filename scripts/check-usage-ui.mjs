@@ -26,7 +26,8 @@ try {
     if(body?.[0]?.message){feedbackPosts++;return respond(route,{success:true});}
     return route.abort('blockedbyclient');
   });
-  await page.goto(base,{waitUntil:'networkidle'});
+  // A page with the feedback line in its foot. The home has none since 23 December 2026 (check-site-feedback-ui.mjs).
+  await page.goto(`${base}/about`,{waitUntil:'networkidle'});
   await page.getByRole('button',{name:'Give feedback',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'We’re listening.',exact:true});
   await dialog.getByRole('textbox',{name:'What should we improve?',exact:true}).fill('PRIVATE_QA_TEXT_MUST_NOT_ENTER_USAGE');
@@ -46,7 +47,8 @@ try {
   check(JSON.stringify(batches[0])===JSON.stringify(batches[1]),'Retry keeps event identifiers and payload stable');
   check(batches[0].some(event=>event.event==='feedback_submit')&&batches[0].some(event=>event.event==='feedback_result'&&event.outcome==='saved'),'Feedback attempt and confirmed response are distinct');
   check(!JSON.stringify(batches).includes('PRIVATE_QA'),'Only bounded categories reach the server action');
-  await page.getByRole('link',{name:'Leaderboard',exact:true}).click();
+  // The header's link; the foot of this page has a second one of the same name.
+  await page.locator('header').getByRole('link',{name:'Leaderboard',exact:true}).click();
   await page.waitForURL('**/leaderboard');
   const navigation=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('cv_usage_queue')??'[]'));
   check(navigation.filter(event=>event.event==='navigation').length===1,'A shared navigation link is counted once');

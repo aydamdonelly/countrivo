@@ -118,6 +118,5 @@ export const gameModule: GameModule<SpeedFlagsState, SpeedAction> = {
       "2": () => dispatch({ t: "answer", i: 1, now: Date.now() }),
     };
   },
-  keepBoardOnResult: true,
   submits: true,
 };

@@ -1,4 +1,11 @@
+import type { Locale, Localized } from "@/i18n/locale";
 import type { BlindPickGame } from "./types";
+
+/*
+ * Blind Pick in words. The English tables are what saved runs, the engine and the checks were written with;
+ * German stands beside them and is looked up when something is shown. Every function takes the reader's
+ * language last and answers in English without it.
+ */
 
 export const PICK_COUNT = 8;
 export const STAT_WORDING: Readonly<Record<string, string>> = {
@@ -30,19 +37,37 @@ const STAT_CAPTIONS: Readonly<Record<string, { label: string; unit: string }>> =
   latitude: { label: "Furthest north", unit: "Latitude" },
   "arable-land-pct": { label: "Farmland", unit: "% of land" },
 };
-export const WORLD_RANK_LABEL = "World rank: #1 = highest value";
-export const WORLD_RANK_EXPLANATION = "Ranks compare countries with available data. Lower rank numbers are better.";
-export function worldRankQuality(rank: number, of: number): string {
-  if (!Number.isInteger(rank) || !Number.isInteger(of) || rank < 1 || rank > of) return "";
-  if (rank <= of * 0.1) return "Great rank";
-  if (rank <= of * 0.25) return "Strong rank";
-  if (rank <= of * 0.5) return "Mid rank";
-  return "Weak rank";
+const STAT_DE: Readonly<Record<string, { wording: string; definition: string; label: string; unit: string }>> = {
+  population: { wording: "Bevölkerung", definition: "Alle Einwohner", label: "Bevölkerung", unit: "Menschen" },
+  "area-km2": { wording: "Fläche", definition: "Fläche in km²", label: "Fläche", unit: "km²" },
+  gdp: { wording: "BIP gesamt", definition: "Wirtschaftsleistung in US-Dollar", label: "BIP gesamt", unit: "US-Dollar" },
+  "gdp-per-capita": { wording: "BIP pro Kopf", definition: "Wirtschaftsleistung je Einwohner in US-Dollar", label: "BIP pro Kopf", unit: "US-Dollar" },
+  "urban-population-pct": { wording: "Stadtbevölkerung", definition: "Anteil der Menschen, die in Städten leben", label: "Stadtbevölkerung", unit: "% der Menschen" },
+  "forest-coverage-pct": { wording: "Waldanteil", definition: "Anteil des Landes, der bewaldet ist", label: "Waldanteil", unit: "% der Fläche" },
+  "internet-users-pct": { wording: "Internetnutzung", definition: "Anteil der Menschen, die das Internet nutzen", label: "Internetnutzung", unit: "% der Menschen" },
+  "life-expectancy": { wording: "Lebenserwartung", definition: "Erwartete Lebensjahre bei der Geburt", label: "Lebenserwartung", unit: "Jahre" },
+  "fertility-rate": { wording: "Geburtenrate", definition: "Kinder je Frau", label: "Geburtenrate", unit: "Kinder je Frau" },
+  "population-density": { wording: "Bevölkerungsdichte", definition: "Menschen je km²", label: "Dichte", unit: "Menschen je km²" },
+  latitude: { wording: "Weit im Norden", definition: "Breitengrad der Landesmitte", label: "Weit im Norden", unit: "Breitengrad" },
+  "arable-land-pct": { wording: "Ackerland", definition: "Anteil des Landes, auf dem Ackerbau betrieben wird", label: "Ackerland", unit: "% der Fläche" },
+};
+const QUALITY: Localized<readonly [string, string, string, string]> = {
+  en: ["Great rank", "Strong rank", "Mid rank", "Weak rank"],
+  de: ["Spitzenplatz", "Starker Platz", "Mittelfeld", "Schwacher Platz"],
+};
+/** How a rank stands in its ranking: 0 the top tenth, 1 the top quarter, 2 the top half, 3 the rest; null for a rank that is none. */
+export function worldRankLevel(rank: number, of: number): 0 | 1 | 2 | 3 | null {
+  if (!Number.isInteger(rank) || !Number.isInteger(of) || rank < 1 || rank > of) return null;
+  return rank <= of * 0.1 ? 0 : rank <= of * 0.25 ? 1 : rank <= of * 0.5 ? 2 : 3;
 }
-export function statWording(slug: string): string { return STAT_WORDING[slug] ?? slug; }
-export function statDefinition(slug: string): string { return STAT_DEFINITIONS[slug] ?? ""; }
-export function statLabel(slug: string): string { return STAT_CAPTIONS[slug]?.label ?? statWording(slug); }
-export function statUnit(slug: string): string { return STAT_CAPTIONS[slug]?.unit ?? ""; }
+export function worldRankQuality(rank: number, of: number, locale: Locale = "en"): string {
+  const level = worldRankLevel(rank, of);
+  return level === null ? "" : QUALITY[locale][level];
+}
+export function statWording(slug: string, locale: Locale = "en"): string { return (locale === "de" ? STAT_DE[slug]?.wording : undefined) ?? STAT_WORDING[slug] ?? slug; }
+export function statDefinition(slug: string, locale: Locale = "en"): string { return (locale === "de" ? STAT_DE[slug]?.definition : undefined) ?? STAT_DEFINITIONS[slug] ?? ""; }
+export function statLabel(slug: string, locale: Locale = "en"): string { return (locale === "de" ? STAT_DE[slug]?.label : undefined) ?? STAT_CAPTIONS[slug]?.label ?? statWording(slug); }
+export function statUnit(slug: string, locale: Locale = "en"): string { return (locale === "de" ? STAT_DE[slug]?.unit : undefined) ?? STAT_CAPTIONS[slug]?.unit ?? ""; }
 export function isComplete(state: BlindPickGame): boolean { return state.placements.length >= state.config.countries.length; }
 export function currentIndex(state: BlindPickGame): number { return Math.min(state.placements.length, state.config.countries.length - 1); }
 export function slotOwner(state: BlindPickGame, slot: number): number { return state.placements.indexOf(slot); }

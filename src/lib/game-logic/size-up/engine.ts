@@ -24,6 +24,7 @@
  *
  * Pure: every random draw comes from the injected `rng`.
  */
+import { englishCountry } from "@/i18n/english";
 import { countries, sovereignIso3 } from "@/lib/data/public";
 import { sizeUpEntries, sizeUpShape, type SizeUpEntry } from "@/lib/data/size-up";
 import { seededShuffle } from "@/lib/seeded-random";
@@ -33,7 +34,6 @@ import {
   MIN_RATIO,
   ROUNDS,
   TRUE_MIN_SIDE,
-  calledName,
   openingShare,
   stageLayout,
   truthStep,
@@ -66,7 +66,7 @@ function toCountry(entry: SizeUpEntry): SizeUpCountry | null {
   const meta = META.get(entry.iso3);
   const shape = sizeUpShape(entry.iso3);
   if (!meta || !shape) return null;
-  return { iso3: entry.iso3, iso2: meta.iso2, name: meta.displayName, called: calledName(entry.iso3, meta.displayName), slug: meta.slug, area: entry.area, outline: { d: shape.d, w: shape.w, h: shape.h } };
+  return { iso3: entry.iso3, iso2: meta.iso2, name: meta.displayName, called: englishCountry(entry.iso3, meta.displayName), slug: meta.slug, area: entry.area, outline: { d: shape.d, w: shape.w, h: shape.h } };
 }
 
 /** Every country a Size Up board may show: the game pool with an honest outline. */

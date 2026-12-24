@@ -1,7 +1,6 @@
 import { mulberry32 } from "@/lib/seeded-random";
 import { getCountryByIso3 } from "@/lib/data/countries";
 import {
-  answerCountry,
   createGeoWordle,
   guessesUsed,
   rowsUsed,
@@ -24,26 +23,6 @@ export type GeoCommitAction = { t: "guess"; iso3: string } | { t: "clue" };
 export type GeoAction = GeoCommitAction | { t: "reject"; ui: true };
 
 export const REJECTED: GeoAction = { t: "reject", ui: true };
-
-/**
- * `2 340 km`. Grouped by hand rather than through `toLocaleString`, so the server and the
- * client always produce the same string whatever locale data Node happens to carry.
- */
-export function kmLabel(km: number): string {
-  const n = String(Math.max(0, Math.round(km))).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-  return `${n} km`;
-}
-
-/** The smallest distance among the guesses, or null before the first one. */
-export function closestKm(state: GeoWordleState): number | null {
-  if (state.guesses.length === 0) return null;
-  return state.guesses.reduce((min, g) => Math.min(min, g.distanceKm), Infinity);
-}
-
-/** The secret country's display name, once the board is finished. */
-export function answerName(state: GeoWordleState): string {
-  return answerCountry(state)?.displayName ?? "the answer";
-}
 
 /**
  * GeoWordle (blueprint 8.8): a hidden country, six tries, every guess resolved to a
@@ -105,7 +84,7 @@ export const gameModule: GameModule<GeoWordleState, GeoAction> = {
     return {
       tone: "neutral",
       text: `${diff < 0 ? "Closer." : "Further."} ${remaining}`,
-      delta: `${diff < 0 ? "-" : "+"}${kmLabel(Math.abs(diff))}`,
+      delta: `${diff < 0 ? "-" : "+"}${Math.abs(Math.round(diff))} km`,
     };
   },
 
@@ -146,9 +125,7 @@ export const gameModule: GameModule<GeoWordleState, GeoAction> = {
   },
 
   share: (state, ctx) =>
-    buildGeoWordleShareText({ won: state.phase === "won", guesses: state.guesses, clueAt: state.clueAt }, ctx.dateKey),
+    buildGeoWordleShareText({ won: state.phase === "won", guesses: state.guesses, clueAt: state.clueAt, practice: ctx.mode === "practice" }, ctx.dateKey),
 
-  keyHint: "Enter guess · Tab fill",
-  keepBoardOnResult: true,
   submits: true,
 };

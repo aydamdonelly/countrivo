@@ -1,26 +1,37 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale } from "@/i18n/context";
+import type { Locale, Localized } from "@/i18n/locale";
 import { cn } from "@/lib/utils";
 
-export interface CountdownProps {
+type CountdownLabel = "resets in" | "next board in" | "New boards in";
+
+const LABELS: Localized<Record<CountdownLabel, string>> = {
+  en: { "resets in": "resets in", "next board in": "next board in", "New boards in": "New games in" },
+  de: { "resets in": "Neu in", "next board in": "Nächstes Spiel in", "New boards in": "Neue Spiele in" },
+};
+const NOW: Localized<string> = { en: "now", de: "Kürze" };
+
+interface CountdownProps {
   /** Epoch ms of the next Europe/Berlin midnight, from getClock(). */
   resetAt: number;
   /** Date.now() on the server, from getClock(). */
   serverNow: number;
   /** Client time when the containing game first received serverNow. */
   clientStartedAt?: number;
-  label?: "resets in" | "next board in" | "New boards in";
+  label?: CountdownLabel;
   className?: string;
 }
 
-/** `17 h 37 m`; under one hour `41 m`; under one minute `now`. */
-export function formatCountdown(ms: number): string {
-  if (ms < 60_000) return "now";
+/** `17 h 37 m`; under one hour `41 m`; under one minute `now`. German writes `17 Std. 37 Min.` */
+function formatCountdown(ms: number, locale: Locale = "en"): string {
+  if (ms < 60_000) return NOW[locale];
   const totalMin = Math.floor(ms / 60_000);
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
-  return h === 0 ? `${m} m` : `${h} h ${m} m`;
+  const hour = locale === "de" ? "Std." : "h", minute = locale === "de" ? "Min." : "m";
+  return h === 0 ? `${m} ${minute}` : `${h} ${hour} ${m} ${minute}`;
 }
 
 /**
@@ -30,17 +41,18 @@ export function formatCountdown(ms: number): string {
  * renders empty.
  */
 export function Countdown({ resetAt, serverNow, clientStartedAt, label = "resets in", className }: CountdownProps) {
-  const [text, setText] = useState(() => formatCountdown(resetAt - serverNow));
+  const locale = useLocale();
+  const [text, setText] = useState(() => formatCountdown(resetAt - serverNow, locale));
   useEffect(() => {
     const clientNowAtMount = clientStartedAt ?? Date.now();
-    const tick = () => setText(formatCountdown(resetAt - (Date.now() + (serverNow - clientNowAtMount))));
+    const tick = () => setText(formatCountdown(resetAt - (Date.now() + (serverNow - clientNowAtMount)), locale));
     tick();
     const id = window.setInterval(tick, 30_000);
     return () => window.clearInterval(id);
-  }, [resetAt, serverNow, clientStartedAt]);
+  }, [resetAt, serverNow, clientStartedAt, locale]);
   return (
     <span className={cn("cd t-meta", className)}>
-      {label}
+      {LABELS[locale][label]}
       <b className="num" suppressHydrationWarning>
         {text}
       </b>

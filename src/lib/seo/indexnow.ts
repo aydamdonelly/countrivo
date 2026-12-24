@@ -1,8 +1,10 @@
 export type UrlStamps = Record<string, string>;
 import { PRACTICE_PAGES } from './practice-pages';
+import { SITE_PAGE_SLUGS } from './site-pages';
 import { TOPIC_PAGES } from './topic-pages';
 import { publishedQuizTopics } from '../../content/quiz-topics';
 import { getTodayDateKey } from '../daily-seed';
+import { hasGerman, localePath } from '../../i18n/locale';
 
 export interface PageTimestamps {
   generatedAt: string;
@@ -52,6 +54,12 @@ export function buildIndexNowStamps(
   // The quiz shard: the hub plus the topics already past their publishAfter day, as the sitemap lists them.
   resolved[`${base}/quiz`] = stamp('quiz:hub');
   for (const topic of publishedQuizTopics(getTodayDateKey())) resolved[`${base}/quiz/${topic.slug}`] = stamp(`quiz:${topic.slug}`);
+  for (const slug of SITE_PAGE_SLUGS) resolved[`${base}/${slug}`] = stamp(`page:${slug}`);
+  // Every page that exists in German is in the sitemap twice, with the date of its English side.
+  for (const [url, date] of Object.entries(resolved)) {
+    const path = url.slice(base.length) || '/';
+    if (hasGerman(path)) resolved[`${base}${localePath('de', path)}`] = date;
+  }
   return resolved;
 }
 

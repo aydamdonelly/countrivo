@@ -4,14 +4,6 @@ import statsData from "@/data/stats.json";
 const ranks: Record<string, Record<string, number>> = ranksData;
 const stats: Record<string, Record<string, number | null>> = statsData;
 
-export function getRank(iso3: string, categorySlug: string): number | undefined {
-  return ranks[iso3]?.[categorySlug];
-}
-
-export function getRanksForCountry(iso3: string): Record<string, number> {
-  return ranks[iso3] || {};
-}
-
 export function getStatValue(iso3: string, categorySlug: string): number | null {
   return stats[iso3]?.[categorySlug] ?? null;
 }

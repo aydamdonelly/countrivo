@@ -6,6 +6,7 @@ import { Icon } from "@/ui/icons";
 import { PageTitle } from "@/ui/page-title";
 import { Prose } from "@/ui/prose";
 import { SectionHead } from "@/ui/section-head";
+import { PageMain } from "@/ui/page-main";
 import { SiteFoot } from "@/ui/site-foot";
 import { StatIcon } from "@/ui/icons/stat";
 import "./seo.css";
@@ -16,7 +17,7 @@ import "./seo.css";
  */
 export function ListsHub() {
   return (
-    <>
+    <><PageMain>
       <PageTitle title={LISTS_HUB.h1} meta={`${LISTS.length} curated rankings`} />
       <details className="info-disclosure"><summary>About these lists</summary><Prose paragraphs={LISTS_INTRO} /></details>
 
@@ -36,7 +37,7 @@ export function ListsHub() {
 
       <section className="ls">
         <SectionHead title="Test yourself" fact="5 games" />
-        <GameRow slug="country-draft" title="Country Draft" meta="five seats, one map" href="/games/country-draft" />
+        <GameRow slug="country-draft" title="Country Draft" meta="five jobs, one map" href="/games/country-draft" />
         <GameRow slug="flag-quiz" title="Flag Quiz" meta="20 seconds · 4 options" href="/games/flag-quiz" />
         <GameRow slug="blind-pick" title="Blind Pick" meta="8 countries · 8 stats" href="/games/blind-pick" />
         <GameRow
@@ -53,7 +54,7 @@ export function ListsHub() {
         />
       </section>
 
-      <SiteFoot />
+      </PageMain><SiteFoot />
     </>
   );
 }

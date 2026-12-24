@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { Link } from "@/ui/link";
 import { cn } from "@/lib/utils";
 
 export interface Fact {
@@ -11,7 +11,7 @@ export interface Fact {
   href?: string;
 }
 
-export interface FactRowProps {
+interface FactRowProps {
   /** 2 to 4 tiles. */
   facts: readonly Fact[];
   className?: string;

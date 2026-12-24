@@ -13,14 +13,12 @@ export interface GameEntityCopy {
   skill: string;
 }
 
-export const TOTAL_COUNTRIES = 243;
-
 export const ENTITY_COPY: Record<string, GameEntityCopy> = {
   "country-draft": {
     mechanic:
       "choose one of three countries each round, draft one of its three people and confirm a job to reveal their points, building a five-person cabinet scored out of 195",
     skill:
-      "reading which kind of person fits which job, and holding a seat open for a round or two when the board has not offered the right person for it yet",
+      "reading which kind of person fits which job, and holding a job open for a round or two when the board has not offered the right person for it yet",
   },
   "blind-pick": {
     mechanic:
@@ -31,7 +29,7 @@ export const ENTITY_COPY: Record<string, GameEntityCopy> = {
   "flag-quiz": {
     mechanic:
       "name as many national flags as they can in twenty seconds, choosing each country from four options, where a wrong answer costs two seconds",
-    skill: "fast flag recognition across the world's sovereign states",
+    skill: "fast flag recognition across the countries of the world",
   },
   "higher-or-lower": {
     mechanic:
@@ -61,21 +59,3 @@ export const ENTITY_COPY: Record<string, GameEntityCopy> = {
       "deduction from distance and bearing, narrowing a whole world down to one country",
   },
 };
-
-/** The "Modes" row of the entity table (blueprint 10.1). */
-export function modesLabel(hasDaily: boolean, hasPractice: boolean): string {
-  if (!hasDaily) return "Practice only";
-  return hasPractice ? "Daily board and unlimited practice" : "Daily board";
-}
-
-/** The daily paragraph, with the "daily challenge" wording replaced (blueprint 10.1). */
-export function dailyParagraph(title: string, hasPractice: boolean): string {
-  const first = `${title} has a daily board: every player in the world gets the same puzzle on the same day, and the ${title} board resets at midnight Europe/Berlin time.`;
-  if (!hasPractice) return first;
-  return `${first} Outside the daily board, ${title} can be played an unlimited number of times in practice mode.`;
-}
-
-/** The practice-only paragraph. */
-export function practiceParagraph(title: string): string {
-  return `${title} has no daily board. ${title} runs in practice mode only and can be played an unlimited number of times, drawing a new set of countries on every run.`;
-}

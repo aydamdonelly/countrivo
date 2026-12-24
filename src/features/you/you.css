@@ -1,0 +1,131 @@
+/* "You": one column on a phone; from 1024 px the days stand beside the games. */
+@layer components {
+  .you { display: grid; gap: 22px; min-width: 0; max-width: 560px; margin-inline: auto; padding: 16px 0 32px; }
+  .you :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+  .you h2 { font-family: var(--font-display); font-size: 21px; line-height: 26px; font-weight: 600; }
+  .you-line { max-width: 60ch; font-size: 14px; line-height: 20px; color: var(--color-mute); }
+  .you-block { min-width: 0; }
+  .you-block > h2 + .you-line { margin-top: 2px; }
+
+  /* who */
+  .you-head { display: flex; align-items: flex-start; gap: 14px; min-width: 0; }
+  .you-face { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 64px; height: 64px; border-radius: 50%; background: var(--color-card); }
+  .you-face b { font-family: var(--font-display); font-size: 30px; line-height: 1; font-weight: 600; }
+  .you-id { display: grid; gap: 4px; min-width: 0; flex: 1 1 auto; }
+  .you-kicker { font-size: 13px; line-height: 16px; color: var(--color-mute); }
+  .you-id h1 { font-family: var(--font-display); font-size: 32px; line-height: 36px; font-weight: 600; overflow-wrap: anywhere; }
+  .you-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
+  .you-actions .btn { font-size: 14px; }
+  .you-name { margin-top: 4px; }
+
+  /* streak and week */
+  .you-streak { display: grid; gap: 12px; padding: 14px; border-radius: var(--radius-card); background: var(--color-card); }
+  .you-streak-now { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px 10px; }
+  .you-streak-now .fl { grid-row: 1 / span 2; }
+  .you-streak-now p { display: flex; align-items: baseline; gap: 8px; font-size: 16px; line-height: 22px; }
+  .you-streak-now p b { font-family: var(--font-display); font-size: 36px; line-height: 38px; font-weight: 600; }
+  .you-streak-now small { font-size: 13px; line-height: 18px; color: var(--color-mute-field); }
+  .you-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding: 0; list-style: none; }
+  .you-week li { display: grid; justify-items: center; gap: 2px; }
+  .you-week small { font-size: 12px; line-height: 16px; color: var(--color-mute-field); }
+  .you-week b { display: flex; align-items: center; justify-content: center; width: 100%; height: 36px; border-radius: var(--radius-ctl); background: var(--color-paper); font-size: 14px; line-height: 18px; font-weight: 600; }
+  .you-week li[data-level="1"] b { background: var(--color-line); }
+  .you-week li[data-level="2"] b { background: var(--color-wait); }
+  .you-week li[data-level="3"] b { background: var(--color-mute); color: var(--color-paper); }
+  .you-week li[data-level="4"] b { background: var(--color-ink); color: var(--color-paper); }
+  .you-week li[data-ahead] b { background: transparent; box-shadow: inset 0 0 0 1px var(--color-rule-field); }
+  .you-week li[data-today] b { outline: 2px solid var(--color-ember); outline-offset: 1px; }
+  .you-week li[data-today] small { color: var(--color-ember-field); font-weight: 600; }
+
+  .you-next { min-width: 0; }
+
+  /* days */
+  .you-days .cal { margin-top: 10px; }
+  .you-days .cal-grid { max-width: none; }
+
+  /* games */
+  .you-games table { width: 100%; margin-top: 6px; border-collapse: collapse; }
+  .you-games thead th { padding: 4px 0 4px 8px; text-align: right; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--color-mute); }
+  .you-games tbody tr { border-top: 1px solid var(--color-line); }
+  .you-games tbody th { padding: 0; text-align: left; font-weight: 400; }
+  .you-games tbody th a { display: flex; align-items: center; gap: 8px; min-height: 48px; min-width: 0; color: var(--color-ink); }
+  .you-games tbody th b { font-size: 15px; line-height: 20px; font-weight: 600; }
+  .you-disc { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--game-accent); }
+  .you-disc .clay-object { width: 24px; height: 24px; }
+  .you-games td { padding: 4px 0 4px 8px; text-align: right; font-size: 14px; line-height: 18px; }
+  .you-games td:nth-child(3) { font-weight: 600; }
+  .you-games td a { display: inline-flex; align-items: center; justify-content: flex-end; min-height: 44px; color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-wait); text-underline-offset: 3px; }
+  .you-games td small { font-size: 13px; color: var(--color-mute); }
+  .you-games tr[data-none] .you-disc { filter: grayscale(1); opacity: 0.55; }
+
+  /* places */
+  /* The place and its day stand on two lines: in German they do not fit one (`Platz 12 von 15`, `24. Dez.`). */
+  .you-places ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 6px; margin-top: 8px; padding: 0; list-style: none; }
+  .you-places li a { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px; border-radius: var(--radius-note); background: var(--game-field); color: var(--color-ink); }
+  .you-places li a > b { flex: none; min-width: 26px; font-family: var(--font-display); font-size: 26px; line-height: 28px; font-weight: 600; text-align: center; }
+  .you-places li span { display: grid; min-width: 0; }
+  .you-places li span b { font-size: 14px; line-height: 18px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .you-places li small { display: grid; font-size: 12px; line-height: 16px; color: var(--color-mute-field); }
+  .you-places li small span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* settings, another device, the way out */
+  .you-rest { display: grid; gap: 22px; padding-top: 18px; border-top: 1px solid var(--color-line); }
+  .you-set { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 6px 0; border-top: 1px solid var(--color-line); }
+  .you-settings h2 + .you-set { margin-top: 6px; }
+  .you-set p { display: grid; min-width: 0; }
+  .you-set p b { font-size: 15px; line-height: 20px; font-weight: 600; }
+  .you-set p small { font-size: 13px; line-height: 18px; color: var(--color-mute); }
+  /* The iPhone app has the switch itself (`.you-remind`); the line that says where it lives is for browsers. */
+  :root[data-native] .you-remind-web { display: none; }
+  .you-remind { padding: 6px 0; border-top: 1px solid var(--color-line); }
+  .you-remind .remind-row-copy b { font-size: 15px; line-height: 20px; }
+  .you-remind .remind-row-copy span { font-size: 13px; line-height: 18px; }
+  .you-switch { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 44px; padding: 0 2px; color: var(--color-ink); }
+  .you-switch span { position: relative; width: 46px; height: 28px; border-radius: 14px; background: var(--color-wait); transition: background var(--dur-fast) var(--ease-out); }
+  .you-switch span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--color-bar); transition: transform var(--dur-base) var(--ease-out); }
+  .you-switch[aria-checked="true"] span { background: var(--color-ink); }
+  .you-switch[aria-checked="true"] span::after { transform: translateX(18px); }
+  .you-switch b { min-width: 26px; font-size: 14px; line-height: 18px; font-weight: 600; text-align: left; }
+  .btn.you-lang { min-height: 44px; padding: 0 14px; font-size: 15px; flex: none; }
+  .you-move { margin-top: 10px; }
+  .you-move-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .you-move-buttons .btn { min-height: 48px; }
+  .you-code, .you-enter { display: grid; gap: 8px; padding: 14px; border-radius: var(--radius-card); background: var(--color-card); }
+  .you-code-label, .you-enter label { font-size: 14px; line-height: 20px; font-weight: 600; }
+  .you-code-value { font-family: var(--font-display); font-size: 30px; line-height: 36px; font-weight: 600; letter-spacing: 0.04em; white-space: nowrap; user-select: all; }
+  .you-code-value[data-over] { color: var(--color-down); text-decoration: line-through; }
+  .you-code-left { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--color-ember-field); }
+  .you-code-how, .you-warn, .you-code-wait { font-size: 14px; line-height: 20px; color: var(--color-mute-field); }
+  .you-code-field { width: 100%; min-width: 0; height: 52px; padding: 0 12px; border-radius: var(--radius-btn); background: var(--color-bar); box-shadow: inset 0 0 0 1px var(--color-ctl-line); font-size: 20px; line-height: 26px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .you-code-field::placeholder { color: var(--color-mute); opacity: 1; }
+  .you-out { padding-top: 14px; border-top: 1px solid var(--color-line); }
+  .you-out .you-ask { margin-top: 8px; }
+
+  /* nobody yet */
+  .you-empty { display: grid; justify-items: center; gap: 6px; padding: 20px 0 4px; text-align: center; }
+  .you-empty .clay-object { width: 96px; height: 96px; }
+  .you-empty h1 { font-family: var(--font-display); font-size: 30px; line-height: 36px; font-weight: 600; }
+  .you-empty p { max-width: 40ch; font-size: 15px; line-height: 22px; color: var(--color-mute); }
+
+  @media (prefers-reduced-motion: reduce) { .you-switch span, .you-switch span::after { transition: none; } }
+  @media (max-width: 359px) { .you-code-value { font-size: 25px; } .you-games td:nth-child(2) { display: none; } .you-games thead th:nth-child(2) { display: none; } }
+  @media (min-width: 1024px) {
+    .table-frame:has(> .you[data-empty]) { max-width: 1360px; margin-inline: auto; }
+    .you:not([data-empty]) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px 56px; max-width: none; padding-top: 32px; align-items: start; }
+    .you:not([data-empty]) > :is(.you-head, .you-streak, .you-next, .you-days) { grid-column: 1; }
+    .you:not([data-empty]) > .you-games { grid-column: 2; grid-row: 1 / span 3; }
+    .you:not([data-empty]) > .you-places { grid-column: 2; grid-row: 4; }
+    .you:not([data-empty]) > .you-rest { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; padding-top: 28px; }
+    .you-out { padding-top: 0; border-top: 0; }
+    .you-id h1 { font-size: 40px; line-height: 46px; }
+    .you-days .cal { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .you-days .cal-legend { grid-column: 1 / -1; }
+    .you-days .cal-month:nth-of-type(n+3) { display: none; }
+    .you-days .cal-day { min-height: 0; font-size: 13px; }
+    .you-days .cal-month { max-width: 364px; }
+    .you-next .next-game-go > :first-child { display: inline; }
+    .you-next .next-game-go > :last-child { display: none; }
+    .you-next .next-game-copy b { font-size: 24px; line-height: 30px; }
+  }
+  @media (max-width: 1023px) { .you-days .cal-month:nth-of-type(n+3) { display: none; } }
+}

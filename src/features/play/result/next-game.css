@@ -1,0 +1,80 @@
+/* The way on: nine marks for the day and the next game in its own colour. The bottom edge of a phone result. */
+@import "../../social/next-step.css";
+@layer components {
+  .next-game { display: grid; gap: 8px; min-width: 0; }
+  .day-marks { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .day-marks-row { display: inline-flex; align-items: center; gap: 6px; }
+  .day-marks-row i { width: 20px; height: 8px; border-radius: 4px; background: var(--color-line); }
+  .day-marks-row i[data-on] { background: var(--game-accent); box-shadow: inset 0 0 0 1px var(--color-edge); }
+  .day-marks-row i[data-next] { background: var(--color-paper); box-shadow: inset 0 0 0 1.5px var(--color-ink); }
+  .day-marks-streak { display: inline-flex; align-items: center; gap: 3px; font-size: 14px; line-height: 18px; }
+
+  .next-game-card { position: relative; display: block; color: var(--color-ink); border-radius: var(--radius-card); }
+  .next-game-body { display: flex; align-items: center; gap: 10px; min-height: 68px; padding: 8px 10px 8px 8px; border-radius: var(--radius-card); background: var(--game-accent); }
+  .next-game-body .clay-object { width: 52px; height: 52px; }
+  .next-game-copy { display: grid; flex: 1 1 auto; min-width: 0; }
+  .next-game-copy small { font-size: 12px; line-height: 16px; color: var(--color-mute-tile); }
+  .next-game-copy b { font-family: var(--font-display); font-size: 21px; line-height: 25px; font-weight: 600; }
+  /* the line that says why to go on is never cut: it is short, and a long name takes a second line */
+  .next-game-copy > span { overflow-wrap: anywhere; font-size: 13px; line-height: 17px; }
+  .next-game-go { display: inline-flex; align-items: center; justify-content: center; flex: none; min-height: 48px; padding: 0 18px; border-radius: var(--radius-btn); background: var(--color-action); color: var(--color-on-action); font-size: 17px; line-height: 20px; font-weight: 600; }
+  .next-game-go > :last-child { display: none; }
+  /* a phone under 375 px: `Higher or Lower` and the longest German line over it keep one line each */
+  @media (max-width: 374px) { .next-game-body { gap: 8px; } .next-game-body .clay-object { width: 44px; height: 44px; } .next-game-go { padding: 0 12px; } }
+  .next-game[data-quiet] .next-game-go { background: transparent; color: var(--color-ink); box-shadow: inset 0 0 0 1.5px var(--color-ink); }
+  .next-game-card .navigation-status-mark { display: none; }
+  .next-game-card .navigation-status-label:not(:empty) { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-card); background: var(--color-ink); color: var(--color-paper); font-weight: 600; }
+  @media (hover: hover) { .next-game-card:hover .next-game-go { background: var(--color-action-hover); color: var(--color-on-action); } }
+
+  .day-done-card { gap: 12px; }
+  .day-done-body { display: flex; align-items: center; gap: 12px; }
+  .day-done-body .clay-object { width: 60px; height: 60px; }
+  .day-done-body .cd { color: var(--color-mute); }
+  .day-done-body .cd b { margin-left: 4px; font: 600 13px/18px var(--font-sans); color: var(--color-ink); }
+  .day-done-short { display: none; }
+  .day-done-more { display: flex; flex-wrap: wrap; gap: 0 20px; }
+  .day-done-more a { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 15px; text-decoration: underline; text-decoration-color: var(--color-wait); text-underline-offset: 4px; }
+  .day-done-more b { font-weight: 500; }
+  .day-done-more small { display: none; }
+  .play-rest > .day-done-more { display: none; }
+  /* On a low phone the end of the day is as tall as the next game was: the words, and the button beside them. The
+     ways on stand as rows under the board. */
+  @media (max-width: 1023px) and (max-height: 759px) {
+    .play-next .day-done-card { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; }
+    .play-next .day-done-card > .day-marks { grid-column: 1 / -1; }
+    .play-next .day-done-card > .btn { width: auto; min-height: 52px; padding-inline: 18px; }
+    .play-next .day-done-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .play-next .day-done-short { display: inline; }
+    .play-next :is(.day-done-body .clay-object, .day-done-more) { display: none; }
+    .play-rest > .day-done-more { display: grid; margin-bottom: 24px; }
+    .play-rest > .day-done-more a { display: grid; align-content: center; gap: 0; min-height: 60px; font-size: 16px; line-height: 21px; text-decoration: none; border-top: 1px solid var(--color-line); }
+    .play-rest > .day-done-more a:last-child { border-bottom: 1px solid var(--color-line); }
+    .play-rest > .day-done-more b { font-weight: 600; }
+    .play-rest > .day-done-more small { display: block; font-size: 13px; line-height: 18px; color: var(--color-mute); }
+    .play-rest > .day-done-more a::after { content: ""; position: absolute; right: 6px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border: solid var(--color-faint); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+  }
+
+  /* three ways on in one line, also inside the card of the home */
+  @media (max-width: 479px) { .day-done-more { gap: 0 15px; } .day-done-more a { font-size: 14px; } }
+
+  @media (min-width: 1024px) {
+    .day-marks-row i { width: 34px; }
+    .next-game-body { gap: 18px; min-height: 92px; padding: 12px 20px 12px 16px; }
+    .next-game-body .clay-object { width: 72px; height: 72px; }
+    .next-game-copy small, .next-game-copy > span { font-size: 15px; line-height: 20px; }
+    .next-game-copy b { font-size: 28px; line-height: 34px; }
+    .next-game-go { min-height: 52px; padding: 0 24px; }
+    .next-game-go > :first-child { display: none; }
+    .next-game-go > :last-child { display: inline; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .play[data-phase="done"]:has(.result-hero[data-fresh]) .next-game-body .clay-object { animation: next-clay 480ms steps(4, end) 1500ms backwards; }
+    @keyframes next-clay { from { transform: translateY(8px) rotate(6deg); } }
+  }
+  @media (forced-colors: active) {
+    .next-game-body, .next-game-go { border: 1px solid LinkText; }
+    .day-marks-row i { border: 1px solid CanvasText; }
+    .day-marks-row i[data-on] { background: CanvasText; forced-color-adjust: none; }
+    .day-marks-row i[data-next] { border: 2px solid Highlight; }
+  }
+}

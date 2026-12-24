@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/ui/link";
 import { cn } from "@/lib/utils";
 import { Flag } from "@/ui/flag";
 
@@ -18,7 +18,7 @@ export interface RankRow {
   area?: string;
 }
 
-export interface RankTableProps {
+interface RankTableProps {
   rows: readonly RankRow[];
   /** 4 adds the capital column (continent lists). */
   columns?: 3 | 4;

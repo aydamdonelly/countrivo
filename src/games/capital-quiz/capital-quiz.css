@@ -1,49 +1,99 @@
-/* Capital Quiz board and review. Tokens only. The continent filter sits above the first
-   question and folds into one meta line after the first pick; the country and its flag sit
-   centred over four city rows, 2 x 2 on desktop. */
+/* Capital Quiz inside the frame. Tokens only. The continents stand above the first question and fold into
+   one line after the first pick; the country sits in the free height, the four cities above the dock. */
 @layer components {
-  .cq { display: flex; flex-direction: column; gap: 16px; }
+  .cq { flex: 1 1 0; min-height: 420px; gap: 10px; --rv-breath: 200ms; --rv-truth: 200ms; }
 
-  /* the filter: wrapping buttons, 44 px tall, the chosen one in ink */
-  .cq-regions { display: flex; flex-wrap: wrap; gap: 8px; }
-  .cq-region { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px 0 8px; border-radius: var(--radius-ctl); background: var(--color-card); color: var(--color-ink); font-size: 15px; line-height: 20px; font-weight: 500; transition: background-color var(--dur-fast), color var(--dur-fast); }
-  .cq-region .clay-object { width: 24px; height: 24px; }
-  .cq-region[aria-pressed="true"] { background: var(--color-ink); color: var(--color-paper); }
-  @media (hover: hover) and (pointer: fine) { .cq-region[aria-pressed="false"]:hover { background: var(--color-line); } }
-  .cq-scope { color: var(--color-mute); }
+  /* the continents: three by two on a phone, one row where there is room; the chosen one in ink */
+  .cq-regions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .cq-region { min-height: 44px; padding: 0 6px; text-align: center; border-radius: var(--radius-btn); background: var(--color-paper); color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-ctl-line); font-size: 15px; line-height: 20px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cq-region[aria-pressed="true"] { background: var(--color-ink); color: var(--color-paper); font-weight: 600; box-shadow: none; }
+  @media (hover: hover) and (pointer: fine) { .cq-region[aria-pressed="false"]:hover { box-shadow: inset 0 0 0 1.5px var(--color-ink); } }
+  .cq-scope { min-height: 20px; font-size: 13px; line-height: 20px; color: var(--color-mute); }
 
   /* the country */
-  .cq-ask { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0 4px; text-align: center; }
-  .cq-globe { width: 72px; height: 72px; margin-bottom: 4px; }
-  .cq-lead, .cq-note { color: var(--color-mute); }
-  .cq-country { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; max-width: 100%; overflow-wrap: anywhere; }
+  .cq-ask { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1 1 0; min-height: 0; gap: 2px; text-align: center; }
+  /* the flag stands in the line, before the first word: a name of two lines keeps it at its side */
+  .cq-country > :first-child { display: inline-block; vertical-align: middle; margin: -4px 10px 0 0; }
+  .cq-globe { width: 56px; height: 56px; }
+  .cq-lead { font-size: 14px; line-height: 20px; color: var(--color-mute); }
+  .cq-country { max-width: 100%; text-align: center; font-family: var(--font-display); font-size: 28px; line-height: 32px; font-weight: 600; text-wrap: balance; overflow-wrap: anywhere; }
+  /* two lines are kept free, so the answer never moves the cities */
+  .cq-told { min-height: 40px; max-width: 46ch; margin-top: 4px; font-size: 14px; line-height: 20px; color: var(--color-ink); text-wrap: balance; }
+  .cq-told:not(.rv-verdict) { color: var(--color-mute); }
 
-  /* the four cities: names wrap instead of truncating */
-  .cq-opts .opt { height: auto; min-height: 56px; padding: 12px 14px; }
-  .cq-opts .opt .lbl { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+  /* four cities; a name wraps before it is cut */
+  .cq-opts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .cq-opts[data-busy] { pointer-events: none; }
+  .cq-opt { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; min-height: 48px; padding: 8px 14px; border-radius: var(--radius-btn); background: var(--color-paper); color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-ctl-line); text-align: left; font-size: 16px; line-height: 20px; font-weight: 500; }
+  .cq-opt .lbl { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .cq-opt svg { flex: none; }
+  .cq-opt kbd { flex: none; font: inherit; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--color-mute); }
+  @media (hover: none) { .cq-opt kbd { display: none; } }
+  @media (hover: hover) and (pointer: fine) { .cq-opt[data-state="idle"]:hover { box-shadow: inset 0 0 0 1.5px var(--color-ink); } }
+  .cq-opt[data-state="chosen-right"], .cq-opt[data-state="answer"] { background: var(--color-ink); color: var(--color-paper); box-shadow: none; }
+  .cq-opt[data-state="chosen-wrong"] { box-shadow: inset 0 0 0 2px var(--color-ember); color: var(--color-ember-field); }
+  .cq-opt[data-state="dim"] { color: var(--color-mute); }
 
-  .cq-reveal { display: flex; flex-direction: column; gap: 12px; }
-  .cq-explain { color: var(--color-ink); }
-
+  /* A quiz page is about its own set (Capitals of Europe): its headline says so, and the row of continents, cut at
+     the edge of a phone, only took the room of the fourth city. The choice of a continent is /games/capital-quiz. */
+  .play[data-home] .cq-regions { display: none; }
+  /* on a quiz page the headline and the nine games stand above the board: a phone gives the globe's room to the cities */
+  @media (max-width: 599px) {
+    .play[data-home] .cq { min-height: 320px; gap: 8px; }
+    .play[data-home] :is(.cq-globe, .cq-lead) { display: none; }
+    .play[data-home] .cq-opt { min-height: 44px; }
+    /* The four cities follow the country at once and the spare height falls under them: a headline of three lines
+       or a line above the header then pushes nothing but empty field under the bottom bar. */
+    .play[data-home] .cq-ask { flex: 0 0 auto; padding-top: 8px; }
+  }
+  /* a low window (360 x 640 with the line that offers the other language): two cities beside two */
+  @media (max-width: 599px) and (max-height: 650px) {
+    .play[data-home] .cq-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .play[data-home] .cq-opt { min-height: 48px; padding-inline: 12px; }
+  }
+  /* the smallest phone (320 x 568) with a name of two lines: smaller name, lower cities, nothing above the flag */
+  @media (max-width: 599px) and (max-height: 599px) {
+    .play[data-home] .cq-ask { padding-top: 0; }
+    .play[data-home] .cq-country { font-size: 23px; line-height: 27px; }
+    .play[data-home] .cq-opt { min-height: 44px; }
+  }
+  @media (min-width: 600px) {
+    .cq-regions { display: flex; flex-wrap: wrap; }
+    .cq-region { padding: 0 14px; }
+    .cq-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .cq-opt { min-height: 56px; }
+  }
+  /* a phone on its side: continents, question and the four cities on one screen, without the globe */
+  @media (min-width: 480px) and (max-width: 1023px) and (max-height: 520px) and (orientation: landscape) {
+    .cq, .play[data-home] .cq { min-height: 0; gap: 8px; }
+    .cq-globe { display: none; }
+    .cq-opts { gap: 8px; }
+    .cq-opt { min-height: 48px; }
+  }
   @media (min-width: 1024px) {
-    .cq-ask { padding-top: 16px; }
-    .cq-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+    .cq-globe { width: 88px; height: 88px; }
+    .cq-lead { font-size: 16px; line-height: 22px; }
+    .cq-country { font-size: 40px; line-height: 46px; }
+    .cq-told { font-size: 16px; line-height: 22px; min-height: 44px; }
+    .cq-opts { width: 100%; max-width: 640px; margin-inline: auto; }
   }
 
+  /* the reveal: the picked city sinks at once, the right one fills at the second beat */
   @media (prefers-reduced-motion: no-preference) {
-    .cq[data-phase="reveal"] .cq-globe { animation: cq-turn 420ms var(--ease-out); }
+    .cq-opt:active { transform: translateY(1px); }
+    .play[data-telling="run"] .cq-opt:is([data-state="chosen-right"], [data-state="answer"]) { animation: cq-truth var(--rv-truth) steps(1, end) var(--rv-breath) backwards; }
+    .play[data-telling="run"] .cq-opt[data-state="chosen-wrong"] { animation: cq-picked var(--rv-truth) steps(1, end) var(--rv-breath) backwards; }
+    .play[data-telling="run"] .cq-opt:is([data-state="chosen-right"], [data-state="answer"]) svg { animation: cq-mark var(--rv-truth) steps(1, end) var(--rv-breath) backwards; }
+    @keyframes cq-truth { from { background: var(--color-paper); color: var(--color-ink); } }
+    @keyframes cq-picked { from { box-shadow: inset 0 0 0 2px var(--color-ink); color: var(--color-ink); } }
+    @keyframes cq-mark { from { opacity: 0; } }
+    .play[data-telling="done"] .cq-globe { animation: cq-turn 420ms var(--ease-out); }
+    @keyframes cq-turn { 0% { transform: rotate(-4deg); } 60% { transform: rotate(2deg); } 100% { transform: none; } }
   }
-  @keyframes cq-turn { 0% { transform: rotate(-4deg); } 60% { transform: rotate(2deg); } 100% { transform: none; } }
 
   /* the review under the result */
-  .cq-review { display: flex; flex-direction: column; gap: 8px; }
-  .cq-review-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-  .cq-review-row { display: grid; color: var(--color-ink); grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 52px; padding: 6px 0; border-top: 1px solid var(--color-line); }
-  .cq-review-body { display: flex; flex-direction: column; min-width: 0; }
-  .cq-review-country { font-weight: 600; overflow-wrap: anywhere; }
-  .cq-review-city { color: var(--color-ink); overflow-wrap: anywhere; }
-  .cq-review-city small { display: block; color: var(--color-mute); }
-  .cq-review-mark { display: inline-flex; color: var(--color-ember); }
-  .cq-review-row[data-hit] .cq-review-mark { color: var(--color-ink); }
-  @media (hover: hover) and (pointer: fine) { .cq-review-row:hover .cq-review-country { text-decoration: underline; text-underline-offset: 3px; } }
+  .cq-review .rrow { grid-template-columns: 32px minmax(0, 1fr) auto; min-height: 52px; }
+  .cq-review .rrow .nm { white-space: normal; overflow-wrap: anywhere; font-weight: 600; }
+  .cq-review .rrow .nm span { display: block; font-weight: 400; }
+  @media (hover: hover) and (pointer: fine) { .cq-review a.rrow:hover .nm { text-decoration: underline; text-decoration-color: var(--color-wait); text-underline-offset: 3px; } }
 }

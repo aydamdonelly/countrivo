@@ -1,7 +1,10 @@
-import { getCountryByIso3 } from "@/lib/data/countries";
-import { Flag } from "@/ui/flag";
 import type { RunDetailProps } from "@/games/types";
+import { getCountryByIso3 } from "@/lib/data/countries";
+import { countryName } from "@/i18n/countries";
+import type { Localized } from "@/i18n/locale";
+import { Flag } from "@/ui/flag";
 import { BoardOverlay } from "./overlay";
+import "@/games/games.css";
 
 function ints(value: unknown): number[] | null {
   if (!Array.isArray(value)) return null;
@@ -13,61 +16,46 @@ function strings(value: unknown): string[] | null {
   return value.every((v): v is string => typeof v === "string") ? value : null;
 }
 
+function isLegacy(value: unknown): value is { countryIdx: number; rank: number } {
+  return typeof value === "object" && value !== null && "countryIdx" in value && typeof value.countryIdx === "number" && "rank" in value && typeof value.rank === "number";
+}
+
+const TEXT: Localized<{ lead: (mine: number, best: number) => string; perfect: (sum: number) => string; rank: (rank: number) => string }> = {
+  en: { lead: (mine, best) => `The ranks add up to ${mine}, the best possible was ${best}.`, perfect: sum => `A perfect board: the ranks add up to ${sum}.`, rank: rank => `rank ${rank}` },
+  de: { lead: (mine, best) => `Die Plätze ergeben ${mine}, bestenfalls waren ${best} möglich.`, perfect: sum => `Perfekt gelöst: Die Plätze ergeben ${sum}.`, rank: rank => `Platz ${rank}` },
+};
+
 /**
- * The rows behind a shared Blind Pick run (R6 on the run page). A 6 x 6 run (resultJson v2)
- * renders the same overlay as the live result. A run saved under the old eight-pick rules
- * keeps a plain list: each country with the rank it was given.
+ * What stands behind a shared Blind Pick run. A run with a best board on file (resultJson v2 and later) gets
+ * the review of the live result: every ranking with the player's country and the best board's, and the swaps.
+ * A run saved under the first rules keeps a plain list of each country with its rank. The saved run holds
+ * ISO codes; names are looked up here, in the reader's language.
  */
-export function RunDetail({ run }: RunDetailProps) {
-  const json = run.resultJson ?? {};
+export function RunDetail({ run, locale }: RunDetailProps) {
+  const json = run.resultJson ?? {}, t = TEXT[locale];
   const iso3s = strings(json.countryIso3s) ?? [];
-  const stats = strings(json.stats);
-  const placements = ints(json.placements);
-  const ranks = ints(json.ranks);
-  const perfect = ints(json.perfect);
-  const perfectRanks = ints(json.perfectRanks);
+  const stats = strings(json.stats), placements = ints(json.placements), ranks = ints(json.ranks), perfect = ints(json.perfect), perfectRanks = ints(json.perfectRanks);
+  const named = (iso3: string) => { const country = getCountryByIso3(iso3); return { iso2: country?.iso2 ?? "", name: country ? countryName(locale, iso3, country.displayName) : iso3 }; };
 
   if (stats && placements && ranks && perfect && perfectRanks && typeof json.over === "number") {
-    const countries = iso3s.map((iso3) => {
-      const c = getCountryByIso3(iso3);
-      return { iso2: c?.iso2 ?? "", name: c?.displayName ?? iso3 };
-    });
-    return (
-      <BoardOverlay
-        d={{
-          stats,
-          countries,
-          placements,
-          ranks,
-          perfect,
-          perfectRanks,
-          over: json.over,
-          par: typeof json.par === "number" ? json.par : undefined,
-        }}
-      />
-    );
+    const mine = ranks.reduce((sum, rank) => sum + rank, 0);
+    return <div className="bp-run">
+      <p className="bp-run-lead">{json.over === 0 ? t.perfect(mine) : t.lead(mine, mine - json.over)}</p>
+      <BoardOverlay locale={locale} d={{ stats, countries: iso3s.map(named), placements, ranks, perfect, perfectRanks, over: json.over }} />
+    </div>;
   }
 
-  // A run from the eight-pick rules (before October 2026).
-  const legacy = Array.isArray(json.assignments)
-    ? json.assignments.filter(
-        (a): a is { countryIdx: number; rank: number } =>
-          typeof a === "object" && a !== null && typeof (a as { countryIdx?: unknown }).countryIdx === "number" && typeof (a as { rank?: unknown }).rank === "number",
-      )
-    : [];
+  // A run from the first rules (before October 2026).
+  const legacy = Array.isArray(json.assignments) ? json.assignments.filter(isLegacy) : [];
   if (legacy.length === 0) return null;
-  return (
-    <div className="rrows t-row">
-      {legacy.map((a) => {
-        const country = getCountryByIso3(iso3s[a.countryIdx] ?? "");
-        return (
-          <div key={a.countryIdx} className="rrow">
-            <Flag iso2={country?.iso2 ?? null} size="xs" alt="" />
-            <span className="nm">{country?.displayName ?? iso3s[a.countryIdx] ?? "Country"}</span>
-            <b className="v t-num num">#{a.rank}</b>
-          </div>
-        );
-      })}
-    </div>
-  );
+  return <div className="rrows t-row">
+    {legacy.map(row => {
+      const country = named(iso3s[row.countryIdx] ?? "");
+      return <div key={row.countryIdx} className="rrow">
+        <Flag iso2={country.iso2 || null} size="xs" alt="" />
+        <span className="nm">{country.name}</span>
+        <b className="v t-num num">{t.rank(row.rank)}</b>
+      </div>;
+    })}
+  </div>;
 }

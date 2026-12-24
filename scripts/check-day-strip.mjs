@@ -1,5 +1,8 @@
-// The home with every daily in the registry: the day-complete strip, the progress row, the grid
-// and the day share. Local only. The finished states come from the cv_done cookie the browser
+// The home with every daily in the registry: the day-complete card, the list of the day's results,
+// the tiles of a day in progress and the day share. Local only.
+// 23 December 2026: the home is a board now. The October strip of nine cells became the list "Your nine
+// results" (one row per daily: clay, name, result), and the grid became the nine tiles under the board.
+// The progress row with "Share so far" is gone from the home: progress is the chain of the play frame. The finished states come from the cv_done cookie the browser
 // itself would write; no move is made and every request with a next-action header is aborted.
 //
 // The daily games are read from src/data/game-registry.json, so a roster change needs no edit
@@ -28,8 +31,8 @@ const total = order.length;
 // Scores as the hosts write them into the cookie. A daily this table does not know gets a plain number.
 const SCORES = { 'country-draft': '142 / 195', 'geo-wordle': '4/6', 'size-up': '431 of 600', 'flag-mixer': '412 of 600', 'higher-or-lower': '9 / 13', pinpoint: '1,080 / 1,200', 'stat-guesser': '310 / 600', 'blind-pick': '+86', 'flag-quiz': '12 flags' };
 const scoreOf = slug => SCORES[slug] ?? '5';
-/** One row from this width of the strip on; under it the nine cells stand five over four (src/ui/daily-next.css). */
-const ONE_ROW_FROM = 468;
+/** The results stand in two columns from this window width on (src/features/home/home.css). */
+const TWO_COLUMNS_FROM = 960;
 
 // The date and the edition of today's boards, from the first HTML of a daily play page (a GET).
 const response = await fetch(`${base}/games/higher-or-lower/play?mode=daily`);
@@ -73,43 +76,45 @@ async function open({ width, height }, done) {
   return { context, page, errors };
 }
 
-/** The strip as laid out: the box, the cells with their links and texts, the rows. */
+/** The list of the day's results as laid out: the box and its rows with their links and texts. */
 const readStrip = () => {
-  const strip = document.querySelector('.day-strip');
+  const strip = document.querySelector('.home-results');
   if (!strip) return null;
   const box = strip.getBoundingClientRect();
   const cells = [...strip.querySelectorAll(':scope > li')].map(cell => {
     const link = cell.querySelector('a');
-    const value = cell.querySelector('b');
-    const unit = cell.querySelector('small');
+    const value = cell.querySelector('.home-result-score');
+    const name = cell.querySelector('.home-result-name b');
     const rect = cell.getBoundingClientRect();
     const hit = link.getBoundingClientRect();
+    const range = document.createRange(); range.selectNodeContents(name);
     return {
-      slug: (link.getAttribute('href') ?? '').match(/\/games\/([^/]+)\//)?.[1] ?? '',
+      slug: (link.getAttribute('href') ?? '').match(/\/games\/([^/?]+)/)?.[1] ?? '',
       name: link.getAttribute('aria-label') ?? '',
-      value: value?.textContent ?? '', unit: unit?.textContent ?? '',
+      value: value?.textContent ?? '',
       left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width,
       hitWidth: hit.width, hitHeight: hit.height,
-      valueWidth: value ? value.getBoundingClientRect().width : 0,
-      unitWidth: unit ? unit.getBoundingClientRect().width : 0,
+      valueLeft: value.getBoundingClientRect().left, valueRight: value.getBoundingClientRect().right,
+      nameRight: range.getBoundingClientRect().right,
       overflow: link.scrollWidth > link.clientWidth + 1,
-      plate: Boolean(cell.querySelector('.strip-plate img')),
-      plateDecoded: [...cell.querySelectorAll('.strip-plate img')].every(image => image.complete && image.naturalWidth > 0),
+      plate: Boolean(cell.querySelector('.home-result-clay img')),
+      plateDecoded: [...cell.querySelectorAll('.home-result-clay img')].every(image => image.complete && image.naturalWidth > 0),
     };
   });
-  return { width: box.width, left: box.left, right: box.right, count: strip.dataset.count ?? '', cells };
+  const marks = [...document.querySelectorAll('.home-done .day-marks-row i')];
+  return { width: box.width, left: box.left, right: box.right, cells, marks: marks.length, marksOn: marks.filter(mark => mark.dataset.on !== undefined).length };
 };
 
-/** Tiles of the daily grid in rows, with the grid's inner edges. */
+/** The nine tiles under the board in rows, with the grid's inner edges. */
 const readGrid = () => {
-  const grid = document.querySelector('.daily-game-grid');
+  const grid = document.querySelector('.home-tiles');
   const style = getComputedStyle(grid);
   const box = grid.getBoundingClientRect();
-  const tiles = [...grid.querySelectorAll(':scope > .game-tile')].map(tile => {
+  const tiles = [...grid.querySelectorAll(':scope > .home-tile')].map(tile => {
     const rect = tile.getBoundingClientRect();
-    return { slug: tile.dataset.game, lead: tile.classList.contains('game-lead'), left: rect.left, right: rect.right, top: Math.round(rect.top), width: rect.width, height: rect.height };
+    return { slug: tile.dataset.game, state: tile.dataset.state, own: tile.querySelector('.home-tile-own b')?.textContent ?? '', left: rect.left, right: rect.right, top: Math.round(rect.top), width: rect.width, height: rect.height };
   });
-  return { columns: style.gridTemplateColumns.split(' ').length, left: box.left + parseFloat(style.paddingLeft), right: box.right - parseFloat(style.paddingRight), classes: grid.className, tiles };
+  return { columns: style.gridTemplateColumns.split(' ').length, left: box.left + parseFloat(style.paddingLeft), right: box.right - parseFloat(style.paddingRight), tiles };
 };
 
 function rowsOf(items) {
@@ -126,66 +131,60 @@ const SIZES = [{ width: 360, height: 740 }, { width: 375, height: 667 }, { width
 const report = [];
 
 try {
-  // 1. Every daily finished: the day-complete card and its strip.
+  // 1. Every daily finished: the day-complete card, the list of results and the share.
   for (const size of [...STRIP_ONLY, ...SIZES]) {
     const label = `${size.width}x${size.height}, all done`;
     const { context, page, errors } = await open(size, order);
     try {
       const word = numberWord(total);
-      const sub = await page.locator('.home-day-done .day-done-sub').textContent();
-      check(sub === `All ${word} done today`, `${label}: the card reads "All ${word} done today" (${sub})`);
+      check(await page.locator('.play[data-home], .home-tiles').count() === 0, `${label}: a finished day shows no board and no open tiles`);
+      const sub = await page.locator('.home-done .day-done-card .next-game-copy > b').textContent();
+      check(sub === `All ${word} played`, `${label}: the card reads "All ${word} played" (${sub})`);
       const strip = await page.evaluate(readStrip);
-      check(strip !== null, `${label}: the day strip is there`);
-      check(strip.count === String(total) && strip.cells.length === total, `${label}: ${total} cells, and the strip says so in data-count`);
-      check(JSON.stringify(strip.cells.map(cell => cell.slug)) === JSON.stringify(order), `${label}: the cells follow the table order`);
+      check(strip !== null, `${label}: the list of the day's results is there`);
+      check(strip.cells.length === total && strip.marks === total && strip.marksOn === total, `${label}: ${total} results, and ${total} marks on the card, all of them filled`);
+      check(JSON.stringify(strip.cells.map(cell => cell.slug)) === JSON.stringify(order), `${label}: the results follow the table order`);
       for (const cell of strip.cells) {
         check(cell.hitWidth >= 44 && cell.hitHeight >= 44, `${label}: ${cell.slug} is a target of at least 44 by 44 px (${cell.hitWidth.toFixed(1)} by ${cell.hitHeight.toFixed(1)})`);
-        check(cell.valueWidth <= cell.width + 0.5 && cell.unitWidth <= cell.width + 0.5 && !cell.overflow, `${label}: ${cell.slug} "${cell.value}" and "${cell.unit}" fit their cell (${cell.valueWidth.toFixed(1)} and ${cell.unitWidth.toFixed(1)} in ${cell.width.toFixed(1)})`);
+        check(cell.value === scoreOf(cell.slug) || cell.value.length > 0 && cell.name.includes(cell.value), `${label}: ${cell.slug} shows its result (${cell.value})`);
+        check(cell.nameRight <= cell.valueLeft + 0.5 && cell.valueRight <= cell.right + 0.5 && !cell.overflow, `${label}: ${cell.slug} name and "${cell.value}" fit their row side by side (name to ${cell.nameRight.toFixed(1)}, result from ${cell.valueLeft.toFixed(1)})`);
         check(cell.plate && cell.plateDecoded, `${label}: ${cell.slug} shows its clay, and the image loaded`);
-        check(cell.left >= strip.left - 0.5 && cell.right <= strip.right + 0.5, `${label}: ${cell.slug} lies inside the strip`);
+        check(cell.left >= strip.left - 0.5 && cell.right <= strip.right + 0.5, `${label}: ${cell.slug} lies inside the list`);
       }
       for (const [index, a] of strip.cells.entries()) for (const b of strip.cells.slice(index + 1)) {
         const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left), overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
         check(!(overlapX > 0.5 && overlapY > 0.5), `${label}: ${a.slug} and ${b.slug} do not overlap`);
       }
-      const rows = rowsOf(strip.cells.map(cell => ({ ...cell, top: Math.round(cell.top) })));
-      const shape = rows.map(row => row.length);
-      // Five over four is the rule for nine. Any other count is one row, where a cell under 44 px fails above.
-      const twoRows = total === 9 && strip.width < ONE_ROW_FROM;
-      check(JSON.stringify(shape) === JSON.stringify(twoRows ? [5, 4] : [total]), `${label}: strip of ${strip.width.toFixed(0)} px, rows of ${shape.join(' and ')} (${twoRows ? 'five over four' : 'one row'})`);
+      // One column on phones and tablets, two from 960 px: five rows beside four with nine.
+      const columns = [...new Set(strip.cells.map(cell => Math.round(cell.left)))].sort((a, b) => a - b);
+      const shape = columns.map(left => strip.cells.filter(cell => Math.round(cell.left) === left).length);
+      const two = size.width >= TWO_COLUMNS_FROM;
+      check(JSON.stringify(shape) === JSON.stringify(two ? [Math.ceil(total / 2), Math.floor(total / 2)] : [total]), `${label}: list of ${strip.width.toFixed(0)} px, columns of ${shape.join(' and ')} (${two ? 'two columns' : 'one column'})`);
       const widths = strip.cells.map(cell => cell.width);
-      check(Math.max(...widths) - Math.min(...widths) <= 0.5, `${label}: all cells have one width (${Math.min(...widths).toFixed(2)} to ${Math.max(...widths).toFixed(2)})`);
-      const centres = rows.map(row => (row[0].left + row[row.length - 1].right) / 2);
-      check(Math.max(...centres) - Math.min(...centres) <= 1, `${label}: the rows share one centre line (${centres.map(centre => centre.toFixed(1)).join(', ')})`);
-      check(Math.abs(centres[0] - (strip.left + strip.right) / 2) <= 1, `${label}: the strip is centred in its card`);
+      check(Math.max(...widths) - Math.min(...widths) <= 0.5, `${label}: all rows have one width (${Math.min(...widths).toFixed(2)} to ${Math.max(...widths).toFixed(2)})`);
       check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${label}: no sideways overflow`);
       check(errors.length === 0, `${label}: no hydration or runtime error: ${errors.join('; ')}`);
+      const shareButton = page.locator('.home-done .day-done-card > button, .home-done .day-done-card > .btn').first();
       if (size.width === 375 && size.height === 667) {
-        const share = await page.locator('.home-day-done .day-done-share').evaluate(button => ({ bottom: button.getBoundingClientRect().bottom, top: button.getBoundingClientRect().top, screen: innerHeight, scrolled: scrollY }));
+        const share = await shareButton.evaluate(button => ({ bottom: button.getBoundingClientRect().bottom, top: button.getBoundingClientRect().top, screen: innerHeight, scrolled: scrollY }));
         check(share.scrolled === 0 && share.top >= 0 && share.bottom <= share.screen, `${label}: "Share your day" ends inside the first screen (${share.bottom.toFixed(0)} of ${share.screen})`);
       }
       // The picture is taken before the share, so no "Copied" toast is in it.
       await page.screenshot({ path: `${out}/done-${size.width}x${size.height}.png`, fullPage: false });
       if (!STRIP_ONLY.includes(size)) {
-        const grid = await page.evaluate(readGrid);
-        const expected = size.width < 768 ? 2 : size.width < 1024 ? 3 : 5;
-        check(grid.tiles.length === total && grid.tiles.every(tile => !tile.lead), `${label}: ${total} equal tiles and no lead card`);
-        check(grid.columns === expected, `${label}: the grid has ${expected} columns (${grid.columns})`);
-        const tileRows = rowsOf(grid.tiles).map(row => row.length);
-        if (size.width >= 768) check(tileRows.every(length => length > 1), `${label}: no row holds a single tile (${tileRows.join(', ')})`);
         // "Share your day" puts the title line, one line per daily in table order, and the link on the clipboard.
-        await page.locator('.home-day-done .day-done-share').click();
+        await shareButton.click();
         await page.waitForFunction(() => window.__copied.length > 0);
         const lines = (await page.evaluate(() => window.__copied[0])).split('\n');
         check(lines.length === total + 2 && lines[0] === `Countrivo ${day}`, `${label}: the day share opens with its title line and has ${total + 2} lines (${lines.length})`);
         check(JSON.stringify(lines.slice(1, -1)) === JSON.stringify(dailies.map(game => `${game.title}: ${scoreOf(game.slug)}`)), `${label}: ${total} score lines in table order`);
         check(/^https:\/\/countrivo\.com\/\S*$/.test(lines[lines.length - 1]), `${label}: the link is the last line`);
-        report.push({ size: `${size.width}x${size.height}`, state: 'all done', strip: Math.round(strip.width), rows: shape, cell: Number(widths[0].toFixed(1)), columns: grid.columns, tileRows });
-      } else report.push({ size: `${size.width}x${size.height}`, state: 'all done', strip: Math.round(strip.width), rows: shape, cell: Number(widths[0].toFixed(1)) });
+      }
+      report.push({ size: `${size.width}x${size.height}`, state: 'all done', list: Math.round(strip.width), columns: shape, row: Number(widths[0].toFixed(1)) });
     } finally { await context.close(); }
   }
 
-  // 2. Three finished and a lead card. Where a daily is inside its "New" window, the cookie makes it the next game.
+  // 2. Three finished: the next open daily lies on the board, and the nine tiles tell the day.
   const fresh = order.findIndex(slug => { const until = gamePresentation(slug)?.newUntil; return Boolean(until && day <= until); });
   const before = order.slice(0, Math.max(fresh, 0));
   const some = before.length >= 3 ? before : [...before, ...order.slice(before.length - 3)];
@@ -194,57 +193,33 @@ try {
     const label = `${size.width}x${size.height}, ${some.length} done`;
     const { context, page, errors } = await open(size, some);
     try {
-      const row = await page.locator('.home-progress').evaluate(element => {
-        const box = element.getBoundingClientRect();
-        const part = selector => { const node = element.querySelector(selector); if (!node) return null; const rect = node.getBoundingClientRect(); return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height }; };
-        const today = element.querySelector('.home-today');
-        return { left: box.left, right: box.right, overflow: element.scrollWidth > element.clientWidth + 1, dots: part('.daily-dots'), count: part('.home-count'), share: part('button'),
-          dotCount: element.querySelectorAll('.daily-dots i').length, doneDots: element.querySelectorAll('.daily-dots i.done').length,
-          text: (element.querySelector('.home-count')?.innerText ?? '').replace(/\s+/g, ' ').trim(), today: Boolean(today && today.getBoundingClientRect().width > 0) };
-      });
-      const text = `${some.length} of ${total} done${size.width >= 430 ? ' today' : ''}`;
-      check(row.text === text && row.today === (size.width >= 430), `${label}: the progress row reads "${text}" (${row.text})`);
-      check(row.dotCount === total && row.doneDots === some.length, `${label}: ${total} dots, ${some.length} of them filled`);
-      check(Boolean(row.dots && row.count && row.share), `${label}: dots, count and "Share so far" are all there`);
-      check(row.dots.right <= row.count.left + 0.5 && row.count.right <= row.share.left + 0.5, `${label}: the three parts do not overlap (dots to ${row.dots.right.toFixed(1)}, count ${row.count.left.toFixed(1)} to ${row.count.right.toFixed(1)}, share from ${row.share.left.toFixed(1)})`);
-      check(!row.overflow && row.dots.left >= row.left - 0.5 && row.share.right <= row.right + 0.5, `${label}: the row does not overflow`);
-      check(Math.max(row.dots.bottom, row.count.bottom) > row.share.top && Math.min(row.dots.top, row.count.top) < row.share.bottom, `${label}: the row is one line`);
-      check(row.share.height >= 44 && row.share.width >= 44, `${label}: "Share so far" is a target of at least 44 px`);
-
       const grid = await page.evaluate(readGrid);
-      const expected = size.width < 768 ? 2 : size.width < 1024 ? 4 : 5;
-      check(grid.columns === expected, `${label}: the grid has ${expected} columns under a lead card (${grid.columns})`);
-      check(grid.tiles.filter(tile => tile.lead).length === 1 && grid.tiles.find(tile => tile.lead)?.slug === lead, `${label}: the lead card is ${lead}`);
-      check(JSON.stringify(grid.tiles.map(tile => tile.slug)) === JSON.stringify(order), `${label}: the tiles keep the table order, the lead card in its own place`);
-      // A row is full when its tiles reach both inner edges of the grid. With nine that holds for every row;
-      // another count may leave the last row short, which is then reported and not asserted.
+      // One column on phones, two from 640 px, three from 768 px (src/features/home/home.css).
+      const expected = size.width < 640 ? 1 : size.width < 768 ? 2 : 3;
+      check(grid.columns === expected, `${label}: the tiles stand in ${expected} column(s) (${grid.columns})`);
+      check(grid.tiles.length === total, `${label}: ${total} tiles`);
+      const done = grid.tiles.filter(tile => tile.state === 'done');
+      check(done.length === some.length && done.every(tile => some.includes(tile.slug) && tile.own.length > 0), `${label}: ${some.length} tiles are finished and show their result (${done.map(tile => `${tile.slug} ${tile.own}`).join(', ')})`);
+      check(grid.tiles.filter(tile => tile.state === 'now').length === 1 && grid.tiles.find(tile => tile.state === 'now')?.slug === lead, `${label}: the game on the board is ${lead}, the first open one`);
+      check(JSON.stringify(grid.tiles.map(tile => tile.slug)) === JSON.stringify(order), `${label}: the tiles keep the table order, the game on the board in its own place`);
+      // A row is full when its tiles reach both inner edges of the grid. With nine in three columns that holds
+      // for every row; another count may leave the last row short, which is then reported and not asserted.
       const tileRows = rowsOf(grid.tiles);
       const full = tileRows.map(tiles => Math.abs(tiles[0].left - grid.left) <= 1 && Math.abs(tiles[tiles.length - 1].right - grid.right) <= 1);
-      if (total === 9) check(full.every(Boolean), `${label}: every row of the grid is full (${tileRows.map(tiles => tiles.length).join(', ')})`);
+      if (total % expected === 0) check(full.every(Boolean), `${label}: every row of the tiles is full (${tileRows.map(tiles => tiles.length).join(', ')})`);
       else check(full.slice(0, -1).every(Boolean), `${label}: every row before the last is full (${tileRows.map(tiles => tiles.length).join(', ')})`);
-
-      const chips = await page.locator('.game-lead .lead-chip').allTextContents();
-      if (fresh >= 0) check(JSON.stringify(chips) === JSON.stringify(['Next', 'New']), `${label}: the lead card of ${lead}, new until ${gamePresentation(lead)?.newUntil}, carries "Next" and "New" (${chips.join(', ')})`);
-      else check(JSON.stringify(chips) === JSON.stringify(['Next']), `${label}: no daily is inside its New window, the lead card carries "Next" alone (${chips.join(', ')})`);
-      if (chips.length > 1) {
-        const boxes = await page.locator('.game-lead .lead-chip').evaluateAll(nodes => nodes.map(node => { const rect = node.getBoundingClientRect(); return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom }; }));
-        const card = await page.locator('.game-lead').evaluate(node => { const rect = node.getBoundingClientRect(); return { left: rect.left, right: rect.right }; });
-        check(boxes[0].right <= boxes[1].left && Math.abs(boxes[0].top - boxes[1].top) <= 1, `${label}: the two chips stand side by side`);
-        check(boxes.every(box => box.left >= card.left && box.right <= card.right), `${label}: both chips lie inside the card`);
-      }
-
+      if (size.width >= 768) check(tileRows.every(tiles => tiles.length > 1), `${label}: no row holds a single tile (${tileRows.map(tiles => tiles.length).join(', ')})`);
+      const heights = tileRows.map(tiles => Math.max(...tiles.map(tile => tile.height)) - Math.min(...tiles.map(tile => tile.height)));
+      check(heights.every(spread => spread <= 0.5), `${label}: the tiles of a row have one height`);
+      check(await page.locator('.home-done').count() === 0, `${label}: the day is not called finished`);
+      await page.locator('.home-tiles').scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${out}/some-${size.width}x${size.height}.png`, fullPage: false });
-      await page.locator('.home-progress button').click();
-      await page.waitForFunction(() => window.__copied.length > 0);
-      const lines = (await page.evaluate(() => window.__copied[0])).split('\n');
-      check(lines.length === some.length + 2 && lines[0] === `Countrivo ${day}`, `${label}: "Share so far" has a title line, ${some.length} score lines and the link (${lines.length} lines)`);
-      check(JSON.stringify(lines.slice(1, -1)) === JSON.stringify(dailies.filter(game => some.includes(game.slug)).map(game => `${game.title}: ${scoreOf(game.slug)}`)), `${label}: the score lines are the finished games in table order`);
       check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${label}: no sideways overflow`);
       check(errors.length === 0, `${label}: no hydration or runtime error: ${errors.join('; ')}`);
-      report.push({ size: `${size.width}x${size.height}`, state: `${some.length} done`, columns: grid.columns, tileRows: tileRows.map(tiles => tiles.length), progress: row.text, chips });
+      report.push({ size: `${size.width}x${size.height}`, state: `${some.length} done`, columns: grid.columns, tileRows: tileRows.map(tiles => tiles.length), board: lead });
     } finally { await context.close(); }
   }
 
   writeFileSync(`${out}/report.json`, `${JSON.stringify({ checkedAt: new Date().toISOString(), day, dailies: order, checks, abortedPosts, report }, null, 2)}\n`);
-  console.log(`${checks} day strip checks passed for ${total} dailies: strip at ${STRIP_ONLY.length + SIZES.length} sizes, progress row, grid and day share at ${SIZES.length}; ${abortedPosts} action POST(s) aborted, none sent.`);
+  console.log(`${checks} day checks passed for ${total} dailies: card, results and share at ${STRIP_ONLY.length + SIZES.length} sizes, tiles of a day in progress at ${SIZES.length}; ${abortedPosts} action POST(s) aborted, none sent.`);
 } finally { await browser.close(); }

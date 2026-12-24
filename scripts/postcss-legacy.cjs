@@ -70,6 +70,8 @@ module.exports = () => ({
     legacy.walkAtRules('supports', rule => {
       // Keep the already-generated RGB colours, not their modern overrides.
       if (/color:(?:color-mix|lab)\(/.test(rule.params.replace(/\s/g, ''))) rule.remove();
+      // The copy carries no :has() at all, so what a sheet writes for browsers without it always holds here.
+      else if (/^notselector\(:has\(/.test(rule.params.replace(/\s/g, ''))) rule.replaceWith(...rule.nodes);
       else if (rule.params.includes('-webkit-hyphens') && rule.params.includes('margin-trim')) rule.replaceWith(...rule.nodes);
     });
     legacy.walkRules(rule => {

@@ -46,7 +46,6 @@ export const DAILY_CALLS = 10;
 /** Calls 1 to 7 score 1, calls 8 to 10 score 2. */
 export const DOUBLE_FROM = 7;
 export const DAILY_MAX = 13;
-export const DAILY_PAR = 9;
 /** More calls than any practice streak will reach. */
 export const PRACTICE_CALLS = 120;
 /** Two values closer than this share of the larger are never a pair. */

@@ -1,0 +1,19 @@
+/*
+ * The end of the way on: all nine played, the place and the time until new games. It stands under the
+ * leaderboard and on the You page. Part of the sheet of the next game (src/features/play/result/next-game.css).
+ */
+@layer components {
+  .lbp-done { display: flex; align-items: center; gap: 12px; }
+  .lbp-done .clay-object { flex: none; width: 52px; height: 52px; }
+  .lbp-done p { display: grid; flex: 1 1 auto; min-width: 0; font-size: 14px; line-height: 20px; }
+  .lbp-done b { font-family: var(--font-display); font-size: 19px; line-height: 24px; font-weight: 600; }
+  .lbp-done .cd { display: grid; flex: none; text-align: right; color: var(--color-mute); }
+  .lbp-done .cd b { font: 600 14px/20px var(--font-sans); color: var(--color-ink); }
+  /* A phone has no room for three columns: the time until the new games stands under the place, on one line. */
+  @media (max-width: 479px) {
+    .lbp-done { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 0 12px; }
+    .lbp-done .clay-object { grid-row: 1 / span 2; align-self: center; }
+    .lbp-done .cd { display: block; grid-column: 2; text-align: left; }
+    .lbp-done .cd b { margin-left: 5px; }
+  }
+}

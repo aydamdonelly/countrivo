@@ -2,17 +2,24 @@
 
 import { Button, type ButtonVariant } from "@/ui/button";
 import { useToast } from "@/ui/toast";
-import { useId, useState } from "react";
+import { useText } from "@/i18n/context";
+import type { Localized } from "@/i18n/locale";
+import { useId, useState, type ReactNode } from "react";
 import { Sheet } from "@/ui/sheet";
 import { trackShareResult } from '@/lib/play-events';
 import { challengeShareText } from '@/lib/challenges';
 import { trackUsage } from '@/lib/usage-events';
 
-export interface ShareButtonProps {
+const TEXT: Localized<{ result: string; busy: string; titles: { result: string; day: string; challenge: string; streak: string; week: string }; select: string; label: string; done: string }> = {
+  en: { result: "Share result", busy: "Sharing", titles: { result: "Share your result", day: "Share your day", challenge: "Share your result", streak: "Share your streak", week: "Share your week" }, select: "Select the text and copy it into a message.", label: "Text to share", done: "Done" },
+  de: { result: "Ergebnis teilen", busy: "Einen Moment", titles: { result: "Dein Ergebnis teilen", day: "Deinen Tag teilen", challenge: "Dein Ergebnis teilen", streak: "Deine Serie teilen", week: "Deine Woche teilen" }, select: "Markier den Text und kopier ihn in eine Nachricht.", label: "Text zum Teilen", done: "Fertig" },
+};
+
+interface ShareButtonProps {
   /** The clipboard text from src/lib/share; never rendered on screen. */
   text: string;
   challengeUrl?: string;
-  label?: string;
+  label?: ReactNode;
   /** Called on every press, before the share sheet or the clipboard. */
   onShare?: () => void;
   className?: string;
@@ -30,8 +37,9 @@ export interface ShareButtonProps {
  * browser has it (silent on abort), else clipboard plus the "Copied" toast.
  * A selectable text sheet remains available when both APIs are unavailable.
  */
-export function ShareButton({ text, challengeUrl, label = "Share result", onShare, className, variant = "secondary", block, source, kind }: ShareButtonProps) {
+export function ShareButton({ text, challengeUrl, label, onShare, className, variant = "secondary", block, source, kind }: ShareButtonProps) {
   const toast = useToast();
+  const t = useText(TEXT);
   const [fallback, setFallback] = useState(false);
   const [sharing, setSharing] = useState(false);
   const title = useId();
@@ -69,12 +77,12 @@ export function ShareButton({ text, challengeUrl, label = "Share result", onShar
   }
   return (
     <><Button variant={variant} icon="share" block={block} onClick={share} className={className} disabled={sharing} aria-busy={sharing || undefined}>
-      {sharing ? 'Sharing' : label}
+      {sharing ? t.busy : label ?? t.result}
     </Button><Sheet open={fallback} onClose={() => setFallback(false)} labelledBy={title}>
-      <h2 id={title} className="t-h3">{shareKind === 'streak' ? 'Share your streak' : shareKind === 'week' ? 'Share your week' : 'Share your result'}</h2>
-      <p className="t-body text-mute">Select the text and copy it into a message.</p>
-      <textarea className="share-fallback" aria-label="Text to share" value={shareText} readOnly rows={7} onFocus={(event) => event.target.select()} />
-      <Button variant="primary" onClick={() => setFallback(false)}>Done</Button>
+      <h2 id={title} className="t-h3">{t.titles[shareKind]}</h2>
+      <p className="t-body text-mute">{t.select}</p>
+      <textarea className="share-fallback" aria-label={t.label} value={shareText} readOnly rows={7} onFocus={(event) => event.target.select()} />
+      <Button variant="primary" onClick={() => setFallback(false)}>{t.done}</Button>
     </Sheet></>
   );
 }

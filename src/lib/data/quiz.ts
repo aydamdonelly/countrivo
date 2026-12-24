@@ -1,5 +1,6 @@
 import { CAPITAL_OVERRIDES, DISPUTED_CAPITAL_COUNTRIES } from "@/content/capitals";
-import { QUIZ_TOPICS, type QuizScope, type QuizTopic } from "@/content/quiz-topics";
+import { ALL_QUIZ_TOPICS, quizWords, type QuizScope, type QuizTopic } from "@/content/quiz-topics";
+import type { Locale } from "@/i18n/locale";
 import { ASKABLE_POOL, CAPITAL_POOL, namesItsCapital } from "@/lib/game-logic/capital-quiz/engine";
 import { LOOKALIKES } from "@/lib/game-logic/flag-quiz/pools";
 import type { Country } from "@/types/country";
@@ -124,7 +125,8 @@ export function quizFacts(topic: QuizTopic): QuizFacts {
   const pool = scopeCountries(topic.scope);
   const groups = groupCountries(topic.scope, pool);
   const largestGroup = [...groups].sort((a, b) => b.countries.length - a.countries.length)[0];
-  const capitals = topic.kind === "capitals" ? capitalRows(pool) : [];
+  // A map page lists every country with its capital, so it reads the same rows as a capital page.
+  const capitals = topic.kind === "flags" ? [] : capitalRows(pool);
   const entries = new Map(CAPITAL_POOL.map((entry) => [entry.iso3, entry]));
   return {
     pool,
@@ -148,15 +150,16 @@ export function quizCount(topic: QuizTopic): number {
 }
 
 /** Title and description with `{n}` filled from the data. */
-export function quizSeoText(topic: QuizTopic): { title: string; description: string } {
+export function quizSeoText(topic: QuizTopic, locale: Locale = "en"): { title: string; description: string } {
   const n = String(quizCount(topic));
-  return { title: topic.metaTitle.replace("{n}", n), description: topic.description.replace("{n}", n) };
+  const words = quizWords(topic, locale);
+  return { title: words.metaTitle.replace("{n}", n), description: words.description.replace("{n}", n) };
 }
 
-/** The other topics of the same kind, then the matching topic of the other kind. */
-export function relatedTopics(topic: QuizTopic): { sameKind: QuizTopic[]; otherKind: QuizTopic | null } {
+/** The other topics of the same kind, then the topics of the other kinds for the same set. */
+export function relatedTopics(topic: QuizTopic): { sameKind: QuizTopic[]; sameScope: QuizTopic[] } {
   return {
-    sameKind: QUIZ_TOPICS.filter((other) => other.kind === topic.kind && other.slug !== topic.slug),
-    otherKind: QUIZ_TOPICS.find((other) => other.kind !== topic.kind && other.scope === topic.scope) ?? null,
+    sameKind: ALL_QUIZ_TOPICS.filter((other) => other.kind === topic.kind && other.slug !== topic.slug),
+    sameScope: ALL_QUIZ_TOPICS.filter((other) => other.kind !== topic.kind && other.scope === topic.scope),
   };
 }

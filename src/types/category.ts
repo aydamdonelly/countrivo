@@ -1,4 +1,4 @@
-export type StatDirection = "higher_is_better" | "lower_is_better" | "neutral";
+type StatDirection = "higher_is_better" | "lower_is_better" | "neutral";
 
 export interface Category {
   slug: string;

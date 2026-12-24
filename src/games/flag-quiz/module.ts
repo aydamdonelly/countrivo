@@ -93,6 +93,5 @@ export const gameModule: GameModule<SprintState, SprintMove> = {
     return buildFlagSprintShareText({ correct: correctCount(s), hits: sprintHits(s), seconds: SPRINT_SECONDS, dateKey: ctx.dateKey, practice: ctx.mode === "practice" });
   },
 
-  keepBoardOnResult: false,
   submits: true,
 };

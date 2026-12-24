@@ -1,20 +1,20 @@
 import "server-only";
 
 import { cache } from "react";
-import { cookies } from "next/headers";
-import { unstable_cache, updateTag } from "next/cache";
+import { unstable_cache } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
-import { gameDatabase, readDeviceId, verifyValue } from "./anonymous-identity";
+import { gameDatabase, readDeviceId } from "./anonymous-identity";
+import { blockedLeaderboardRuns, LEADERBOARD_TAG } from "./leaderboard-cache";
+import { todayView } from "./day-table";
 import type { CrowdStanding, DailySummary, LeaderboardEntry, RunDetail, ServerGameRun } from "@/types/server";
 import { getTodayDateKey } from "@/lib/daily-seed";
+import { scoredNothing } from "@/lib/day-table";
 import { getCountryByIso3 } from "@/lib/data/countries";
 import { getArchivedBoard } from "./board-snapshots";
 import { getEdition } from "./edition";
 import { guestFlagIso2, isGuestName } from "@/lib/guest-flag";
 import { challengeUrlForRun } from "./challenges";
-import { resultLeaderboardWindow } from "@/lib/result-leaderboard";
-import { getGameBySlug } from "@/lib/data/games";
-import { optionalResultContext, type ResultContextBudget } from "@/lib/optional-result-context";
+import { optionalResultContext, RESULT_CONTEXT_BUDGET_MS, type ResultContextBudget } from "@/lib/optional-result-context";
 import { crowdStandingForRun } from "./crowd-standing";
 
 export interface AnonymousRunRow {
@@ -66,8 +66,6 @@ export interface AnonymousBoard {
   available: boolean;
 }
 
-export const LEADERBOARD_TAG = "anonymous-leaderboards";
-export function invalidateAnonymousLeaderboards(): void { updateTag(LEADERBOARD_TAG); }
 const emptyBoard = (): RankedBoard => ({ count: 0, average: 0, entries: [], countries: [] });
 const unavailableBoard = (): AnonymousBoard => ({ entries: [], playerCount: 0, averageScore: 0, countries: [], available: false });
 
@@ -120,13 +118,9 @@ export async function anonymousBoard(slug: string, dateKey: string, options: { e
         runId: row.id, userId: `run-${row.id}`, username: row.display_name, displayName: row.display_name, avatarUrl: null,
         scoreRaw: Number(row.score_raw), scoreMax: Number(row.score_max), scoreSortValue: Number(row.score_sort_value), scoreDisplay: row.score_display,
         countryCode: row.place_country_code ? getCountryByIso3(row.place_country_code)?.iso2 ?? null : isGuestName(row.display_name) ? guestFlagIso2(Number(row.id)) : null,
-        rankDaily: Number(row.rank_daily), percentile: Number(board.count) >= 20 ? Number(row.percentile) : 0,
+        rankDaily: scoredNothing(slug, Number(row.score_sort_value)) ? null : Number(row.rank_daily), percentile: Number(board.count) >= 20 ? Number(row.percentile) : 0,
       })) };
   } catch { return unavailableBoard(); }
-}
-
-export async function anonymousLeaderboard(slug: string, dateKey: string, limit = 50): Promise<LeaderboardEntry[]> {
-  return (await anonymousBoard(slug, dateKey)).entries.slice(0, Math.min(500, Math.max(1, limit)));
 }
 
 export async function anonymousSummary(slug: string, dateKey: string): Promise<DailySummary> {
@@ -135,27 +129,13 @@ export async function anonymousSummary(slug: string, dateKey: string): Promise<D
     topScoreRaw: board.entries[0]?.scoreRaw ?? null, topScoreDisplay: board.entries[0]?.scoreDisplay ?? null };
 }
 
-/** The public scores share a cache; device-specific hidden publishers never do. */
-export const blockedLeaderboardRuns = cache(async (slug: string, dateKey: string, edition: string, budget?: ResultContextBudget): Promise<{ ids: number[]; enabled: boolean }> => {
-  const flag = (await cookies()).get("cv_blocks")?.value;
-  if (budget && !budget.active()) throw new Error("Leaderboard context expired");
-  if (!flag || verifyValue(flag) !== "enabled") return { ids: [], enabled: false };
-  const device = await readDeviceId();
-  if (budget && !budget.active()) throw new Error("Leaderboard context expired");
-  if (!device) return { ids: [], enabled: false };
-  const { data, error } = await gameDatabase().rpc("countrivo_blocked_names", { p_viewer: device, p_slug: slug, p_day: dateKey, p_edition: edition })
-    .abortSignal(AbortSignal.timeout(6000)).returns<{ run_id: number }[]>();
-  if (error) throw new Error("Your blocked-player settings could not be opened. Try again.");
-  return { ids: (Array.isArray(data) ? data : []).map(row => row.run_id), enabled: true };
-});
-
 export interface RunProjectionOptions {
-  includeLeaderboard?: boolean; includeChallenge?: boolean; includeCrowd?: boolean;
-  /**
-   * False for a reader that shows a run's rank and none of the rows around it (the page of one run). The rows
-   * are the only part a viewer's block list changes, so that list is then not read at all.
-   */
-  includeStandingRows?: boolean;
+  /** False for a reader that shows the result and no place among today's players (home, the leaderboard page, You). */
+  includeLeaderboard?: boolean;
+  includeChallenge?: boolean;
+  includeCrowd?: boolean;
+  /** False for the page of one run: its place, and nothing of today's table. */
+  includeDay?: boolean;
 }
 
 /**
@@ -177,90 +157,57 @@ async function crowdWithinBudget(row: AnonymousRunRow): Promise<CrowdStanding | 
   return answer?.crowd;
 }
 
-async function privateRankPreview(row: AnonymousRunRow, board: AnonymousBoard, budget: ResultContextBudget): Promise<ServerGameRun["rankPreview"]> {
-  if (!budget.active() || !board.available || row.mode !== "daily" || row.status !== "complete" || row.display_name || row.moderation_hidden
-    || row.archived || row.date_key !== getTodayDateKey() || row.score_sort_value === null) return undefined;
-  const others = board.entries.filter(entry => entry.runId !== row.id);
-  const namedCount = board.playerCount - (others.length < board.entries.length ? 1 : 0);
-  if (others.length >= namedCount || others.some(entry => entry.scoreSortValue <= Number(row.score_sort_value))) {
-    return { rank: 1 + others.filter(entry => entry.scoreSortValue > Number(row.score_sort_value)).length, playerCount: namedCount + 1 };
+interface BoardPlace { rank: number | null; players: number }
+
+/**
+ * The place of a finished daily on the board of its game and day, asked of the board itself. A name that lies
+ * below the 500 rows the board serves is read once more with the run in it.
+ */
+async function boardPlace(row: AnonymousRunRow, budget: ResultContextBudget): Promise<BoardPlace | null> {
+  if (!budget.active()) return null;
+  let board = await anonymousBoard(row.game_slug, row.date_key, { edition: row.edition, budget });
+  if (!budget.active() || !board.available) return null;
+  if (row.display_name && !row.moderation_hidden && !board.entries.some(entry => entry.runId === row.id)) {
+    board = await anonymousBoard(row.game_slug, row.date_key, { edition: row.edition, ownRunId: row.id, budget });
+    if (!budget.active() || !board.available) return null;
   }
-  // The public page is capped at 500 rows. Count strictly better scores rather than inventing a lower rank.
-  try {
-    const { count, error } = await gameDatabase().from("countrivo_leaderboard").select("id", { count: "exact", head: true })
-      .eq("game_slug", row.game_slug).eq("date_key", row.date_key).eq("edition", row.edition)
-      .neq("id", row.id).gt("score_sort_value", row.score_sort_value).abortSignal(AbortSignal.timeout(6000));
-    return !error && count !== null && count <= namedCount ? { rank: count + 1, playerCount: namedCount + 1 } : undefined;
-  } catch { return undefined; }
+  return { rank: board.entries.find(entry => entry.runId === row.id)?.rankDaily ?? null, players: board.playerCount };
 }
 
-interface RunResultContext {
-  board: AnonymousBoard | null;
-  mine?: LeaderboardEntry;
-  rankPreview?: ServerGameRun["rankPreview"];
-  leaderboard?: ServerGameRun["leaderboard"];
-  challengeUrl?: string;
-}
-
-const NO_BLOCKS: { ids: number[]; enabled: boolean } = { ids: [], enabled: false };
-
-async function resultStanding(row: AnonymousRunRow, slug: string, day: string, budget: ResultContextBudget, fallback: RunResultContext, rows = true): Promise<RunResultContext> {
-  const edition = row.mode === "practice" ? await getEdition() : row.edition;
-  if (!budget.active()) return fallback;
-  const [loaded, blocked] = await Promise.all([
-    (async () => {
-      let board = await anonymousBoard(slug, day, { edition, budget });
-      if (!budget.active() || !board.available) return null;
-      if (row.mode === "daily" && row.display_name && !row.moderation_hidden && !board.entries.some(entry => entry.runId === row.id)) {
-        board = await anonymousBoard(row.game_slug, row.date_key, { edition: row.edition, ownRunId: row.id, budget });
-      }
-      if (!budget.active() || !board.available) return null;
-      const rankPreview = await privateRankPreview(row, board, budget);
-      return { board, rankPreview };
-    })(),
-    rows ? blockedLeaderboardRuns(slug, day, edition, budget) : NO_BLOCKS,
-  ]);
-  if (!loaded || !budget.active()) return fallback;
-  const board = loaded.board;
-  if (!rows) return { ...fallback, board, mine: board.entries.find(entry => entry.runId === row.id), rankPreview: loaded.rankPreview };
-  const visible = board.entries.filter(entry => !blocked.ids.includes(entry.runId));
-  const window = row.mode === "daily" ? resultLeaderboardWindow(visible, row.id, Number(row.score_sort_value ?? 0), board.playerCount) : {
-    entries: visible.slice(0, 3).map(entry => ({ runId: entry.runId, displayName: entry.displayName, scoreDisplay: entry.scoreDisplay, scoreSortValue: entry.scoreSortValue, rank: entry.rankDaily, countryCode: entry.countryCode ?? null })), gapBeforeYou: false,
-  };
-  return { board, mine: board.entries.find(entry => entry.runId === row.id), rankPreview: loaded.rankPreview,
-    leaderboard: { available: true, entries: window.entries, playerCount: board.playerCount, gameSlug: slug, dateKey: day, gapBeforeYou: window.gapBeforeYou } };
-}
-
+/**
+ * A stored run as a page shows it. For a daily of today the table of the day comes along (`day`): it holds the
+ * place of this run, the rows around it and what the result did to the day, read fresh with this result in it.
+ * Only a run that table does not hold (a hidden name, an earlier day, a table that could not be read) asks the
+ * board of its game for its place, and both together never hold a result longer than one budget.
+ */
 export async function mapAnonymousRun(row: AnonymousRunRow, options: RunProjectionOptions = {}): Promise<ServerGameRun> {
-  const standingSlug = getGameBySlug(row.game_slug)?.availableModes.includes("daily") ? row.game_slug : "country-draft";
-  const standingDay = row.mode === "practice" ? getTodayDateKey() : row.date_key;
-  const fallback: RunResultContext = { board: null, leaderboard: options.includeLeaderboard === false ? undefined : {
-    available: false, entries: [], playerCount: 0, gameSlug: standingSlug, dateKey: standingDay,
-  } };
-  // Lean projections (home) skip it with the leaderboard; only a finished daily run has a crowd to stand in.
-  const wantsCrowd = options.includeCrowd !== false && options.includeLeaderboard !== false && row.mode === "daily" && row.status === "complete";
-  const [context, crowd] = await Promise.all([
-    optionalResultContext(async budget => {
-      const [standing, challengeUrl] = await Promise.all([
-        options.includeLeaderboard === false ? Promise.resolve(fallback) : resultStanding(row, standingSlug, standingDay, budget, fallback, options.includeStandingRows !== false),
-        options.includeChallenge === false ? undefined : challengeUrlForRun(row).catch(() => undefined),
-      ]);
-      return { ...standing, challengeUrl };
-    }, fallback),
+  const finishedDaily = row.mode === "daily" && row.status === "complete";
+  const wantsPlace = options.includeLeaderboard !== false && finishedDaily;
+  // Lean projections (home) skip it with the place; only a finished daily run has a crowd to stand in.
+  const wantsCrowd = options.includeCrowd !== false && wantsPlace;
+  // Today's table is read fresh with this result in it. A result never waits for it longer than for its board.
+  const wantsDay = wantsPlace && options.includeDay !== false && row.date_key === getTodayDateKey();
+  const started = performance.now();
+  /** What the reads above left of the one budget a result may wait. */
+  const left = () => RESULT_CONTEXT_BUDGET_MS - (performance.now() - started);
+  const [challengeUrl, crowd, day] = await Promise.all([
+    options.includeChallenge === false ? undefined : optionalResultContext(() => challengeUrlForRun(row), undefined),
     wantsCrowd ? crowdWithinBudget(row) : undefined,
+    wantsDay ? optionalResultContext(() => todayView(row.game_slug, row.device_id), undefined) : undefined,
   ]);
-  const { board, mine, rankPreview, challengeUrl } = context;
+  const own = day?.available ? day.board?.rows.find(entry => entry.you) : undefined;
+  const place: BoardPlace | null = own && day?.board ? { rank: own.rank, players: day.board.players }
+    : wantsPlace && left() > 0 ? await optionalResultContext(budget => boardPlace(row, budget), null, left()) : null;
   return {
     challengeUrl, displayName: row.display_name,
     id: row.id, gameSlug: row.game_slug, mode: row.mode, dailyDate: row.mode === "daily" ? row.date_key : null,
     scoreRaw: Number(row.score_raw ?? 0), scoreMax: Number(row.score_max ?? 0), scoreDisplay: row.score_display ?? "",
-    scoreSortValue: Number(row.score_sort_value ?? 0), scoreNormalized: row.score_max ? Number(row.score_raw) / Number(row.score_max) : 0,
-    rankDaily: mine?.rankDaily ?? null, percentile: board && board.playerCount >= 20 ? mine?.percentile ?? null : null, isPersonalBest: false,
+    scoreSortValue: Number(row.score_sort_value ?? 0),
+    rankDaily: place?.rank ?? null,
     resultJson: row.result_json ?? {}, completedAt: row.completed_at ?? row.started_at,
-    placeCountry: row.place_country_code, moderationHidden: row.moderation_hidden, dailyNameCount: board?.available ? board.playerCount : undefined,
-    rankPreview,
-    leaderboard: context.leaderboard,
+    placeCountry: row.place_country_code, moderationHidden: row.moderation_hidden, dailyNameCount: place?.players,
     ...(crowd ? { crowd } : {}),
+    ...(day?.available ? { day } : {}),
   };
 }
 
@@ -286,31 +233,19 @@ export async function deviceDailyRows(dateKey: string, edition: string): Promise
   return (await deviceDailySessionRows(dateKey,edition)).filter(row=>row.status==='complete');
 }
 
-export async function getDeviceDailyRuns(dateKey: string, edition: string, options: RunProjectionOptions = {}): Promise<ServerGameRun[]> {
-  // A list of the day's runs never shows the crowd block, so it never reads a population unless asked to.
-  return Promise.all((await deviceDailyRows(dateKey, edition)).map(row => mapAnonymousRun(row, { includeCrowd: false, ...options })));
-}
-
-export interface DeviceOpenRun { game_slug: string; revision: number; started_at: string }
-
-/** Home only needs status, never the private seed or answers from a live session. */
-export async function deviceOpenRows(dateKey:string,edition:string):Promise<DeviceOpenRun[]> {
-  return (await deviceDailySessionRows(dateKey,edition)).filter(row=>row.status==='open'&&row.revision>0)
-    .map(({game_slug,revision,started_at})=>({game_slug,revision,started_at}));
-}
-
 export async function anonymousRunDetail(runId: number): Promise<RunDetail | null> {
   if (!Number.isSafeInteger(runId) || runId < 1) return null;
   const device = await readDeviceId();
   const { data: row } = await gameDatabase().from("countrivo_runs").select("*").eq("id", runId).eq("mode", "daily")
-    .eq("status", "complete").maybeSingle<AnonymousRunRow>();
+    .eq("status", "complete").abortSignal(AbortSignal.timeout(6000)).maybeSingle<AnonymousRunRow>();
   if (!row || ((!row.display_name || row.moderation_hidden) && row.device_id !== device)) return null;
   if (row.device_id !== device && (await blockedLeaderboardRuns(row.game_slug, row.date_key, row.edition)).ids.includes(row.id)) return null;
-  // The page of one run shows its rank and no rows of other players: nothing here depends on the viewer's block list,
-  // which was read above when it decides whether this run may be opened at all.
-  const run = await mapAnonymousRun(row, { includeCrowd: false, includeStandingRows: false });
+  // The page of one run shows its place and no rows of other players.
+  const run = await mapAnonymousRun(row, { includeCrowd: false, includeDay: false });
   const maySeeAnswers = row.device_id === device || row.date_key < getTodayDateKey();
-  return {runId:row.id,isOwn:row.device_id===device,userId:`run-${row.id}`,username:row.display_name??"Anonymous",displayName:row.display_name??"Anonymous",avatarUrl:null,
+  // A guest has no name here: the one in the table comes from the browser's identity and would tie its days together.
+  const name = row.display_name && !isGuestName(row.display_name) ? row.display_name : "";
+  return {runId:row.id,isOwn:row.device_id===device,userId:`run-${row.id}`,username:name,displayName:name,avatarUrl:null,
     gameSlug:row.game_slug,dailyDate:row.date_key,scoreRaw:run.scoreRaw,scoreMax:run.scoreMax,scoreDisplay:run.scoreDisplay,scoreSortValue:run.scoreSortValue,
-    rankDaily:run.rankDaily,percentile:run.percentile,resultJson:maySeeAnswers?run.resultJson:null,seed:null,completedAt:run.completedAt};
+    rankDaily:run.rankDaily,resultJson:maySeeAnswers?run.resultJson:null,seed:null,completedAt:run.completedAt};
 }

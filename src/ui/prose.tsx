@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-export interface ProseProps {
+interface ProseProps {
   /** Plain paragraphs, one <p> each. */
   paragraphs?: readonly string[];
   children?: ReactNode;

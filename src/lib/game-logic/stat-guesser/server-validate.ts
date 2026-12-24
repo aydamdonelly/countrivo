@@ -24,19 +24,6 @@ import {
   stepIndexOf,
 } from "./engine";
 
-/** The payload's resultJson (version 2, October 2026 rules). */
-export interface StatGuesserResultJson {
-  v: 2;
-  total: number;
-  /** Points per round before doubling, 0 to 100. */
-  points: number[];
-  /** The locked ruler value per round. */
-  guesses: number[];
-  /** The stat slug per round. */
-  stats: string[];
-  targetIso3s: string[];
-}
-
 function intArray(value: unknown, length: number, lo: number, hi: number): number[] | null {
   if (!Array.isArray(value) || value.length !== length) return null;
   const out: number[] = [];

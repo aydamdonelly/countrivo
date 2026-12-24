@@ -1,0 +1,50 @@
+/* The head of every page: the name, the five places, your side. A phone keeps the name, the leaderboard and you. */
+@layer components {
+  /* The first stop of the Tab key on every page; out of sight until it has the focus. */
+  .skip-link { position: absolute; top: 4px; left: 4px; z-index: 130; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: var(--radius-btn); background: var(--color-ink); color: var(--color-on-ink); font-size: 15px; line-height: 20px; font-weight: 600; white-space: nowrap; transform: translateY(-200%); }
+  .skip-link:focus { transform: none; outline: 2px solid var(--color-focus); outline-offset: 2px; }
+  .site-header { background: var(--color-paper); }
+  .site-header-in { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 1360px; height: 52px; margin-inline: auto; padding-inline: var(--gutter); }
+  .site-header .wm { flex: none; }
+  .header-nav { display: none; }
+  .site-header-side { display: flex; align-items: center; gap: 4px 14px; margin-left: auto; }
+  .site-header-side > a { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; font-size: 15px; line-height: 20px; color: var(--color-ink); }
+  .site-header .header-language { display: none; font-size: 14px; }
+  .site-header .header-you > span:not(.navigation-status) { display: none; }
+  .site-header .navigation-status-label { display: none; }
+  .site-header .st { flex: none; }
+  /* A phone gives the header's room to a running game on the game's own page. On the home it stays: the page starts with it. */
+  @media (max-width: 1023px) { body:has(.play[data-phase="live"]:not([data-home])) .site-header[data-play] { display: none; } }
+  /* Without :has() (iPhones on iOS 15 and the copy for old browsers) the game is drawn over the header instead, so its button stays in the window. */
+  @supports not selector(:has(a)) {
+    @media (max-width: 1023px) { .play[data-phase="live"]:not([data-home]) { position: relative; z-index: 1; margin-top: -52px; } }
+  }
+  /* With a streak the side has four things. A narrow phone moves them closer; the narrowest (and a desktop window at 400 %) keeps the trophy and drops the word, which a screen reader still hears. */
+  @media (max-width: 389px) { .site-header-side[data-streak] { gap: 4px 6px; } .site-header-side[data-streak] .st { margin-left: 0; } }
+  @media (max-width: 359px) {
+    .site-header-in { gap: 8px; } .site-header-side { gap: 4px 6px; }
+    .site-header-side[data-streak] .header-board > span:not(.navigation-status) { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
+  @media (min-width: 768px) {
+    .site-header-in { gap: 28px; height: 64px; }
+    .header-nav { display: flex; align-items: center; gap: 4px; }
+    .header-nav a { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; border-radius: var(--radius-ctl); font-size: 15px; line-height: 20px; color: var(--color-ink); white-space: nowrap; }
+    .header-nav a[aria-current="page"] { font-weight: 600; }
+    .header-nav a[aria-current="page"]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 6px; height: 2px; border-radius: 1px; background: var(--color-ink); }
+    .site-header .header-board { display: none; }
+    .site-header .header-language { display: inline-flex; }
+    .site-header .header-you > span:not(.navigation-status) { display: inline; }
+  }
+  /* one quiet line for a browser that prefers the other language */
+  .language-offer { display: flex; align-items: center; justify-content: center; gap: 0 10px; min-height: 44px; padding: 0 4px 0 16px; background: var(--color-card); font-size: 14px; line-height: 20px; color: var(--color-ink); white-space: nowrap; }
+  .language-offer a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--color-wait); text-underline-offset: 4px; }
+  .language-offer button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--color-mute); cursor: pointer; }
+  @media (hover: hover) { .header-nav a:hover, .site-header-side > a:hover { text-decoration: underline; text-decoration-color: var(--color-wait); text-underline-offset: 4px; } }
+
+  /* the page of a game */
+  .play-page { width: 100%; }
+  .play-site > .play-page > main > .game-article, .play-site > .play-page > .site-foot { width: 100%; max-width: 1120px; margin-inline: auto; padding-inline: var(--gutter); }
+  /* On a computer the article starts at the left edge of the game above it (the reading column of table.css). */
+  @media (min-width: 1024px) { .play-site > .play-page > main > .game-article, .play-site > .play-page > .site-foot { max-width: 1128px; margin-left: max(0px, calc((100% - 1360px) / 2)); } }
+  @media (max-width: 1023px) { .play-page { padding-bottom: env(safe-area-inset-bottom); } }
+}

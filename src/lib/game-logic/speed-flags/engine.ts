@@ -15,36 +15,33 @@
  *
  * Sovereign states only: the distractor is always the same kind of thing as the answer.
  */
-import { countries } from "@/lib/data/public";
+import { countryBriefs, type CountryBrief } from "@/lib/data/briefs";
 import { seededPick, seededShuffle } from "@/lib/seeded-random";
 import sovereign from "@/data/sovereign.json";
-import type { Country } from "@/types/country";
 
 /** The round length. */
 export const DURATION_MS = 30_000;
 /** What a wrong answer takes off the clock. */
-export const PENALTY_MS = 3_000;
+const PENALTY_MS = 3_000;
 /** How long the chosen row holds its ink or ember fill before the next flag. */
 export const REVEAL_MS = 300;
 /** How long a newly dealt flag ignores input. */
 export const LOCK_MS = 150;
 /** How long the penalty mark stands beside the seconds. */
-export const PENALTY_SHOW_MS = 600;
+const PENALTY_SHOW_MS = 600;
 /**
  * Flags dealt per round. A flag cannot be answered faster than LOCK_MS + REVEAL_MS, so a
  * round holds at most MAX_ANSWERS answers; the queue is longer than that and never runs dry.
  */
-export const QUEUE_SIZE = 80;
+const QUEUE_SIZE = 80;
 /** The most answers a round can physically hold: answers land at 150, 600, 1050 ... < 30000 ms. */
 export const MAX_ANSWERS = Math.floor((DURATION_MS - LOCK_MS - 1) / (LOCK_MS + REVEAL_MS)) + 1;
-/** A round ends at the latest on the tenth wrong answer (ten penalties empty the clock). */
-export const MAX_WRONG = Math.ceil(DURATION_MS / PENALTY_MS);
 
 /**
  * Authored lookalike sets: flags people genuinely confuse (same colours, same layout).
  * A country may sit in more than one set; its partners are the union.
  */
-export const LOOKALIKE_SETS: readonly (readonly string[])[] = [
+const LOOKALIKE_SETS: readonly (readonly string[])[] = [
   ["TCD", "ROU", "AND", "MDA"],
   ["IDN", "MCO", "POL"],
   ["IRL", "CIV"],
@@ -75,31 +72,31 @@ export const LOOKALIKE_SETS: readonly (readonly string[])[] = [
 
 const SOVEREIGN = new Set<string>(sovereign);
 /** The pool: every sovereign state, in data order. */
-export const POOL: readonly Country[] = countries.filter((c) => SOVEREIGN.has(c.iso3));
+const POOL: readonly CountryBrief[] = countryBriefs.filter((c) => SOVEREIGN.has(c.iso3));
 const BY_ISO3 = new Map(POOL.map((c) => [c.iso3, c]));
 
-function partnersOf(iso3: string): Country[] {
+function partnersOf(iso3: string): CountryBrief[] {
   const out = new Set<string>();
   for (const set of LOOKALIKE_SETS) {
     if (!set.includes(iso3)) continue;
     for (const p of set) if (p !== iso3) out.add(p);
   }
-  return [...out].map((p) => BY_ISO3.get(p)).filter((c): c is Country => c !== undefined);
+  return [...out].map((p) => BY_ISO3.get(p)).filter((c): c is CountryBrief => c !== undefined);
 }
 
 /** Where a distractor came from; the contract test asserts it. */
-export type DistractorSource = "lookalike" | "subregion" | "region";
+type DistractorSource = "lookalike" | "subregion" | "region";
 
-export interface SpeedFlagsQuestion {
-  country: Country;
-  options: [Country, Country];
+interface SpeedFlagsQuestion {
+  country: CountryBrief;
+  options: [CountryBrief, CountryBrief];
   correctIdx: 0 | 1;
   source: DistractorSource;
 }
 
-export type Pick = 0 | 1;
+type Pick = 0 | 1;
 
-export interface SpeedFlagsReveal {
+interface SpeedFlagsReveal {
   chosen: Pick;
   right: boolean;
 }
@@ -112,6 +109,8 @@ export interface SpeedFlagsState {
   wrong: number;
   /** Answers given (correct + wrong). */
   total: number;
+  /** The name picked for each answered flag, in queue order: what the review after the round reads. */
+  answers: readonly Pick[];
   /** Whole seconds left, rounded up; what the header prints. */
   timeLeft: number;
   /** Absolute wall-clock ms when the round ends; null until it starts. Penalties pull it in. */
@@ -126,7 +125,7 @@ export interface SpeedFlagsState {
 }
 
 /** One distractor for `answer`: a lookalike half the time when it has one, else its subregion. */
-function distractorFor(answer: Country, rng: () => number): { c: Country; source: DistractorSource } {
+function distractorFor(answer: CountryBrief, rng: () => number): { c: CountryBrief; source: DistractorSource } {
   const partners = partnersOf(answer.iso3);
   const coin = rng();
   if (partners.length > 0 && coin < 0.5) {
@@ -143,7 +142,7 @@ export function createSpeedFlags(rng: () => number, queueSize = QUEUE_SIZE): Spe
   const queue: SpeedFlagsQuestion[] = answers.map((country) => {
     const { c: distractor, source } = distractorFor(country, rng);
     const correctIdx: Pick = rng() < 0.5 ? 0 : 1;
-    const options: [Country, Country] = correctIdx === 0 ? [country, distractor] : [distractor, country];
+    const options: [CountryBrief, CountryBrief] = correctIdx === 0 ? [country, distractor] : [distractor, country];
     return { country, options, correctIdx, source };
   });
 
@@ -153,6 +152,7 @@ export function createSpeedFlags(rng: () => number, queueSize = QUEUE_SIZE): Spe
     correct: 0,
     wrong: 0,
     total: 0,
+    answers: [],
     timeLeft: DURATION_MS / 1000,
     endsAt: null,
     phase: "ready",
@@ -177,7 +177,7 @@ export function startGame(state: SpeedFlagsState, now: number): SpeedFlagsState 
 }
 
 /** Whether an answer would be taken right now. */
-export function accepting(state: SpeedFlagsState): boolean {
+function accepting(state: SpeedFlagsState): boolean {
   return state.phase === "playing" && state.reveal === null && !state.locked && state.currentIdx < state.queue.length;
 }
 
@@ -197,6 +197,7 @@ export function answer(state: SpeedFlagsState, chosen: number, now: number): Spe
     correct: state.correct + (right ? 1 : 0),
     wrong: state.wrong + (right ? 0 : 1),
     total: state.total + 1,
+    answers: [...state.answers, chosen],
     endsAt,
     timeLeft: secondsLeft(endsAt, now),
     reveal: { chosen, right },

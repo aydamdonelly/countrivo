@@ -1,5 +1,6 @@
 @layer components {
  .discovery-list {max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:20px;}
+ @media(min-width:1024px){.discovery-list {margin-inline:0;}}
  .discovery-list h1 {text-wrap:balance;}
  .discovery-list>.clay-object {width:100px;height:100px;}
  .discovery-examples {display:flex;flex-direction:column;gap:16px;}

@@ -32,7 +32,7 @@ const RANKS: readonly CareerRule[] = [
   { matches: /general|marshal|admiral/, ratings: [18, 25, 6, 12, 12] },
   { matches: /colonel|major|captain|lieutenant|commander/, ratings: [12, 18, 6, 6, 12] },
 ];
-export const JOBS: readonly string[] = ["leadership", "military command", "finance", "public communication", "science, invention and exploration"];
+const JOBS: readonly string[] = ["leadership", "military command", "finance", "public communication", "science, invention and exploration"];
 
 /**
  * The second sentence of a career line, worded by the fit it explains. A cited career only
@@ -64,6 +64,46 @@ export function safeCareerLine(line: string, seat: number, fit: number): string 
   if (/\bworked as (?:a|an) manufacturer\b/i.test(line)) return `Fit is an editorial rating. The source's broad producer label does not establish experience in ${JOBS[seat] ?? "this role"}.`;
   const generic = GENERIC_CONNECTION.exec(line);
   return generic?.[1] ? `${generic[1]} ${fitConnection(seat, fit)}` : line;
+}
+
+/** The five jobs as a sentence names them after "from", "to" and "with": what the person in that seat does. */
+const JOBS_SPOKEN: readonly string[] = ["leading a country", "commanding an army", "money and business", "winning people over", "science and discovery"];
+
+/** A hand-written or generated closing sentence in the words of the scoring model, and what a person would say. */
+const SPOKEN: readonly (readonly [RegExp, string])[] = [
+  [/ This game rates the connection as thin\.$/, " So it barely fits here."],
+  [/ This game rates it as some experience in finance\.$/, " Here that counts for a little with money."],
+  [/ The source record does not establish a career in finance\.$/, " Nothing on record points to a career in money and business."],
+  [/ Sporting fame counts as supporting experience in public communication, as for other athletes\.$/, " As with other athletes, being famous for sport counts a little towards winning people over."],
+  [/ Like other performers, she counts as supporting experience in science, invention and exploration\.$/, " As with other performers, that counts a little for science and discovery."],
+  [/ Her role went beyond the source record's general military label\.$/, " That was more than the general military label on her record says."],
+  [/\brecorded career\b/, "career"],
+];
+
+/**
+ * A reason line as a person would say it. `whyLine` and `safeCareerLine` keep the wording the scoring model was
+ * written and checked in (boards and saved results hold it); this is the last step before a reader sees it.
+ * It says the same and no more: a career the record names stays named, a fit the record does not support is
+ * still said to be thin or none, and nothing is claimed about a life beyond what is on record.
+ */
+export function spokenCareerLine(line: string, seat: number, fit: number): string {
+  const job = JOBS_SPOKEN[seat] ?? "this job";
+  if (/^Fit is an editorial rating\./.test(line)) return `This fit is our own call. The record only lists a broad producer label, which does not show experience in ${job}.`;
+  if (/^The source record does not establish a career in /.test(line)) return `Nothing on record points to ${job}, so it ${fit <= 0 ? "does not fit" : "barely fits"} here.`;
+  const generic = GENERIC_CONNECTION.exec(line);
+  if (generic?.[1]) {
+    const career = generic[1];
+    if (fit <= 0) return `${career} That is a long way from ${job}, so it does not fit here.`;
+    if (fit < 12) return `${career} That is a long way from ${job}, so it barely fits here.`;
+    if (fit < 18) return `${career} That is not the same as ${job}, but it counts for something here.`;
+    if (fit < 25) return `${career} That has a lot to do with ${job}.`;
+    return `${career} That is exactly what this job asks for.`;
+  }
+  const secondary = /^(.+?\.) This is a secondary credit alongside their main career, so it counts as supporting experience in [^.]+\.$/.exec(line);
+  if (secondary?.[1]) return `${secondary[1]} That was a sideline next to the main career, ${fit >= 18 ? "and it still counts well here" : fit >= 12 ? "so it counts only in part here" : "so it barely counts here"}.`;
+  const advocacy = /^(.+?\.) This is a public advocacy role, rather than a diplomatic or government appointment\.$/.exec(line);
+  if (advocacy?.[1]) return `${advocacy[1]} That is a role for a good cause, not a government or diplomatic post.`;
+  return SPOKEN.reduce((text, [pattern, said]) => text.replace(pattern, said), line);
 }
 
 export function careerRatings(record: DraftCareerRecord, context?: CareerContext) {

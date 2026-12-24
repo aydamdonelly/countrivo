@@ -7,7 +7,7 @@ import { Flag } from "@/ui/flag";
 import { ChevronRightIcon } from "@/ui/icons/chevron-right";
 import type { GameSlug } from "@/ui/types";
 
-export interface GameRowProps {
+interface GameRowProps {
   /** Draws the game's mark as the lead unless `lead` is given. */
   slug?: GameSlug;
   /** Kept for callers; every game row shows the colour clay now (25 November 2026). */

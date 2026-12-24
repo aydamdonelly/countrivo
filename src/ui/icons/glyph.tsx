@@ -3,7 +3,7 @@ import type { Tone } from "@/ui/types";
 import { toneVar } from "@/ui/types";
 import { cn } from "@/lib/utils";
 
-export type IconColor = Tone | "currentColor";
+type IconColor = Tone | "currentColor";
 
 export interface GlyphProps {
   /** Pixel size; the drawing is a 24 grid. */
@@ -17,7 +17,7 @@ export interface GlyphProps {
   className?: string;
 }
 
-export function colorValue(c: IconColor | undefined): string {
+function colorValue(c: IconColor | undefined): string {
   return !c || c === "currentColor" ? "currentColor" : toneVar(c);
 }
 

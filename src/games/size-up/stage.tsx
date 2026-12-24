@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import { STAGE_H, STAGE_W, areaForStep, formatGuess, stageLayout, truthStep, unitKm, type SizeUpOutline } from "@/lib/game-logic/size-up/rules";
+import type { Locale } from "@/i18n/locale";
+import { STAGE_H, STAGE_W, areaForStep, stageLayout, truthStep, unitKm, type SizeUpOutline } from "@/lib/game-logic/size-up/rules";
+import { SIZE_WORDS, guessAreaText } from "@/lib/game-logic/size-up/words";
 import { cn } from "@/lib/utils";
 import { guessLook } from "./format";
 
@@ -13,7 +15,7 @@ import { guessLook } from "./format";
  * outlines and a slider position; the true area arrives with the lock and is drawn only then.
  */
 
-export interface StageProps {
+interface StageProps {
   reference: { area: number; outline: SizeUpOutline };
   target: { outline: SizeUpOutline };
   /** The slider position while sizing; the locked step in a reveal. */
@@ -65,7 +67,7 @@ export function Stage({ reference, target, step, truthArea, settled, points = 0,
   // Under the true size the guess lies inside the solid shape: a pale copy below that shape would show only in the straits of an archipelago, as noise.
   const over = reveal && guessArea >= truthArea;
   return (
-    <svg className="su-stage" viewBox={`0 0 ${STAGE_W} ${STAGE_H}`} role="img" aria-label={label} data-guess={look}>
+    <svg className="su-stage" viewBox={`0 0 ${STAGE_W} ${STAGE_H}`} preserveAspectRatio="xMidYMax meet" role="img" aria-label={label} data-guess={look}>
       <line className="su-ground" x1={0} x2={STAGE_W} y1={layout.ground} y2={layout.ground} />
       <Outline key="ref" shape={reference.outline} x={layout.refX} ground={layout.ground} k={layout.scale * unitKm(reference.area)} className="su-ref" />
       {/* The guess stays behind. Too big, it is a pale shape under the solid one, which shows by how much. */}
@@ -79,15 +81,15 @@ export function Stage({ reference, target, step, truthArea, settled, points = 0,
 }
 
 /**
- * The key under a reveal: what the two marks on the stage are, the guess marked as the stage draws it. It also says how
- * big the guess was: the place where the slider stated it shows the true area from the lock on.
+ * The key under a reveal: what the two marks on the stage are, the guess marked as the stage draws it. It is also the
+ * one place that says how big the guess was, in km²: while the slider moves no area is written, the eye decides.
  */
-export function StageKey({ guessArea, truthArea, points }: { guessArea: number; truthArea: number; points: number }): ReactNode {
-  const look = guessLook(guessArea, truthArea, points);
+export function StageKey({ guessArea, truthArea, points, locale }: { guessArea: number; truthArea: number; points: number; locale: Locale }): ReactNode {
+  const look = guessLook(guessArea, truthArea, points), t = SIZE_WORDS[locale];
   return (
     <p className="su-key t-meta">
-      <i className="su-key-truth" aria-hidden="true" /><span>true size</span>
-      <i className={cn("su-key-ghost", look !== "near" && "su-key-pale", look === "over" && "su-key-over")} aria-hidden="true" /><span>your guess, <span className="num">{formatGuess(guessArea)}</span></span>
+      <span className="su-key-item"><i className="su-key-truth" aria-hidden="true" />{t.trueSize}</span>
+      <span className="su-key-item"><i className={cn("su-key-ghost", look !== "near" && "su-key-pale", look === "over" && "su-key-over")} aria-hidden="true" />{t.guess} <span className="num">{guessAreaText(guessArea, locale)}</span></span>
     </p>
   );
 }

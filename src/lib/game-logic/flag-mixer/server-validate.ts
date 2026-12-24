@@ -16,22 +16,6 @@ const MAX_SCORE = 600;
 
 const WHITE = 0xffffff;
 
-/** The payload's resultJson, version 1. Colours are packed sRGB (r * 65536 + g * 256 + b). */
-export interface FlagMixerResultJson {
-  v: 1;
-  total: number;
-  /** Points per round before doubling, 0 to 100. */
-  points: number[];
-  /** ISO 3166-1 alpha-3 per round. */
-  flags: string[];
-  /** The palette index of the mixed colour per round. */
-  slots: number[];
-  families: string[];
-  /** The locked mix and the shade in our flag set, per round. */
-  guesses: number[];
-  targets: number[];
-}
-
 function intArray(value: unknown, length: number, lo: number, hi: number): number[] | null {
   if (!Array.isArray(value) || value.length !== length) return null;
   const out: number[] = [];

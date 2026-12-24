@@ -1,0 +1,152 @@
+/*
+ * This week's place: the page, the map, the told place. The note on a result (week-note.css) and the card on the
+ * home page (home-cards.css) have their own sheets: a page that shows only those does not wait for this one.
+ */
+@layer components {
+  .week-page { display: grid; gap: 40px; min-width: 0; padding: 12px 0 40px; }
+  .week-page > * { min-width: 0; }
+  .week-head { display: grid; gap: 8px; }
+  .week-head h1, .week-name { font-family: var(--font-display); font-weight: 600; font-size: 30px; line-height: 36px; overflow-wrap: anywhere; }
+  .week-head > p { max-width: 58ch; font-size: 16px; line-height: 24px; color: var(--color-mute); }
+  /* before the first round, and in a week without a place: how a week runs */
+  .week-how { display: grid; gap: 12px; min-width: 0; }
+  .week-how h2 { font-family: var(--font-display); font-weight: 600; font-size: 21px; line-height: 26px; }
+  .week-how ol { display: grid; gap: 8px; }
+  .week-how li { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 14px; align-content: center; min-width: 0; padding: 12px 16px 14px 12px; border-radius: var(--radius-card); background: var(--color-card); }
+  .week-how li .clay-object { grid-row: 1 / 4; align-self: center; width: 64px; height: 64px; }
+  .week-how small { font-size: 13px; line-height: 18px; color: var(--color-mute-field); }
+  .week-how b { font-family: var(--font-display); font-weight: 600; font-size: 20px; line-height: 25px; }
+  .week-how li p { font-size: 15px; line-height: 21px; color: var(--color-ink); }
+  .week-how > .week-on { margin-top: 4px; }
+  /* the way on: the next game of today or, once all nine are played, what comes next; then the week's standings */
+  .week-on { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; min-width: 0; }
+  .week-on-line { display: grid; gap: 2px; flex: 1 1 100%; min-width: 0; padding: 12px 16px; border-radius: var(--radius-card); background: var(--color-card); font-size: 16px; line-height: 23px; }
+  .week-on-line .cd { font-size: 14px; line-height: 20px; color: var(--color-mute-field); }
+  .week-on-board { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; font-size: 15px; line-height: 20px; font-weight: 500; text-decoration: underline; text-decoration-color: var(--color-wait); text-underline-offset: 4px; }
+  @media (hover: hover) { .week-on-board:hover { text-decoration-color: var(--color-ink); } }
+  .week-round { display: grid; gap: 20px; min-width: 0; }
+  .week-cols { display: grid; gap: 20px; min-width: 0; }
+  .week-cols > * { display: grid; gap: 12px; min-width: 0; align-content: start; }
+  .week-fine { font-size: 14px; line-height: 20px; color: var(--color-mute); }
+  .week-problem { padding: 10px 12px; border-radius: var(--radius-ctl); background: var(--color-you); font-size: 15px; line-height: 21px; color: var(--color-ink); }
+
+  /* Clues. */
+  .week-clues { display: grid; gap: 8px; min-width: 0; }
+  .week-clues li { display: grid; gap: 4px; min-width: 0; padding: 12px 16px 14px; border-radius: var(--radius-card); background: var(--color-card); }
+  .week-clue-label { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 18px; color: var(--color-mute); }
+  .week-clue-label b { font-weight: 600; color: var(--color-ink); }
+  .week-clue-text { font-family: var(--font-display); font-size: 18px; line-height: 25px; }
+  .week-clue-closed { font-size: 15px; line-height: 21px; color: var(--color-mute); }
+  .week-clues li[data-state="missed"], .week-clues li[data-state="ahead"] { background: transparent; box-shadow: inset 0 0 0 1px var(--color-line); }
+  .week-clues li[data-state="waiting"] { background: var(--color-paper); box-shadow: inset 0 0 0 1.5px var(--color-ink); }
+  .week-clue-wait { display: grid; gap: 10px; font-size: 16px; line-height: 23px; }
+  .week-clue-wait .btn { justify-self: start; }
+  /* On a phone the clues of a guess day stand in a row to swipe, so the map and the button stay on the screen with them. */
+  .week-clues[data-phase="guess"] { grid-auto-flow: column; grid-auto-columns: 82%; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); scroll-padding-inline: var(--gutter); scrollbar-width: none; }
+  .week-clues[data-phase="guess"]::-webkit-scrollbar { display: none; }
+  .week-clues[data-phase="guess"] li { scroll-snap-align: start; align-content: start; }
+  .week-clues[data-phase="guess"] .week-clue-text { font-size: 16px; line-height: 22px; }
+
+  .week-hunch { display: grid; gap: 2px; }
+  .week-hunch h2 { font-family: var(--font-display); font-weight: 600; font-size: 21px; line-height: 26px; }
+  .week-hunch p { font-size: 15px; line-height: 21px; color: var(--color-mute); }
+  .week-guess { display: grid; gap: 8px; }
+  .week-guess .week-fine { text-align: center; }
+  .week-nopin { display: grid; place-items: center; min-height: var(--ctl-h-primary); font-size: 15px; line-height: 20px; color: var(--color-mute); text-align: center; }
+  .week-guess .week-on { justify-content: center; }
+
+  /* The map. The box is taller than the world on a phone: what lies outside the drawing is sea. */
+  .week-map-wrap { position: relative; overflow: hidden; border-radius: var(--radius-card); background: var(--color-card); }
+  .week-map-wrap::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--color-wait); pointer-events: none; }
+  .week-map { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; touch-action: none; cursor: grab; }
+  .week-map[data-placing] { cursor: crosshair; }
+  .week-map:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -3px; }
+  .week-map-land { fill: var(--color-paper); stroke: var(--color-mute); stroke-width: 0.75px; }
+  .week-map-borders { fill: none; stroke: var(--color-faint); stroke-width: 0.6px; stroke-linejoin: round; pointer-events: none; }
+  .week-map-line { stroke: var(--color-ink); }
+  .week-map-place circle:first-child { fill: var(--color-paper); stroke: var(--color-ember); stroke-width: 3px; }
+  .week-map-place circle:last-child { fill: var(--color-ember); }
+  .week-map-pin path { fill: var(--color-ink); stroke: var(--color-paper); stroke-width: 1px; }
+  .week-map-pin circle { fill: var(--color-paper); }
+  .week-map-cross { display: none; stroke: var(--color-ink); stroke-width: 1.5px; }
+  .week-map:focus-visible .week-map-cross { display: block; }
+  .week-map-zoom { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 4px; }
+  .week-map-zoom button { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid var(--color-mute); border-radius: var(--radius-ctl); background: var(--color-paper); color: var(--color-ink); font-size: 24px; font-weight: 600; line-height: 1; }
+  .week-map-zoom button:disabled { color: var(--color-faint); border-color: var(--color-wait); }
+  .week-map-zoom button:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+
+  /* A place told. On a phone its parts run in one column with the map right under the distance. */
+  .week-told { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .week-told-text, .week-told-side { display: contents; }
+  .week-told-head { display: grid; gap: 4px; order: 1; }
+  .week-kicker { font-size: 13px; line-height: 18px; color: var(--color-mute); }
+  .week-where { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 15px; line-height: 21px; color: var(--color-mute); }
+  .week-where > span { display: inline-flex; align-items: center; gap: 6px; }
+  .week-where > span:not(.num) { color: var(--color-ink); }
+  .week-off, .week-count { order: 2; }
+  .week-off { display: grid; gap: 2px; }
+  .week-off b { font-family: var(--font-display); font-weight: 600; font-size: 40px; line-height: 44px; color: var(--color-ember); }
+  .week-off span, .week-count { font-size: 16px; line-height: 22px; color: var(--color-ink); }
+  .week-told-note { order: 3; font-size: 14px; line-height: 20px; color: var(--color-mute); }
+  .week-told .week-map-wrap { order: 4; }
+  .week-story { order: 5; display: grid; gap: 8px; }
+  .week-story h3, .week-board h3 { font-family: var(--font-display); font-weight: 600; font-size: 21px; line-height: 26px; }
+  .week-story p { max-width: 62ch; font-size: 16px; line-height: 26px; }
+  .week-story .week-source, .week-earlier-body .week-where { font-size: 14px; line-height: 20px; color: var(--color-mute); }
+  .week-source a { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-wait); text-underline-offset: 4px; }
+  .week-board { order: 6; display: grid; gap: 4px; }
+  .week-board li { display: grid; grid-template-columns: 24px 24px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 44px; padding: 0 8px; border-bottom: 1px solid var(--color-line); font-size: 16px; line-height: 22px; }
+  .week-board li[data-you] { border-radius: var(--radius-ctl); border-bottom-color: transparent; background: var(--color-you); }
+  .week-board-rank { font-family: var(--font-display); font-weight: 600; color: var(--color-mute); }
+  .week-board-name { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  .week-board-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  .week-board-name i { flex: none; font-style: normal; font-size: 13px; color: var(--color-ember); }
+  .week-board-km { font-family: var(--font-display); font-weight: 600; }
+  .week-actions { order: 7; display: grid; gap: 10px; }
+  .week-actions .week-fine { text-align: center; }
+
+  .week-last { padding-top: 32px; border-top: 1px solid var(--color-line); }
+  .week-earlier { display: grid; gap: 12px; }
+  .week-earlier > h2 { font-family: var(--font-display); font-weight: 600; font-size: 24px; line-height: 30px; }
+  .week-earlier li { border-bottom: 1px solid var(--color-line); }
+  .week-earlier summary { display: flex; align-items: center; gap: 2px 12px; min-height: 56px; padding: 8px 0; cursor: pointer; list-style: none; }
+  .week-earlier summary::-webkit-details-marker { display: none; }
+  .week-earlier summary::after { content: "+"; flex: none; width: 20px; margin-left: auto; text-align: center; font-size: 20px; line-height: 24px; color: var(--color-mute); }
+  .week-earlier details[open] > summary::after { content: "−"; }
+  .week-earlier summary:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+  .week-earlier-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-width: 0; }
+  .week-earlier-name b { font-family: var(--font-display); font-weight: 600; font-size: 19px; line-height: 24px; }
+  .week-earlier-name > span { display: inline-flex; flex-wrap: wrap; gap: 2px 12px; font-size: 15px; line-height: 21px; }
+  .week-earlier-name > span > span { display: inline-flex; align-items: center; gap: 6px; }
+  .week-earlier-date { flex-basis: 100%; font-size: 14px; line-height: 20px; color: var(--color-mute); }
+  .week-earlier-body { display: grid; gap: 8px; padding: 4px 0 20px; }
+
+  @media (min-width: 1024px) {
+    .week-page { gap: 56px; padding-top: 24px; }
+    .week-head h1, .week-name { font-size: 40px; line-height: 46px; }
+    .week-head > p { font-size: 17px; line-height: 26px; }
+    .week-round { gap: 28px; }
+    .week-how { gap: 16px; }
+    .week-how ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .week-how li { grid-template-columns: minmax(0, 1fr); align-content: start; padding: 20px 24px 24px; }
+    .week-how li .clay-object { grid-row: auto; width: 88px; height: 88px; margin: 0 0 10px -8px; }
+    .week-how b { font-size: 24px; line-height: 30px; }
+    .week-cols { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 40px; }
+    .week-map { aspect-ratio: 2 / 1; }
+    .week-clues[data-phase="guess"] { grid-auto-flow: row; grid-auto-columns: auto; overflow: visible; margin-inline: 0; padding-inline: 0; }
+    .week-clues[data-phase="guess"] .week-clue-text { font-size: 18px; line-height: 25px; }
+    .week-guess .btn { justify-self: start; width: 280px; }
+    .week-guess .week-fine { text-align: left; }
+    .week-nopin { justify-items: start; }
+    .week-guess .week-on { justify-content: flex-start; }
+    .week-told { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 40px; align-items: start; }
+    .week-told-text, .week-told-side { display: grid; gap: 20px; min-width: 0; }
+    .week-off b { font-size: 56px; line-height: 60px; }
+    .week-actions { grid-template-columns: auto auto 1fr; align-items: center; }
+    .week-actions .week-on { grid-column: 1 / -1; }
+    .week-on-line { flex: 0 1 auto; }
+    .week-actions .week-fine { grid-column: 1 / -1; text-align: left; }
+    .week-earlier ul { columns: 2; column-gap: 40px; }
+    .week-earlier li { break-inside: avoid; }
+  }
+}

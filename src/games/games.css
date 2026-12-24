@@ -1,0 +1,17 @@
+/*
+ * The rules of the eight games whose review, result and board without scripts stand on every page with a
+ * board, in one file. Each was a file of its own, and a game page waited for eight of them whichever game
+ * it showed. The bundler writes one file for one imported stylesheet, so the components of these games
+ * import this one. The order is the order the files had in the first HTML of a game page.
+ *
+ * A new stylesheet of one of these games is added at the end and imported from here, not from its component.
+ * The stylesheets of the other games travel with the play frame: src/features/play/board.css.
+ */
+@import "./country-draft/draft.css";
+@import "./blind-pick/blind-pick.css";
+@import "./pinpoint/pinpoint.css";
+@import "./size-up/size-up.css";
+@import "./flag-mixer/swatch.css";
+@import "./flag-mixer/flag-mixer.css";
+@import "./higher-or-lower/higher-or-lower.css";
+@import "./stat-guesser/ruler.css";

@@ -1,3 +1,5 @@
+import { countryName } from "@/i18n/countries";
+import type { Localized } from "@/i18n/locale";
 import { getCountryByIso3 } from "@/lib/data/countries";
 import { formatNumber } from "@/lib/utils";
 import { ROUND_WEIGHTS, isGuessStat, valueOf } from "@/lib/game-logic/stat-guesser/engine";
@@ -5,6 +7,11 @@ import { Flag } from "@/ui/flag";
 import type { RunDetailProps } from "@/games/types";
 import { gradeWord, statName, valueText } from "./format";
 import { pointsTone } from "./module";
+
+const TEXT: Localized<{ of: (a: number, b: number) => string; guessed: (value: string) => string; off: (percent: number) => string }> = {
+  en: { of: (a, b) => `${a} of ${b}`, guessed: value => `, guessed ${value}`, off: percent => `${percent} % off` },
+  de: { of: (a, b) => `${a} von ${b}`, guessed: value => `, getippt ${value}`, off: percent => `${percent} % daneben` },
+};
 
 function numbers(value: unknown): (number | null)[] {
   return Array.isArray(value) ? value.map((x) => (typeof x === "number" && Number.isFinite(x) ? x : null)) : [];
@@ -20,7 +27,8 @@ function strings(value: unknown): string[] {
  * true value and the points. Runs saved under the old typed-number rules print the countries,
  * the guesses and how far off they were, and nothing invented.
  */
-export function RunDetail({ run }: RunDetailProps) {
+export function RunDetail({ run, locale }: RunDetailProps) {
+  const t = TEXT[locale];
   const json = run.resultJson ?? {};
   const targets = strings(json.targetIso3s);
   if (targets.length === 0) return null;
@@ -34,9 +42,9 @@ export function RunDetail({ run }: RunDetailProps) {
       <div>
         {total !== null ? (
           <div className="rhead">
-            <b className="t-h3">{gradeWord(total)}</b>
+            <b className="t-h3">{gradeWord(total, locale)}</b>
             <span className="rfacts t-body">
-              <b className="num">{total}</b> of 600
+              <b className="num">{t.of(total, 600).split(" ")[0]}</b> {t.of(total, 600).split(" ").slice(1).join(" ")}
             </span>
           </div>
         ) : null}
@@ -53,17 +61,17 @@ export function RunDetail({ run }: RunDetailProps) {
               <div key={`${iso3}-${i}`} className="rrow cols4">
                 <Flag iso2={country?.iso2 ?? null} size="xs" alt="" />
                 <span className="nm">
-                  {country?.displayName ?? iso3}
+                  {country ? countryName(locale, iso3, country.displayName) : iso3}
                   {stat ? (
                     <small className="t-meta">
-                      {statName(stat)}
-                      {guess !== null ? `, guessed ${valueText(stat, guess)}` : ""}
+                      {statName(stat, locale)}
+                      {guess !== null ? t.guessed(valueText(stat, guess, locale)) : ""}
                     </small>
                   ) : null}
                 </span>
-                <b className="v t-score num">{stat && actual !== null ? valueText(stat, actual) : ""}</b>
+                <b className="v t-score num">{stat && actual !== null ? valueText(stat, actual, locale) : ""}</b>
                 <span className={`v t-meta num ${p !== null && pointsTone(p) === "bad" ? "bad" : "mute"}`}>
-                  {p === null ? "" : `${p * w} of ${100 * w}`}
+                  {p === null ? "" : t.of(p * w, 100 * w)}
                 </span>
               </div>
             );
@@ -84,9 +92,9 @@ export function RunDetail({ run }: RunDetailProps) {
         return (
           <div key={`${iso3}-${i}`} className="rrow cols4">
             <Flag iso2={country?.iso2 ?? null} size="xs" alt="" />
-            <span className="nm">{country?.displayName ?? iso3}</span>
-            <b className="v t-score num">{guess === null ? "" : formatNumber(guess)}</b>
-            <span className="v t-meta mute">{error === null ? "" : `${Math.min(100, error)} % off`}</span>
+            <span className="nm">{country ? countryName(locale, iso3, country.displayName) : iso3}</span>
+            <b className="v t-score num">{guess === null ? "" : formatNumber(guess).replace(/,/g, locale === "de" ? "." : ",")}</b>
+            <span className="v t-meta mute">{error === null ? "" : t.off(Math.min(100, error))}</span>
           </div>
         );
       })}

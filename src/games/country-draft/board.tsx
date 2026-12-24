@@ -1,198 +1,256 @@
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { boardOwnsKeys, isGameHelpOpen, oncePerPress, playedByKeys, standOn, useWindowKey } from "@/features/play/keys";
+import { PlayDock, PlayStage, useFrameTelling } from "@/features/play/shell/stage";
+import type { DraftBestSeat, DraftCountryView, DraftView } from "@/lib/game-logic/country-draft/public-view";
+import { MAX_FAME, MAX_FIT, ROUNDS } from "@/lib/game-logic/country-draft/tables";
+import { poolIndex, seatIndex, type PoolIdx, type SeatIdx } from "@/lib/game-logic/country-draft/types";
+import { DRAFT_WORDS, fitMark, fitStamp, jobWords, personYears } from "@/lib/game-logic/country-draft/words";
+import { useLocale, useText } from "@/i18n/context";
+import { englishCountry } from "@/i18n/english";
+import type { Locale, Localized } from "@/i18n/locale";
+import { regionName } from "@/i18n/regions";
 import { Button } from "@/ui/button";
+import { CountUp } from "@/ui/count-up";
 import { Flag } from "@/ui/flag";
+import { UserIcon } from "@/ui/icons/user";
 import { Portrait } from "@/ui/portrait";
-import type { ReactNode } from "react";
-import { Sheet } from "@/ui/sheet";
-import { cn } from "@/lib/utils";
-import { CheckIcon } from "@/ui/icons/check";
-import { LockIcon } from "@/ui/icons/lock";
-import { ChevronRightIcon } from "@/ui/icons/chevron-right";
-import { BONUS_POINTS, MAX_FAME, MAX_FIT, MAX_SCORE, ROUNDS, SEAT_NAMES } from "@/lib/game-logic/country-draft/tables";
-import type { DraftAppointmentView, DraftPersonView, DraftView } from "@/lib/game-logic/country-draft/public-view";
-import type { PoolIdx, SeatIdx } from "@/lib/game-logic/country-draft/types";
-import { poolIndex, seatIndex } from "@/lib/game-logic/country-draft/types";
-import { DRAFT_GUIDE, JOB_HINTS, JOB_NAMES, fitLabel, safeDraftWhy } from "./presentation";
-import "./draft.css";
+import type { DraftCommitAction } from "./module";
+import { BonusDots, Seats } from "./seats";
+import "@/games/games.css";
 
-const JOB_SLUGS = ["chair", "field", "purse", "voice", "desk"];
-/** The No bad fits bonus needs every job at this fit or more. */
-const GOOD_FIT = 12;
-export { JOB_NAMES } from "./presentation";
-
-export function ClayJob({ seat, animate = false }: { seat: number; animate?: boolean }) {
-  return <span className={cn("dr-clay-job", animate && "plop")} aria-hidden="true">
-    {/* eslint-disable-next-line @next/next/no-img-element -- small transparent clay stills */}
-    <img src={`/clay/${JOB_SLUGS[seat]}.png`} alt="" width={56} height={56} />
-    {animate ? <>
-      {/* eslint-disable-next-line @next/next/no-img-element -- one stop-motion squash frame */}
-      <img className="dr-clay-squash" src={`/clay/${JOB_SLUGS[seat]}-squash.png`} alt="" width={56} height={56} />
-    </> : null}
-  </span>;
+interface Words {
+  takeTitle: string;
+  takeSub: string;
+  takeHint: string;
+  countries: string;
+  people: (country: string, iso3: string) => string;
+  whoTitle: string;
+  whoHint: string;
+  seatHint: (person: string) => string;
+  lastSeat: (person: string, job: string) => string;
+  next: string;
+  finish: string;
+  keys: string;
+  takeKeys: string;
+  told: (seat: string, stamp: string, points: number, max: number, note: string) => string;
+  asked: (round: number) => string;
 }
 
-export function Cabinet({ state, animate, onInspect }: { state: DraftView; animate?: boolean; onInspect?: (seat: SeatIdx) => void }) {
-  return <div className="dr-cabinet-strip" aria-label="Your cabinet">
-    {SEAT_NAMES.map((name, index) => {
-      const seat = seatIndex(index);
-      if (seat === null) return null;
-      const pick = state.seats[seat];
-      const content = <>
-        <span className="dr-job-art"><ClayJob seat={seat} animate={animate && state.lastSeat === seat} />
-          {pick ? <Portrait slug={pick.person.slug} name={pick.person.name} has={pick.person.portrait} size={30} className="dr-seated-face" /> : null}
-        </span>
-        <span className="dr-seat-short">{JOB_NAMES[seat]}</span>
-        {pick ? <b className={cn("t-body num", pick.fit <= 6 && "text-ember", animate && state.lastSeat === seat && "num-pop")}>{pick.points}</b> : <span className="dr-seat-empty" />}
-      </>;
-      return pick && onInspect ? <button type="button" className="dr-cabinet-place" key={name} onClick={() => onInspect(seat)} aria-label={`${pick.person.name}, ${JOB_NAMES[seat]}, ${pick.points} points. View score details.`}>{content}</button> : <div className="dr-cabinet-place" key={name}>{content}</div>;
-    })}
-  </div>;
+const TEXT: Localized<Words> = {
+  en: {
+    takeTitle: "Take a country", takeSub: "You get three of its people.", takeHint: "Choose a country",
+    countries: "Three countries", people: (country, iso3) => `Three people from ${englishCountry(iso3, country)}`,
+    whoTitle: "Who gets a job?", whoHint: "Choose a person", seatHint: person => `Now choose an open job for ${person}`,
+    lastSeat: (person, job) => `${job} is the last open job for ${person}`,
+    next: "Next country", finish: "See your cabinet", keys: "Keys 1 to 3 choose, Enter locks", takeKeys: "Keys 1 to 3 take a country",
+    told: (seat, stamp, points, max, note) => `${seat}. ${stamp}, ${points} of ${max} points. ${note}.`,
+    asked: round => `Round ${round} of ${ROUNDS}.`,
+  },
+  de: {
+    takeTitle: "Nimm dir ein Land", takeSub: "Du bekommst drei Menschen von dort.", takeHint: "Wähl ein Land",
+    countries: "Drei Länder", people: country => `Drei Menschen: ${country}`,
+    whoTitle: "Wer bekommt ein Amt?", whoHint: "Wähl eine Person", seatHint: person => `Jetzt oben ein freies Amt für ${person}`,
+    lastSeat: (person, job) => `${job} ist das letzte freie Amt für ${person}`,
+    next: "Nächstes Land", finish: "Dein Kabinett ansehen", keys: "Tasten 1 bis 3 wählen, Enter legt fest", takeKeys: "Tasten 1 bis 3 wählen ein Land",
+    told: (seat, stamp, points, max, note) => `${seat}. ${stamp}, ${points} von ${max} Punkten. ${note}.`,
+    asked: round => `Runde ${round} von ${ROUNDS}.`,
+  },
+};
+
+/** `Western Europe` under a country; a part of the world too long for a card gives way to its continent. */
+function regionLabel(country: DraftCountryView, locale: Locale): string {
+  const [continent, part] = country.region.split(" · ");
+  const name = regionName(part ?? continent, locale);
+  return name.length > 18 ? regionName(continent, locale) : name;
 }
 
-/** Shown on the first screen of a device's first draft: the goal and how a person scores. */
-export function DraftIntro() {
-  return <section className="dr-intro" aria-labelledby="draft-intro-title">
-    <h2 id="draft-intro-title" className="t-h3">{DRAFT_GUIDE.goal}</h2>
-    <p className="dr-intro-rule">Each person scores <b>up to {MAX_FIT}</b> for job fit <span>+ <b>up to {MAX_FAME}</b> for fame</span></p>
-    <p className="t-meta">{DRAFT_GUIDE.example}</p>
-  </section>;
-}
-
-/** All three cabinet bonuses, tracked from revealed appointments only. */
-function BonusMeters({ state }: { state: DraftView }) {
-  const picks = state.seats.filter((seat): seat is DraftAppointmentView => seat !== null).sort((left, right) => left.round - right.round);
-  const badFit = picks.some(pick => pick.fit < GOOD_FIT);
-  const allFit = picks.length === ROUNDS && !badFit;
-  const regions = Math.min(3, state.regions.length);
-  const eras = state.early && state.recent;
-  return <div className="dr-meters t-meta" role="group" aria-labelledby="draft-bonus-label">
-    <span className="dr-meters-label" id="draft-bonus-label">Bonuses</span>
-    <div className="dr-bonus-progress">
-      <span aria-hidden="true">No bad fits</span>
-      <span className="dr-bonus-dots" aria-hidden="true">{Array.from({ length: ROUNDS }, (_, index) => {
-        const pick = index < picks.length ? picks[index] : null;
-        return <i key={index} className={pick ? pick.fit < GOOD_FIT ? "missed" : "earned" : undefined} />;
-      })}</span>
-      <b className={cn(badFit && "text-ember")} aria-hidden="true">{badFit ? "missed" : allFit ? `+${BONUS_POINTS.fullCabinet} earned` : `+${BONUS_POINTS.fullCabinet}`}</b>
-      <span className="sr-only">{badFit ? `No bad fits bonus missed: a job has a fit below ${GOOD_FIT}.` : allFit ? `No bad fits bonus: ${BONUS_POINTS.fullCabinet} points earned.` : `No bad fits bonus, worth ${BONUS_POINTS.fullCabinet} points: every job needs a fit of ${GOOD_FIT} or more. ${picks.length} of ${ROUNDS} so far.`}</span>
-    </div>
-    <div className="dr-bonus-progress">
-      <span aria-hidden="true">3 regions</span>
-      <span className="dr-bonus-dots" aria-hidden="true">{[0, 1, 2].map(index => <i key={index} className={index < regions ? "earned" : undefined} />)}</span>
-      <b aria-hidden="true">{regions >= 3 ? `+${BONUS_POINTS.threeRegions} earned` : `+${BONUS_POINTS.threeRegions}`}</b>
-      <span className="sr-only">{`Three regions bonus: ${regions} of 3, ${regions >= 3 ? `${BONUS_POINTS.threeRegions} points earned` : `worth ${BONUS_POINTS.threeRegions} points`}.`}</span>
-    </div>
-    <div className="dr-bonus-progress">
-      <span aria-hidden="true">Two eras</span>
-      <span className={cn("dr-era", state.early && "earned")} aria-hidden="true">{state.early ? <CheckIcon size={12} /> : null}Before 1900</span>
-      <span className={cn("dr-era", state.recent && "earned")} aria-hidden="true">{state.recent ? <CheckIcon size={12} /> : null}After 1950</span>
-      <b aria-hidden="true">{eras ? `+${BONUS_POINTS.acrossAges} earned` : `+${BONUS_POINTS.acrossAges}`}</b>
-      <span className="sr-only">{`Two eras bonus: before 1900 ${state.early ? "done" : "needed"}, after 1950 ${state.recent ? "done" : "needed"}, ${eras ? `${BONUS_POINTS.acrossAges} points earned` : `worth ${BONUS_POINTS.acrossAges} points`}.`}</span>
-    </div>
-  </div>;
-}
-
-function yearLabel(year: number): string { return year < 0 ? `${Math.abs(year)} BC` : String(year); }
-export function personYears(person: DraftPersonView): string {
-  if (person.activeFrom !== null && person.activeUntil !== null) return `Active ${yearLabel(person.activeFrom)} to ${yearLabel(person.activeUntil)}`;
-  if (person.activeFrom !== null) return `Active since ${yearLabel(person.activeFrom)}`;
-  if (person.born !== null && person.died !== null) return `${yearLabel(person.born)} to ${yearLabel(person.died)}`;
-  if (person.born !== null) return `Born ${yearLabel(person.born)}`;
-  return person.era === "early" ? "Before 1900" : person.era === "recent" ? "Modern era" : "Historical figure";
-}
-
-export interface DraftSelection { country: PoolIdx | null; person: PoolIdx | null; seat: SeatIdx | null; detail: PoolIdx | null; revealSeat: SeatIdx | null; }
-export interface DraftBoardProps {
-  state: DraftView;
-  selection: DraftSelection;
+interface DraftBoardProps {
+  view: DraftView;
+  /** A move is out and nothing covers the wait. */
   busy: boolean;
-  commitBusy?: boolean;
-  animate: boolean;
-  /** This device has not finished a draft yet: explain the goal and each step of round one. */
-  guide?: boolean;
-  /** The move status, placed above the space reserved for the fixed Next bar. */
-  notice?: ReactNode;
-  onCountry: (index: PoolIdx) => void;
-  onOpenCountry: (index: PoolIdx) => void;
-  onOpen: () => void;
-  onPerson: (index: PoolIdx) => void;
-  onCommit: (seat: SeatIdx) => void;
-  onDrop: () => void;
-  onNext: () => void;
-  onDetail: (index: PoolIdx | null) => void;
-  onReveal: (index: SeatIdx) => void;
+  /** Any move is out: the button waits. */
+  commitBusy: boolean;
+  act(action: DraftCommitAction): void;
 }
 
-export function Board(p: DraftBoardProps) {
-  const { state, selection, busy } = p;
-  const commitBusy = p.commitBusy ?? busy;
-  const held = selection.person === null ? null : state.people[selection.person];
-  const detail = selection.detail === null ? null : state.people[selection.detail];
-  const revealIndex = selection.revealSeat ?? (state.phase === "seated" ? state.lastSeat : null);
-  const reveal = revealIndex === null ? null : state.seats[revealIndex];
-  const selectedCountry = selection.country === null ? null : state.countries[selection.country];
-  const openJobs = state.seats.flatMap((pick, index) => pick === null ? [index] : []);
-  const previousReveal = state.phase !== "seated" || revealIndex !== state.lastSeat;
-  const firstRound = p.guide === true && state.round === 0;
-  const intro = firstRound && state.phase === "country" && openJobs.length === ROUNDS;
-  const people = state.phase === "seated" ? state.people.filter(person => person.slug !== state.seats[state.lastSeat ?? 0]?.person.slug) : state.people;
-  const pool = <div className="dr-pool" key={`people-${state.round}`}>{people.map(person => {
-    const i = poolIndex(state.people.indexOf(person));
-    if (i === null) return null;
-    const content = <><Portrait slug={person.slug} name={person.name} has={person.portrait} size={72} /><span className="dr-person-copy"><b className="t-h3">{person.name}</b><small className="t-meta">{personYears(person)}</small></span></>;
-    return <div className={cn("dr-person-card", selection.person === i && "selected", !busy && state.phase === "people" && "selectable")} key={person.slug}>
-      {state.phase === "people" ? <button type="button" className="dr-person-select" onClick={() => p.onPerson(i)} disabled={busy} aria-pressed={selection.person === i}>{content}</button> : <div className="dr-person-select">{content}</div>}
-      <button type="button" className="dr-info" aria-label={`About ${person.name}`} onClick={() => p.onDetail(i)}>i</button>
-    </div>;
-  })}</div>;
-  return <div className={cn("dr", held && "dr-holding")}>
-    {intro ? <DraftIntro /> : null}
-    <Cabinet state={state} animate={p.animate && state.phase === "seated"} onInspect={p.onReveal} />
-    {reveal ? <section className={cn("dr-reveal", previousReveal && "previous")} tabIndex={-1} aria-labelledby="draft-reveal-title" aria-live="polite">
-      <div className="dr-reveal-person"><Portrait slug={reveal.person.slug} name={reveal.person.name} has={reveal.person.portrait} size={72} /><div><p className="t-meta">{previousReveal ? `Round ${reveal.round + 1}` : "Appointed"} · {reveal.country.name}</p><h2 id="draft-reveal-title" className="t-h2">{reveal.person.name}</h2><p className="t-body">Your {JOB_NAMES[reveal.seat]}</p></div></div>
-      <div className="dr-reveal-score"><b className={cn("t-score num", reveal.fit <= 6 && "text-ember")}>+{reveal.points}</b><span className="t-meta">{fitLabel(reveal.fit)} <b>{reveal.fit}</b> of {MAX_FIT} + fame <b>{reveal.fame}</b> of {MAX_FAME}</span></div>
-      <p className="dr-reveal-why t-body">{safeDraftWhy(reveal)}</p>{reveal.better ? <p className="dr-reveal-better t-body">Better job for {reveal.person.name}: {JOB_NAMES[reveal.better.seat]}, fit {reveal.better.fit} of {MAX_FIT}.</p> : null}<a href={reveal.source} target="_blank" rel="noreferrer" className="dr-source">Why this score · source</a>
-    </section> : null}
-    <BonusMeters state={state} />
-    {state.phase === "country" ? <>
-      <div className="dr-stage-title"><h2 className="t-h3 dr-instruction">Pick a country</h2><span className="t-meta">Round {state.round + 1} of {ROUNDS}</span>{firstRound ? <p className="dr-step-hint t-meta">{DRAFT_GUIDE.country}</p> : null}</div>
-      <div className="dr-country-options" key={`countries-${state.round}`}>
-        {state.countries.map((country, index) => {
-          const i = poolIndex(index);
-          if (i === null) return null;
-          return <button type="button" key={country.iso3} className="dr-country-card" disabled={busy} aria-label={`Open ${country.name}`} aria-pressed={selection.country === i} onClick={() => commitBusy ? p.onCountry(i) : p.onOpenCountry(i)}>
-            <Flag iso2={country.iso2} size="xl" alt="" eager /><span><b className="t-h3">{country.name}</b><small className="t-meta">{country.region}</small></span><span className="dr-country-open t-meta">Open <ChevronRightIcon size={14} /></span>
-          </button>;
-        })}
+/** People take a tap this long after they have come in: the second tap of a double tap on a country must not seat anybody. */
+const ARRIVE_MS = 400;
+
+/**
+ * One calm screen per step. On top the five seats; below them the choice of the moment: three countries, then
+ * the three people of the one that was taken. A tap on a country takes it: the three are in plain view and
+ * nothing about their people is known before, so there is nothing to look at first. A person and a seat are
+ * only selected by a tap, and the one button in the dock says what it locks ("Seat Maradona as Voice"). So a
+ * round is country, person, seat, button. A new round starts with nothing chosen: the round is the key.
+ */
+export function Board(props: DraftBoardProps) {
+  const { view } = props;
+  return <Round key={`${view.round}:${view.phase === "country" ? "c" : "p"}`} {...props} />;
+}
+
+function Round({ view, busy, commitBusy, act }: DraftBoardProps) {
+  const locale = useLocale(), t = useText(TEXT), words = DRAFT_WORDS[locale];
+  const nameOf = (_iso3: string, name: string) => name;
+  const telling = useFrameTelling();
+  const root = useRef<HTMLDivElement>(null), dock = useRef<HTMLDivElement>(null);
+  // The country that was tapped. It is sent as soon as the board is free: at once, or when the server has confirmed the round before.
+  // After a move that failed the same country can be tapped again: every tap is a new one (n).
+  // It belongs to its round: the country of round one is not the pressed one of round two.
+  const [taken, setTaken] = useState<{ c: PoolIdx; n: number; round: number } | null>(null);
+  const sent = useRef(0);
+  const [arrived, setArrived] = useState(false);
+  const [person, setPerson] = useState<PoolIdx | null>(null);
+  const [seat, setSeat] = useState<SeatIdx | null>(null);
+  const free = view.seats.flatMap((pick, index) => { const at = seatIndex(index); return pick === null && at !== null ? [at] : []; });
+  const filled = view.seats.length - free.length;
+  const held = person === null ? null : view.people[person] ?? null;
+  const landed = view.phase === "seated" ? view.lastSeat : null;
+  const reveal = landed === null ? null : view.seats[landed];
+  const last = view.round === ROUNDS - 1;
+  /** Counts the persons picked in this round: each pick sends the focus to the seats once they are drawn as buttons. */
+  const [seating, setSeating] = useState(0);
+  useEffect(() => {
+    if (seating > 0) standOn(root.current?.querySelector<HTMLElement>('button.dr-seat[aria-pressed="true"]') ?? root.current?.querySelector<HTMLElement>("button.dr-seat"));
+  }, [seating]);
+  // A keyboard player keeps a place to stand: the first choice of a new step, "Next country" once somebody is seated.
+  // The board is drawn anew for every step, so what the player used last is asked, not remembered here.
+  const seated = view.phase === "seated";
+  useEffect(() => {
+    if (!playedByKeys() || view.round === 0 && view.phase === "country") return;
+    standOn(seated ? dock.current?.querySelector("button") : root.current?.querySelector<HTMLElement>(".dr-choice button"));
+  }, [seated, view.round, view.phase]);
+
+  function take(index: PoolIdx) {
+    // While the server confirms the round before, the next three countries are already in view: a tap is kept, not lost.
+    if (view.phase !== "country" || busy && !commitBusy) return;
+    setTaken(old => ({ c: index, n: (old?.n ?? 0) + 1, round: view.round }));
+  }
+  useEffect(() => {
+    if (taken === null || taken.round !== view.round || sent.current === taken.n || commitBusy || view.phase !== "country") return;
+    sent.current = taken.n;
+    act({ t: "open", c: taken.c });
+  }, [taken, commitBusy, view.phase, view.round, act]);
+  useEffect(() => {
+    if (view.phase !== "people") return;
+    const timer = window.setTimeout(() => setArrived(true), ARRIVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [view.phase]);
+
+  function choosePerson(index: PoolIdx) {
+    if (busy || !arrived) return;
+    setPerson(index);
+    // One free seat left is no choice: it is taken at once, and the button says so.
+    if (free.length === 1) setSeat(free[0]);
+    // The seats stand above the people: the focus goes up to the first free one, so the next step is one key away.
+    setSeating(count => count + 1);
+  }
+  function go() {
+    if (commitBusy) return;
+    if (view.phase === "people") { if (person !== null && seat !== null) act({ t: "appoint", i: person, s: seat }); }
+    // The first press of an impatient player ends the telling, the next one goes on.
+    else if (view.phase === "seated") { if (telling.armed()) act({ t: "next" }); else telling.skip(); }
+  }
+
+  // 1 to 3 take a country or choose a person, Enter does what the button does.
+  useWindowKey(event => {
+    if (event.repeat || event.metaKey || event.ctrlKey || event.altKey || isGameHelpOpen() || !boardOwnsKeys(root.current)) return;
+    const target = event.target;
+    if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+    if (/^[1-3]$/.test(event.key) && view.phase !== "seated") {
+      const index = poolIndex(Number(event.key) - 1);
+      if (index === null || busy) return;
+      event.preventDefault();
+      // A number takes a country for good: not while the focus is on a link or a button outside the board.
+      const foreign = target instanceof HTMLElement && /^(BUTTON|A|SUMMARY)$/.test(target.tagName) && !target.closest(".dr");
+      // The focus goes with the choice, so a keyboard player sees which one is on its way.
+      if (view.phase === "country" && view.countries[index]) { if (!foreign) { standOn(root.current?.querySelectorAll<HTMLElement>("button.dr-country")[index]); take(index); } }
+      else if (view.phase === "people" && view.people[index]) choosePerson(index);
+    } else if (event.key === "Enter") {
+      // Enter on a focused button or link already presses it; on the seat that is already chosen it locks that.
+      const onChosen = target instanceof HTMLElement && target.matches('button.dr-seat[aria-pressed="true"]');
+      if (!onChosen && target instanceof HTMLElement && /^(BUTTON|A|SUMMARY)$/.test(target.tagName)) return;
+      event.preventDefault();
+      go();
+    }
+  });
+
+  const opening = taken !== null && taken.round === view.round ? taken.c : null;
+  const button = view.phase === "country" ? null
+    : view.phase === "people" ? held && seat !== null ? jobWords(seat, locale).seat(held.name) : null
+    : last ? t.finish : t.next;
+  const hint = view.phase === "country" ? t.takeHint : held ? t.seatHint(held.name) : t.whoHint;
+
+  return <>
+    <PlayStage ref={root} className="dr" data-phase={view.phase}>
+      <div className="dr-top">
+        <Seats seats={view.seats} locale={locale} held={view.phase === "people" ? held : null} chosen={seat} onSeat={view.phase === "people" ? setSeat : undefined} disabled={busy} landed={landed} />
+        {filled > 0 ? <BonusDots view={view} locale={locale} /> : null}
       </div>
-      <small className="dr-commit-note t-meta" id="draft-country-warning"><LockIcon size={14} />Country locks when opened</small>{selectedCountry ? <div className="dr-pinned-action"><Button variant="primary" disabled={commitBusy} onClick={p.onOpen} pending={commitBusy} pendingLabel="Opening…" aria-describedby="draft-country-warning">Open {selectedCountry.name}</Button></div> : null}
-    </> : <>
-      {state.country && state.phase === "people" ? <div className="dr-round"><Flag iso2={state.country.iso2} size="m" alt="" eager /><b className="t-h3">{state.country.name}</b><small className="t-meta">Round {state.round + 1} of {ROUNDS}</small></div> : null}
-      {state.phase === "people" ? <div className="dr-person-prompt"><h2 className="t-h3">Pick a person</h2>{firstRound ? <p className="dr-step-hint t-meta">{DRAFT_GUIDE.people}</p> : null}</div> : null}
-      {state.phase === "people" ? pool : <details className="dr-passed-pool"><summary className="t-meta">Other people this round</summary>{pool}</details>}
-      {state.phase === "seated" ? <div className="dr-pinned-action"><Button variant="primary" onClick={p.onNext} disabled={busy} pending={busy} pendingLabel="Continuing…">{state.round === 4 ? "Reveal my cabinet" : "Next country"}</Button></div> : null}
-    </>}
-    {p.notice}
-    <Sheet open={held !== null} onClose={p.onDrop} labelledBy="draft-job-title" className="dr-job-sheet" scrimClassName="dr-job-scrim">
-      {held ? <>
-        <div className="dr-sheet-handle" />
-        <div className="dr-sheet-top"><Portrait slug={held.slug} name={held.name} has={held.portrait} size={40} /><b className="t-h3">{held.name}</b><button type="button" className="dr-close" aria-label="Put person back" onClick={p.onDrop}>×</button></div>
-        <h2 id="draft-job-title" className="t-h2">{openJobs.length === 1 ? `Last job: ${JOB_NAMES[openJobs[0]]}` : "Pick a job"}</h2>
-        {openJobs.length > 1 ? <p className="dr-sheet-hint t-body">{DRAFT_GUIDE.job}</p> : null}
-        <small className="dr-commit-note t-meta" id="draft-seat-warning"><LockIcon size={14} />Choose a job to make it final</small>
-        <div className="dr-job-options">{SEAT_NAMES.map((name, index) => {
-          const seat = seatIndex(index);
-          if (seat === null) return null;
-          const filled = state.seats[seat];
-          if (filled) return null;
-          return <button type="button" key={name} className="dr-job-option" disabled={busy} aria-pressed={selection.seat === seat} aria-describedby="draft-seat-warning" onClick={() => p.onCommit(seat)}>
-            <ClayJob seat={seat} /><span className="dr-job-copy"><b className="t-h3">{busy && selection.seat === seat ? "Seating…" : `Seat as ${JOB_NAMES[seat]}`}</b><small className="t-meta">{JOB_HINTS[seat]}</small></span>
-          </button>;
-        })}</div>
-      </> : null}
-    </Sheet>
-    <Sheet open={detail !== null} onClose={() => p.onDetail(null)} labelledBy="draft-person-title" className="dr-detail-sheet">
-      {detail ? <><div className="dr-sheet-top"><Portrait slug={detail.slug} name={detail.name} has={detail.portrait} size={96} /><button type="button" className="dr-close" aria-label="Close person details" onClick={() => p.onDetail(null)}>×</button></div><h2 id="draft-person-title" className="t-h2">{detail.name}</h2><p className="t-meta">{personYears(detail)}</p><p className="t-body">{detail.identity}</p><p className="t-meta">{detail.era === "early" ? "Counts toward the before 1900 era." : detail.era === "recent" ? "Counts toward the after 1950 era." : "From the period between the two bonus eras."}</p><p className="t-meta">Image: <a href={detail.photoSource} target="_blank" rel="noreferrer">{detail.photoAuthor}</a>, {detail.photoLicence}.</p><Button block variant="primary" className="dr-choose" onClick={() => { if (selection.detail !== null) p.onPerson(selection.detail); p.onDetail(null); }} disabled={state.phase !== "people"}>Choose {detail.name}</Button></> : null}
-    </Sheet>
-    <span className="sr-only">Maximum score {MAX_SCORE}.</span>
-  </div>;
+
+      {view.phase === "country" ? <div className="dr-choice">
+        <div className="dr-ask"><h2>{t.takeTitle}</h2><p>{view.round === 0 ? t.takeSub : words.round(view.round + 1, ROUNDS)}</p></div>
+        <div className="dr-countries" role="group" aria-label={t.countries}>
+          {view.countries.map((item, index) => {
+            const at = poolIndex(index);
+            if (at === null) return null;
+            return <button type="button" key={item.iso3} className="dr-country" disabled={busy} aria-pressed={opening === at} onKeyDown={oncePerPress} onClick={event => { if (event.detail < 2) take(at); }}>
+              <Flag iso2={item.iso2} size="l" alt="" eager />
+              <b>{nameOf(item.iso3, item.name)}</b>
+              <small>{regionLabel(item, locale)}</small>
+              <span className="dr-three" aria-hidden="true"><UserIcon size={18} /><UserIcon size={18} /><UserIcon size={18} /></span>
+            </button>;
+          })}
+        </div>
+        {view.round === 0 ? <p className="dr-teach">{words.example}{view.yesterday ? <> <span>{yesterdayLine(view.yesterday, locale)}</span></> : null}</p> : null}
+      </div> : null}
+
+      {view.phase === "people" && view.country ? <div className="dr-choice">
+        <div className="dr-ask"><h2>{t.whoTitle}</h2><p><Flag iso2={view.country.iso2} size="xs" alt="" eager /> {nameOf(view.country.iso3, view.country.name)} · {words.round(view.round + 1, ROUNDS)}</p></div>
+        <div className="dr-people" role="group" data-arrived={arrived || undefined} aria-label={t.people(nameOf(view.country.iso3, view.country.name), view.country.iso3)}>
+          {view.people.map((item, index) => {
+            const at = poolIndex(index);
+            if (at === null) return null;
+            const years = personYears(item, locale);
+            // The two eras of the bonus are told once the bonuses are on the board, and only while one is still missing.
+            const era = filled === 0 ? null : item.era === "early" && !view.early ? words.early : item.era === "recent" && !view.recent ? words.recent : null;
+            return <button type="button" key={item.slug} className="dr-person" style={{ "--i": index } as CSSProperties} disabled={busy} aria-pressed={person === at} onKeyDown={oncePerPress} onClick={() => choosePerson(at)}>
+              <Portrait slug={item.slug} name={item.name} has={item.portrait} size={56} className="dr-head" />
+              <span className="dr-person-text">
+                <b>{item.name}</b>
+                {item.role ? <span className="dr-role">{item.role}</span> : null}
+                {years || era ? <small>{[years, era].filter(Boolean).join(" · ")}</small> : null}
+              </span>
+            </button>;
+          })}
+        </div>
+      </div> : null}
+
+      {reveal ? <div className="dr-reveal" data-q={fitMark(reveal.fit)}>
+        <Portrait slug={reveal.person.slug} name={reveal.person.name} has={reveal.person.portrait} size={96} className="dr-head" />
+        <h2>{jobWords(reveal.seat, locale).as(reveal.person.name)}</h2>
+        {/* hidden from a screen reader: the number counts up, and the status line below says all of it once */}
+        <div className="dr-outcome" aria-hidden="true">
+          <p className="dr-stamp rv-gap"><span>{fitStamp(reveal.fit, locale)}</span></p>
+          <p className="dr-points rv-verdict"><b>+<CountUp key={String(telling.told)} value={reveal.points} duration={400} animate={telling.told && telling.live} /></b> <small>{words.of(MAX_FIT + MAX_FAME)}</small></p>
+          <p className="dr-note rv-verdict">{reveal.note}.</p>
+          <p className="dr-parts rv-verdict">{words.parts(reveal.fit, reveal.fame)}</p>
+        </div>
+      </div> : null}
+
+      <p className="sr-only" role="status">
+        {reveal ? t.told(jobWords(reveal.seat, locale).as(reveal.person.name), fitStamp(reveal.fit, locale), reveal.points, MAX_FIT + MAX_FAME, reveal.note)
+          : held && seat !== null && free.length === 1 ? t.lastSeat(held.name, jobWords(seat, locale).name)
+          : held && seat === null ? `${t.seatHint(held.name)}.`
+          : view.phase === "country" ? `${t.asked(view.round + 1)} ${t.takeTitle}.` : ""}
+      </p>
+      <p className="dr-keys" aria-hidden="true">{view.phase === "seated" ? "" : view.phase === "country" ? t.takeKeys : t.keys}</p>
+    </PlayStage>
+    <PlayDock ref={dock} hint={hint}>
+      {button ? <Button block className="dr-go" disabled={commitBusy} onClick={go} onKeyDown={view.phase === "seated" ? oncePerPress : undefined}>{button}</Button> : undefined}
+    </PlayDock>
+  </>;
+}
+
+function yesterdayLine(best: DraftBestSeat, locale: Locale): string {
+  return DRAFT_WORDS[locale].yesterday(jobWords(best.seat, locale).as(best.name), best.points, MAX_FIT + MAX_FAME);
 }

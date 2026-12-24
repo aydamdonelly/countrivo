@@ -22,6 +22,11 @@ const dailyOrder=registry.filter(game=>game.availableModes?.includes('daily')).m
 // Size Up's folded map is one frame, in colour as it is: original tone, no generated "-color" bitmap. Capital Quiz borrows the globe.
 const noColourFrame=new Set(['size-up','capital-quiz']);
 const colourTiles=slugs=>slugs.filter(slug=>!noColourFrame.has(slug)).length;
+// 23 December 2026: the three pages draw their own tiles. The home has nine coloured tiles under the board, /games nine
+// cards and the two drills, /practice the two drills first (they exist for practice only) and then the nine dailies.
+const drillOrder=order.filter(slug=>!dailyOrder.includes(slug));
+const TILES={'/':'.home-tile','/games':'.hub-card, .hub-drills .practice-tile','/practice':'.practice-page .practice-tile'};
+const ROSTER={'/':dailyOrder,'/games':order,'/practice':[...drillOrder,...dailyOrder]};
 const out='.check-render/daily-clay';mkdirSync(out,{recursive:true});
 let checks=0,blockedPosts=0;
 const check=(value,label)=>{assert(value,label);checks++;};
@@ -47,16 +52,20 @@ try{
       for(const path of ['/','/games','/practice']){
         const response=await page.goto(base+path,{waitUntil:'domcontentloaded'});
         check(response.status()===200,`${fixture.label} ${path}: successful route`);
-        const finished=await page.locator('.game-tile[data-state="done"]').count();
+        const tiles=TILES[path],each=selector=>tiles.split(', ').map(one=>`${one}${selector}`).join(', ');
+        const finished=await page.locator(each('[data-state="done"]')).count();
         check(finished===(path==='/practice'?0:fixture.expected),`${fixture.label} ${path}: daily completion state is correct in first HTML (${finished})`);
-        const slugs=await page.locator('.game-tile').evaluateAll(tiles=>tiles.map(tile=>tile.dataset.game));
-        const expectedOrder=path==='/'?dailyOrder:order;
-        check(JSON.stringify(slugs)===JSON.stringify(expectedOrder),`${path}: cards follow the registry roster (the lead card stays in its own place on home)`);
-        const colours=await page.locator('.game-tile [data-clay-tone="color"]').count();
+        const slugs=await page.locator(tiles).evaluateAll(tiles=>tiles.map(tile=>tile.dataset.game));
+        check(JSON.stringify(slugs)===JSON.stringify(ROSTER[path]),`${path}: tiles follow the registry roster (the game on the board keeps its own place among the home's tiles)`);
+        const colours=await page.locator(each(' [data-clay-tone="color"]')).count();
         check(colours===colourTiles(slugs),`${fixture.label} ${path}: every tile with a colour frame shows it, played or not (${colours})`);
-        check(await page.locator('.game-tile [data-clay-tone="monochrome"]').count()===0,`${path}: no tile is greyed out`);
-        check(await page.locator('.game-tile [data-clay-tone="color"] img').evaluateAll(images=>images.every(image=>/-color\.webp$/.test(image.getAttribute('src')))),`${path}: completed first HTML references generated color artwork`);
-        if(fixture.progress&&path==='/')check((await page.locator('.game-tile[data-game="country-draft"] .lead-chip').textContent())==='Continue','The in-progress daily is the lead card and reads Continue');
+        check(await page.locator(each(' [data-clay-tone="monochrome"]')).count()===0,`${path}: no tile is greyed out`);
+        check(await page.locator(each(' [data-clay-tone="color"] img')).evaluateAll(images=>images.every(image=>/-color\.webp$/.test(image.getAttribute('src')))),`${path}: completed first HTML references generated color artwork`);
+        // The in-progress daily is the board of the home; its tile says that it lies above.
+        if(fixture.progress&&path==='/'){
+          check(await page.locator('.home-tile[data-game="country-draft"][data-state="now"]').count()===1&&await page.locator('.home-tile[data-state="now"]').count()===1,'The in-progress daily is the one game on the board of the home');
+          check((await page.locator('.home-tile[data-game="country-draft"] .home-tile-action').textContent())==='On the board above','The tile of the in-progress daily says where it is');
+        }
       }
     }finally{await context.close();}
   }
@@ -71,15 +80,21 @@ try{
       page.on('pageerror',error=>errors.push(error.message));
       page.on('console',message=>{if(message.type()==='error'&&/hydration|did not match|server rendered/i.test(message.text()))errors.push(message.text());});
       await page.goto(base+fixture.path,{waitUntil:'domcontentloaded'});
-      await page.locator('.game-tile img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())));
-      check(await page.locator('.game-tile[data-state="done"]').count()===fixture.expected,'Hydration retains the server completion state');
-      check(await page.locator('.game-tile filter').count()===0,'Hydrated cards contain no SVG tint filter');
-      check(await page.locator('.game-tile [data-clay-tone="color"] img').evaluateAll(images=>images.every(image=>/-color(?:\.(?:128|256))?\.webp$/.test(new URL(image.currentSrc).pathname)&&getComputedStyle(image).filter==='none')),'Tile artwork uses decoded generated color files with no filter');
-      check(await page.locator('.game-tile img').evaluateAll(images=>images.every(image=>getComputedStyle(image).filter==='none')),'No tile artwork is filtered to grey');
-      if(fixture.width<768)check(await page.locator('.game-tile-main').evaluateAll(cards=>cards.every(card=>{
-        const badge=card.querySelector('.tile-score');
-        return !badge||badge.getBoundingClientRect().bottom+4<=card.querySelector('.clay-object').getBoundingClientRect().top;
-      })),'Mobile score badges keep a reserved gap above all artwork');
+      const tiles=TILES[fixture.path],each=selector=>tiles.split(', ').map(one=>`${one}${selector}`).join(', ');
+      // 24 December 2026: tiles below the first screen load their picture when they come near, so each is brought into the window before it is decoded.
+      check(await page.locator(each(' img')).evaluateAll(images=>images.some(image=>image.loading==='lazy')),'Tiles below the first screen wait with their picture');
+      await page.locator(each(' img')).evaluateAll(async images=>{for(const image of images){image.scrollIntoView({block:'center'});await image.decode();}scrollTo(0,0);});
+      check(await page.locator(each('[data-state="done"]')).count()===fixture.expected,'Hydration retains the server completion state');
+      check(await page.locator(each(' filter')).count()===0,'Hydrated cards contain no SVG tint filter');
+      check(await page.locator(each(' [data-clay-tone="color"] img')).evaluateAll(images=>images.every(image=>/-color(?:\.(?:128|256))?\.webp$/.test(new URL(image.currentSrc).pathname)&&getComputedStyle(image).filter==='none')),'Tile artwork uses decoded generated color files with no filter');
+      check(await page.locator(each(' img')).evaluateAll(images=>images.every(image=>getComputedStyle(image).filter==='none')),'No tile artwork is filtered to grey');
+      // The own result now stands in the text column beside the artwork: it must never lie over it.
+      if(fixture.width<768)check(await page.locator('.home-tile-link, .hub-card-link').evaluateAll(cards=>cards.every(card=>{
+        const badge=card.querySelector('.home-tile-own, .hub-card-own'),art=card.querySelector('.clay-object');
+        if(!badge||!art)return true;
+        const a=badge.getBoundingClientRect(),b=art.getBoundingClientRect();
+        return a.left>=b.right+4||a.right+4<=b.left||a.top>=b.bottom+4||a.bottom+4<=b.top;
+      })),'Mobile results keep a reserved gap beside or above all artwork');
       check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal overflow');
       check(errors.length===0,`No hydration/runtime errors: ${errors.join('; ')}`);
       await page.screenshot({path:`${out}/live-${fixture.label}-${fixture.width}.png`,fullPage:true});

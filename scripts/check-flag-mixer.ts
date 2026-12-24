@@ -77,7 +77,7 @@ import {
   START_MARGIN,
   START_MAX_POINTS,
   START_S,
-  differenceOf,
+  differenceParts,
   lockMix,
   nextRound,
   startFor,
@@ -89,8 +89,15 @@ import { mixerView } from "../src/lib/game-logic/flag-mixer/view";
 import { checkFlagMixerShape } from "../src/lib/game-logic/flag-mixer/server-validate";
 import { gameModule } from "../src/games/flag-mixer/module";
 import { codec, type MixerAction } from "../src/games/flag-mixer/codec";
-import { gradeWord, pointsTone } from "../src/games/flag-mixer/format";
-import { roundWord } from "../src/games/estimate-views";
+import { pointsTone } from "../src/games/flag-mixer/format";
+import { MIX_WORDS, differenceText, familyNoun, familyWord, flagOwner, hueWord, lightWord, ownerText, verdictText, vividWord } from "../src/lib/game-logic/flag-mixer/words";
+import { countryName } from "../src/i18n/countries";
+import { getCountryByIso3 } from "../src/lib/data/countries";
+
+/** A line as it is read: its no-break spaces as plain ones. */
+const plain = (text: string): string => text.replace(/\u00a0/g, " ");
+/** The sentence on a mix as the review prints it, in English and read plainly. */
+const differenceOf = (guess: Rgb, target: Rgb, family: (typeof MIX_FAMILIES)[number], points: number): string => plain(differenceText(differenceParts(guess, target, family, points), "en"));
 import { replay } from "../src/features/play/replay";
 import { getGameCopy } from "../src/lib/seo/game-copy";
 import { buildFlagMixerShare } from "../src/lib/share/flag-mixer";
@@ -258,24 +265,15 @@ same(fallbacks, 0, "no colour name twice in a row");
 ok(untouchedSum / BOARDS < 15, `an untouched board is worth under 15 points on average (${(untouchedSum / BOARDS).toFixed(2)})`);
 same(totalOf([100, 100, 100, 100, 100]), MAX_SCORE, "five perfect flags are 600");
 same(ROUND_WEIGHTS.reduce((sum, w) => sum + 100 * w, 0), MAX_SCORE, "the weights add up to the maximum");
-// The verdict line of the result (five bands since the game became a daily; it was a three-word read against par).
 same(PAR, 400, "the Daily target is 400");
-same(
-  [600, 540, 539, 480, 479, PAR, PAR - 1, 300, 299, 0].map(gradeWord),
-  [
-    "Nearly every shade exact.", "Nearly every shade exact.", "Sharp eye.", "Sharp eye.", "A good eye for colour.", "A good eye for colour.",
-    "Some shades close, some off.", "Some shades close, some off.", "The shades got away this time.", "The shades got away this time.",
-  ],
-  "the verdict bands",
-);
-ok([0, 150, 299, 300, 399, 400, 479, 480, 539, 540, 600].every((total) => !/[!\u2014]/.test(gradeWord(total)) && gradeWord(total).endsWith(".")), "a verdict is a plain sentence");
 same([pointsTone(80), pointsTone(79), pointsTone(50), pointsTone(49)], ["good", "neutral", "neutral", "bad"], "the tone bands");
-// The word of a round. Flag Mixer keeps this list as it is; Size Up has one of its own (src/games/size-up/format.ts).
-same(
-  [100, 95, 94, 80, 79, 50, 49, 20, 19, 0].map(roundWord),
-  ["Spot on", "Spot on", "Very close", "Very close", "Close", "Close", "Off", "Off", "Far off", "Far off"],
-  "the word of a round: Spot on from 95, Very close from 80, Close from 50, Off from 20",
-);
+// The sliders speak in words, never in percent (23 December 2026): five for how vivid a mix is, seven for how light.
+same([0, 7, 8, 29, 30, 54, 55, 79, 80, 100].map((v) => vividWord(v, "en")), ["grey", "grey", "dull", "dull", "soft", "soft", "strong", "strong", "vivid", "vivid"], "the five words of vividness");
+same([0, 20, 40, 70, 100].map((v) => vividWord(v, "de")), ["grau", "matt", "gedeckt", "kräftig", "leuchtend"], "and in German");
+same([0, 5, 6, 24, 25, 41, 42, 58, 59, 75, 76, 93, 94, 100].map((v) => lightWord(v, "en")), ["black", "black", "very dark", "very dark", "dark", "dark", "medium", "medium", "light", "light", "pale", "pale", "white", "white"], "the seven words of lightness");
+same([0, 10, 30, 50, 70, 90, 100].map((v) => lightWord(v, "de")), ["schwarz", "sehr dunkel", "dunkel", "mittel", "hell", "blass", "weiß"], "and in German");
+for (let v = 0; v <= 100; v += 1) ok(!/\d|%/.test(vividWord(v, "en") + vividWord(v, "de") + lightWord(v, "en") + lightWord(v, "de")), `at ${v} a slider says a word and no number`);
+for (let h = 0; h < 360; h += 1) ok(/^(red|orange|yellow|green|turquoise|blue|violet|pink)$/.test(hueWord(hueName(h), "en")) && /^(rot|orange|gelb|grün|türkis|blau|violett|pink)$/.test(hueWord(hueName(h), "de")), `hue ${h} has a colour word in both languages`);
 
 // --- 4. every opening colour -----------------------------------------------------------
 
@@ -365,7 +363,7 @@ for (let seed = 1; seed <= 300; seed += 1) {
   const truth = targetOf(fresh.rounds[0]);
   ok(first.round && first.round.target === null && first.round.points === null && first.round.guess === null && first.round.difference === null && first.round.iso2 === null, "an open round shows no target, no outcome and no country code");
   ok(first.round && first.round.palette[first.round.mixSlot] === -1 && !first.round.palette.includes(packRgb(truth)), "the view's palette leaves the target out");
-  same(Object.keys(first.round ?? {}).sort(), ["art", "difference", "doubled", "family", "guess", "index", "iso2", "mixSlot", "name", "palette", "points", "start", "target", "total"], "a round view has the listed fields and no other");
+  same(Object.keys(first.round ?? {}).sort(), ["art", "difference", "doubled", "family", "guess", "index", "iso2", "mixSlot", "name", "owner", "palette", "points", "start", "target", "total", "verdict"], "a round view has the listed fields and no other");
   ok(first.history.length === 0 && first.total === 0 && first.nextView === undefined && first.phase === "mixing", "a fresh board has no history and the projector adds no next round");
   // No spelling of the colour to mix: as a number among the view's numbers, as rgb() or as hex in any of its strings.
   const strings: string[] = [];
@@ -392,7 +390,7 @@ for (let seed = 1; seed <= 300; seed += 1) {
   ok(locked.phase === "reveal" && locked.points[0] === openingWorth && openingWorth <= START_MAX_POINTS && lockMix(locked, { h: 0, s: 0, l: 0 }) === locked, "a lock opens the reveal, an untouched lock scores what the opening is worth, and a second lock is ignored");
   const shown = mixerView(locked);
   ok(shown.round && shown.round.target === packRgb(truth) && typeof shown.round.difference === "string" && shown.round.iso2 === fresh.rounds[0].iso2 && shown.round.palette[shown.round.mixSlot] === -1, "a locked round shows its target, its sentence and its country code, and the palette still leaves the target out");
-  same(shown.history, [{ iso2: fresh.rounds[0].iso2, name: fresh.rounds[0].name, family: fresh.rounds[0].family, guess: fresh.rounds[0].start, target: packRgb(truth), points: openingWorth, weight: 1, difference: shown.round?.difference ?? "" }], "the reveal's history holds the round just locked, with its sentence");
+  same(shown.history, [{ iso2: fresh.rounds[0].iso2, name: fresh.rounds[0].name, family: fresh.rounds[0].family, guess: fresh.rounds[0].start, target: packRgb(truth), points: openingWorth, weight: 1, difference: shown.round?.difference ?? "", owner: shown.round?.owner ?? { lead: "", name: "" }, verdict: shown.round?.verdict ?? "" }], "the reveal's history holds the round just locked, with its sentence");
   ok(fresh.rounds.slice(1).every((round) => !JSON.stringify(shown).includes(JSON.stringify(round.name)) && !JSON.stringify(shown).includes(`"${round.iso3}"`)), "the reveal names no later round");
   const second = mixerView(nextRound(locked));
   ok(second.round && second.round.index === 1 && second.round.target === null && second.round.iso2 === null && second.round.palette[second.round.mixSlot] === -1 && second.history.length === 1, "the next round opens unlocked, with the first in its history");
@@ -403,7 +401,7 @@ for (let seed = 1; seed <= 300; seed += 1) {
   ok(idle.state.points.every((p) => p !== null && p <= START_MAX_POINTS) && totalOf(idle.state.points) <= 5 * START_MAX_POINTS + START_MAX_POINTS, `seed ${seed}: five untouched flags score (nearly) nothing`);
   const done = mixerView(perfect.state);
   ok(done.round === null && done.history.length === ROUNDS && done.total === MAX_SCORE && done.history[4].weight === 2, "a finished board is five history rows");
-  ok(done.history.every((row, i) => row.name === perfect.state.rounds[i].name && row.difference === "No visible difference." && row.points === 100), "every history row carries its flag and its sentence");
+  ok(done.history.every((row, i) => row.name === perfect.state.rounds[i].name && row.difference === "No visible difference." && row.verdict === "Spot on" && plain(row.owner.lead + row.owner.name).startsWith("of ") && row.points === 100), "every history row carries its flag and its sentence");
 }
 
 // --- 6. the difference in words -----------------------------------------------------------
@@ -419,10 +417,10 @@ function said(target: Rgb, family: (typeof MIX_FAMILIES)[number], mix: Hsl): str
   return differenceOf(guess, target, family, pointsFor(distance(guess, target)));
 }
 const polandRed = shade("POL", "red");
-same(said(polandRed, "red", { h: 0, s: 100, l: 50 }), "Your mix is a little lighter and a little more orange.", "pure red against Poland's red");
+same(said(polandRed, "red", { h: 0, s: 100, l: 50 }), "Your mix is a little too light and a little too orange.", "pure red against Poland's red");
 same(pointsFor(distance(hslToRgb({ h: 0, s: 100, l: 50 }), polandRed)), 71, "pure red against Poland's red is 71 points");
-same(said(polandRed, "red", { h: 350, s: 80, l: 45 }), "Your mix is a touch darker.", "a near miss names one thing");
-same(said(polandRed, "red", { h: 0, s: 0, l: 50 }), "Your mix is much duller and a touch lighter.", "grey has no hue to be off");
+same(said(polandRed, "red", { h: 350, s: 80, l: 45 }), "Your mix is a touch too dark.", "a near miss names one thing");
+same(said(polandRed, "red", { h: 0, s: 0, l: 50 }), "Your mix is much too dull and a touch too light.", "grey has no hue to be off");
 same(said(polandRed, "red", { h: 120, s: 60, l: 50 }), "Your mix is a different colour.", "green is a different colour");
 same(said(polandRed, "red", bestMix(polandRed)), "No visible difference.", "a match says so");
 // By eye: the right colour in the wrong shade keeps about half, a neighbouring colour does not.
@@ -432,10 +430,19 @@ ok(japan({ h: 0, s: 100, l: 50 }) >= 45 && japan({ h: 0, s: 100, l: 50 }) <= 60,
 ok(japan({ h: 350, s: 100, l: 40 }) >= 80, `a careful deep red for Japan scores high: ${japan({ h: 350, s: 100, l: 40 })}`);
 ok(japan({ h: 30, s: 100, l: 50 }) <= 20, `orange for Japan's red scores low: ${japan({ h: 30, s: 100, l: 50 })}`);
 ok(pointsFor(distance(hslToRgb({ h: 120, s: 60, l: 40 }), shade("SWE", "blue"))) === 0, "green for Sweden's blue scores nothing");
-same(said(shade("FRA", "blue"), "blue", { h: 240, s: 100, l: 50 }), "Your mix is much lighter and more vivid.", "pure blue against France's blue");
-same(said(shade("FRA", "blue"), "blue", { h: 260, s: 100, l: 30 }), "Your mix is a little more violet and a little lighter.", "the hue is named by its neighbour");
-same(said(shade("UKR", "yellow"), "yellow", { h: 60, s: 100, l: 50 }), "Your mix is lighter and a little more green.", "pure yellow against Ukraine's yellow");
-const PART = "(a touch |a little |much )?(lighter|darker|more vivid|duller|more (red|pink|orange|yellow|green|blue|turquoise|violet))";
+same(said(shade("FRA", "blue"), "blue", { h: 240, s: 100, l: 50 }), "Your mix is much too light and too vivid.", "pure blue against France's blue");
+same(said(shade("FRA", "blue"), "blue", { h: 260, s: 100, l: 30 }), "Your mix is a little too violet and a little too light.", "the hue is named by its neighbour");
+same(said(shade("UKR", "yellow"), "yellow", { h: 60, s: 100, l: 50 }), "Your mix is too light and a little too green.", "pure yellow against Ukraine's yellow");
+const PART = "(a touch |a little |much )?too (light|dark|vivid|dull|red|pink|orange|yellow|green|blue|turquoise|violet)";
+const TEIL = "(eine Spur |etwas |viel )?zu (hell|dunkel|kräftig|matt|rot|pink|orange|gelb|grün|blau|türkis|violett)";
+const SATZ = new RegExp(`^(Deine Mischung ist (eine andere Farbe|${TEIL}( und ${TEIL})?)|Kein Unterschied zu sehen|Fast derselbe Ton)\\.$`);
+const VERDICT = new RegExp(`^(A different colour|Spot on|Almost the same shade|${PART.replace("(a touch |a little |much )?too", "(A touch too|A little too|Much too|Too)")})$`);
+const URTEIL = new RegExp(`^(Eine andere Farbe|Auf den Punkt|Fast derselbe Ton|${TEIL.replace("(eine Spur |etwas |viel )?zu", "(Eine Spur zu|Etwas zu|Viel zu|Zu)")})$`);
+same(plain(verdictText(differenceParts(hslToRgb({ h: 0, s: 100, l: 50 }), polandRed, "red", 71), "en")), "A little too light", "the verdict of a round is its largest difference alone");
+same(plain(verdictText(differenceParts(hslToRgb({ h: 0, s: 100, l: 50 }), polandRed, "red", 71), "de")), "Etwas zu hell", "and in German");
+same(plain(differenceText(differenceParts(hslToRgb({ h: 0, s: 100, l: 50 }), polandRed, "red", 71), "de")), "Deine Mischung ist etwas zu hell und etwas zu orange.", "the German sentence names the same two differences");
+let longestVerdict = 0;
+let longestGerman = 0;
 const SENTENCE = new RegExp(`^(Your mix is (a different colour|${PART}( and ${PART})?)|No visible difference|Almost the same shade)\\.$`);
 let longest = 0;
 for (const c of CANDIDATES) {
@@ -446,12 +453,31 @@ for (const c of CANDIDATES) {
     const line = differenceOf(guess, target, c.family, points);
     longest = Math.max(longest, line.length);
     if (!SENTENCE.test(line)) assert.fail(`${c.iso3}: "${line}" is not one of the documented sentences`);
+    const parts = differenceParts(guess, target, c.family, points);
+    const satz = plain(differenceText(parts, "de")), verdict = plain(verdictText(parts, "en")), urteil = plain(verdictText(parts, "de"));
+    if (!SATZ.test(satz)) assert.fail(`${c.iso3}: "${satz}" is not one of the documented German sentences`);
+    if (!VERDICT.test(verdict) || !URTEIL.test(urteil)) assert.fail(`${c.iso3}: "${verdict}" or "${urteil}" is not a documented verdict`);
+    // The verdict is the first thing the sentence names, so the two never disagree.
+    if (parts.kind === "parts" && !line.toLowerCase().startsWith(`your mix is ${verdict.toLowerCase()}`)) assert.fail(`${c.iso3}: the verdict "${verdict}" is not the start of "${line}"`);
+    if (points === 100 && parts.kind === "parts") assert.fail(`${c.iso3}: 100 points and "${verdict}"`);
+    longestVerdict = Math.max(longestVerdict, verdict.length, urteil.length);
+    longestGerman = Math.max(longestGerman, satz.length);
     if (line === "Your mix is a different colour." && points >= 30) assert.fail(`${c.iso3}: ${points} points called a different colour`);
   }
   const best = hslToRgb(bestMix(target));
   same(differenceOf(best, target, c.family, 100), "No visible difference.", `${c.iso3} slot ${c.slot}: a match has nothing to say`);
 }
 ok(longest <= 64, `the longest sentence is ${longest} characters`);
+ok(longestGerman <= 66, `the longest German sentence is ${longestGerman} characters`);
+ok(longestVerdict <= 24, `the longest verdict is ${longestVerdict} characters: one line of the display face on a small phone`);
+// Every flag of the pool after "the flag", in both languages: the words that lead to the country and its article.
+for (const iso3 of new Set(CANDIDATES.map((c) => c.iso3))) {
+  const dealt = getCountryByIso3(iso3)?.displayName ?? iso3;
+  const en = plain(ownerText(flagOwner("en", iso3, countryName("en", iso3, dealt)))), de = plain(ownerText(flagOwner("de", iso3, countryName("de", iso3, dealt))));
+  ok(/^of (the )?[A-Z]/.test(en) && dealt !== iso3 && en.endsWith(dealt), `${iso3}: the English flag line names its country (${en})`);
+  ok(/^(von [A-ZÄÖÜ]|der [A-ZÄÖÜ]|des [A-ZÄÖÜ])/.test(de) && dealt !== iso3, `${iso3}: the German flag line names its country in the right case (${de})`);
+  for (const family of MIX_FAMILIES) ok(!/[!\u2014]/.test(MIX_WORDS.en.taskLine(family, en) + MIX_WORDS.de.taskLine(family, de)) && plain(MIX_WORDS.de.taskLine(family, de)) === `Misch das ${familyWord(family, "de")} in der Flagge ${de}` && plain(familyNoun(family, "en")) === `the ${familyWord(family, "en")}`, `${iso3}: the task reads as a sentence in both languages`);
+}
 
 // --- 7. the codec ----------------------------------------------------------------------------
 
@@ -534,7 +560,7 @@ ok(copy && copy.faq.length === 3, "three questions for the landing");
 // src/features/seo/game-landing.tsx drops a question that mentions one of these words.
 const dropped = /(account|sign.in|leaderboard|reset|streak|practice)/i;
 ok(copy?.faq.every((item) => !dropped.test(`${item.q} ${item.a}`)), "the landing keeps all three questions");
-ok(copy?.faq.some((item) => item.a.includes(`${mixFlags.length} flags`)), `the copy states the real number of flags (${mixFlags.length})`);
+ok(copy?.faq.some((item) => item.a.includes(`${mixFlags.length} countries`)), `the copy states the real number of flags (${mixFlags.length})`);
 ok(copy?.faq.some((item) => item.a.includes(`${MIN_SHARE} percent`)), `the copy states the real share threshold (${MIN_SHARE})`);
 ok([...(copy?.about ?? []), ...(copy?.faq ?? []).flatMap((item) => [item.q, item.a])].every((line) => !/[!\u2014]/.test(line) && !/pantone/i.test(line)), "no exclamation mark, no em dash, no colour-standard brand in the copy");
 

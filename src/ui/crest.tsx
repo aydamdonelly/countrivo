@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-export interface CrestProps {
+interface CrestProps {
   /** The 100x100 silhouette path of the chosen country, or null for the seed crest. */
   path: string | null;
   /** 22 nav and bylines, 26 rows, 40 strips, 64 profile heads. */

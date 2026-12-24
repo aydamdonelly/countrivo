@@ -1,7 +1,9 @@
 /* Countrivo design tokens: the single theme (blueprint section 1). Every value is
    measured from the K3 demo. Nothing else in src/ may contain a hex literal except
    src/lib/seo/og-image.tsx, src/app/global-error.tsx and capacitor/www/offline.html. */
-@import "tailwindcss";
+/* Only src/ names classes. Without this Tailwind read docs/ and scripts/ too and wrote 372 rules no page uses into
+   the sheet every page waits for. */
+@import "tailwindcss" source("..");
 
 @theme {
   /* surfaces */
@@ -28,6 +30,24 @@
   --color-game-speed:  #e6cf80;
   --color-game-size:   #9fd9bf;   /* Size Up: mint, in the widest gap between the other tints */
   --color-game-mix:    #e8bae1;   /* Flag Mixer: orchid, beside Flag Quiz's lilac, so the two flag games read as one family */
+  /* The field a game is played on: its colour at 30% over paper (precomputed, no color-mix for old Safari).
+     Small text on a field or a tile needs the two darker greys below; the usual mute falls under 4.5:1 there. */
+  --color-field-draft:  #f9edd4;
+  --color-field-geo:    #dbedef;
+  --color-field-pin:    #f6e0d7;
+  --color-field-flag:   #f1e9f2;
+  --color-field-higher: #e6eed7;
+  --color-field-stat:   #f7e3e7;
+  --color-field-blind:  #e9eaf4;
+  --color-field-speed:  #f5edd3;
+  --color-field-size:   #dff0e6;
+  --color-field-mix:    #f5e7f0;
+  --color-mute-field:   #5c5d57;   /* secondary text on a field */
+  --color-mute-tile:    #3d3e3a;   /* secondary text on a full game colour */
+  --color-ember-field:  #a1371f;   /* small ember text on a field */
+  --color-rule-field:   rgba(23, 24, 26, 0.14);   /* hairlines on a field or a tile, where the paper hairline disappears */
+  --color-ctl-line:     #80817b;   /* the edge of a text field or a quiet button: the one line that says "this is a control". At least 3:1 on paper, card, white and every field tint; never text. */
+
   --color-geo-cold:    #d0e8ec;   /* GeoWordle "cold" heat: the geo tile at 40% over paper (precomputed, no color-mix for old Safari) */
 
   /* text on ink (anchor card, result panel) */
@@ -72,7 +92,7 @@
   --ctl-h-primary: 52px;   /* primary buttons */
 
   /* spacing rhythm (phone) */
-  --gutter: 20px;        /* side padding; content = 350 at 390 */
+  --gutter: 16px;        /* the side edge of every page, header and game included; 24 px from 768 px */
   --stack: 16px;         /* between sections */
   --row-y: 7px;          /* board row vertical padding */
   --list-y: 12px;        /* list row vertical padding */
@@ -81,5 +101,5 @@
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
   --dur-fast: 120ms;
   --dur-base: 220ms;
-  --dur-knob: 300ms;
 }
+@media (min-width: 768px) { :root { --gutter: 24px; } }

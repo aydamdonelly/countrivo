@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 import { cn, formatStat } from "@/lib/utils";
 
 /** How every frame is printed. A name, not a function, so server components can pass it. */
-export type CountUpKind = "int" | "grouped" | "stat";
+type CountUpKind = "int" | "grouped" | "stat";
 
-export interface CountUpProps {
+interface CountUpProps {
   /** The final value. The server HTML and the first client render print it in full. */
   value: number;
   /** 600 for the result score, 400 for a reveal, 300 for a Draft rank. */
@@ -23,7 +23,7 @@ export interface CountUpProps {
 }
 
 /** `1280` as `1 280` (the copy voice spaces its thousands). */
-export function groupThousands(n: number): string {
+function groupThousands(n: number): string {
   return Math.round(n).toLocaleString("en-US").replace(/,/g, " ");
 }
 

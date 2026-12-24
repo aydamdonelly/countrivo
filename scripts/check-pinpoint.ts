@@ -5,6 +5,9 @@ import {distanceToCountry,greatCircleKm,borderDistanceKm} from '../src/lib/game-
 import {createPinpoint,pinpointView,pinpointPoints,dropPin,nextPinpoint} from '../src/lib/game-logic/pinpoint/engine';
 import {gameModule,type PinpointAction} from '../src/games/pinpoint/module';
 import {codec} from '../src/games/pinpoint/codec';
+import {landBox,pathBox} from '../src/games/_shared/map-view';
+import {mapCountryPaths} from '../src/lib/data/map-country-paths';
+import {projectPoint} from '../src/lib/game-logic/map-projection';
 const paris={lat:48.8566,lng:2.3522};
 assert.equal(distanceToCountry(paris,'FRA')?.inside,true,'Paris lies in France');
 assert.equal(distanceToCountry(paris,'FRA')?.km,0,'inside score uses zero border distance');
@@ -40,9 +43,9 @@ for(let seed=0;seed<30;seed++){
    assert(preview&&preview.phase==='placing'&&preview.round===round+1,'only the immediate next named target can be previewed');
    assert.equal(preview.current,null,'next target polygon and nearest point stay hidden');
    assert.equal(preview.nextView,undefined,'preview cannot expose further rounds');
-   assert.deepEqual(preview.results,reveal.results,'preview contains only already committed results');
+   assert.deepEqual(preview.results,[],'preview carries no result at all: the board reads the committed rounds from the confirmed view, so no outline is sent twice');
    assert.equal(preview.score,reveal.score,'preview cannot change the confirmed score');
-   assert.deepEqual(preview,pinpointView(nextPinpoint(state)),'preview equals canonical public next projection');
+   assert.deepEqual({...preview,results:reveal.results.map(r=>r.iso3)},{...pinpointView(nextPinpoint(state),'en',false),results:pinpointView(nextPinpoint(state),'en',false).results.map(r=>r.iso3)},'preview equals canonical public next projection, without its results');
   }else assert.equal(preview,undefined,'final result is never previewed before saving');
   log.push({t:'next'});state=nextPinpoint(state);
  }
@@ -53,4 +56,31 @@ for(let seed=0;seed<30;seed++){
  assert.equal(payload.scoreRaw,state.results.reduce((n,r)=>n+r.points,0));assert.equal(payload.scoreMax,1200);
 }
 assert.throws(()=>codec.dec('dNaN,1;'));assert.throws(()=>codec.dec('d910000,0;'));assert.throws(()=>codec.dec('d0,0'));
+// The table redesign (23 December 2026): what a reveal carries, and that an open round carries none of it.
+{
+ let state=createPinpoint(mulberry32(3));const target=state.countries[0].iso3,c=centroids[target];
+ const open=pinpointView(state,'de');
+ assert.deepEqual(Object.keys(open.country).sort(),['iso2','iso3','name'],'an open round names its country and shows its flag, nothing else');
+ assert.equal(open.results.length,0);assert.equal(open.current,null);
+ state=dropPin(state,Math.max(-60,Math.min(80,c[0]-14)),c[1]>0?c[1]-22:c[1]+22);
+ const stored=state.results[0],shown=pinpointView(state,'en').current,german=pinpointView(state,'de').current;
+ assert(shown&&german);assert((stored.nearer??[]).length<=6,'a round remembers at most six nearer countries');
+ assert.equal((stored.nearer??[]).length,Math.min(6,stored.away),'and as many as there were, up to six');
+ assert(!(stored.nearer??[]).includes(target),'the target is never nearer than itself');
+ assert.equal(shown.nearer.length,shown.cost>0?(stored.nearer??[]).length:0,'the nearer countries are shown only when they cost points');
+ assert.equal(shown.points,stored.points);assert(shown.cost>=0&&shown.cost<=170);
+ assert(shown.source&&shown.story&&shown.source.text.startsWith(shown.story),'a reveal tells the first sentence of the story it has in full');
+ assert.notEqual(german.where,shown.where,'the place is told in the reader\'s language');
+ const next=nextPinpoint(state),after=pinpointView(next);
+ assert(after.results[0].path.length<=shown.path.length,'a round that is over keeps the light outline');
+}
+// After a pin the map frames the land one means by a country, with the piece the pin was measured to: 720 units are the world.
+{
+ const wide=(iso3:string,lat:number,lng:number)=>{const box=landBox(mapCountryPaths[iso3],projectPoint({lat,lng}));assert(box,`${iso3} has a box`);return box.maxX-box.minX;};
+ for(const [iso3,lat,lng,most] of [['FRA',43.3,5.4,40],['NLD',52.4,4.9,14],['NZL',-41.3,174.8,30],['USA',40.7,-74,120],['ESP',40.4,-3.7,32],['PRT',38.7,-9.1,24]] as const)
+  assert(wide(iso3,lat,lng)<=most,`${iso3} is framed by its main land, not by its far islands (${wide(iso3,lat,lng).toFixed(0)} units)`);
+ const guiana=landBox(mapCountryPaths.FRA,projectPoint({lat:4,lng:-53})),europe=projectPoint({lat:46,lng:2});
+ assert(guiana&&guiana.minX<projectPoint({lat:4,lng:-52}).x&&guiana.maxX>europe.x,'a pin beside French Guiana frames that piece and the main land');
+ for(const iso3 of Object.keys(mapCountryPaths)){const all=pathBox(mapCountryPaths[iso3]),c=centroids[iso3];if(!all||!c)continue;const box=landBox(mapCountryPaths[iso3],projectPoint({lat:c[0],lng:c[1]}));assert(box&&box.minX>=all.minX&&box.maxX<=all.maxX&&box.minY>=all.minY&&box.maxY<=all.maxY,`${iso3}: the box lies inside the outline's own box`);}
+}
 console.log("check-pinpoint: geometry, secrecy, scoring and codec checks passed across 30 deterministic five-round boards");

@@ -1,0 +1,70 @@
+/* The map quiz inside the frame. Tokens only. The map takes the height the frame leaves; nothing here knows
+   the window. Rings and outlines keep their width on screen however far the map is zoomed. */
+@layer components {
+  /* 318 px: the asked country with its lines (118) and a map 200 px high, the least a finger can read. A phone
+     640 px high leaves 320 to 340 under headline and strip; the old 380 pushed the map's lower edge under the dock. */
+  .mq { flex: 1 1 0; min-height: 318px; gap: 6px; }
+
+  /* the country that is asked for on the left, the two zoom buttons on the right: nothing lies on the map */
+  .mq-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px; }
+  .mq-ask { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; min-height: 88px; }
+  .mq-lead { font-size: 13px; line-height: 18px; color: var(--color-mute-field); }
+  .mq-country { display: flex; align-items: center; gap: 2px 10px; max-width: 100%; font-family: var(--font-display); font-size: 24px; line-height: 28px; font-weight: 600; overflow-wrap: anywhere; }
+  /* beside the two buttons a small phone has 150 px for a name: a smaller step, and only `Zentralafrikanische` still gets a hyphen */
+  @media (max-width: 374px) { .mq-country { font-size: clamp(18px, 5.8vw, 22px); line-height: 26px; hyphens: auto; } }
+  .mq-country > :first-child { flex: none; }
+  .mq-told { min-height: 20px; font-size: 14px; line-height: 20px; color: var(--color-ink); }
+  .mq-told[data-phase="wrong"] { color: var(--color-ember-field); }
+
+  .mq-frame { position: relative; display: flex; flex: 1 1 0; min-height: 0; border-radius: var(--radius-card); background: var(--color-paper); overflow: hidden; }
+  .mq-map { display: block; flex: 1 1 0; width: 100%; min-height: 0; height: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+  .mq[data-zoomed] .mq-map { touch-action: none; cursor: grab; }
+  .mq-map path { vector-effect: non-scaling-stroke; }
+
+  .mq-context { fill: var(--color-line); stroke: var(--color-paper); stroke-width: 0.5px; pointer-events: none; }
+  .mq-land { fill: var(--game-accent, var(--color-wait)); stroke: var(--color-paper); stroke-width: 1px; stroke-linejoin: round; outline: none; }
+  .mq-land[data-small] { pointer-events: none; }
+  @media (hover: hover) and (pointer: fine) { .mq[data-phase="ask"] .mq-land[data-state="idle"]:hover { fill: var(--color-wait); } }
+  .mq-land:focus-visible { stroke: var(--color-focus); stroke-width: 3px; }
+  .mq-land[data-state="found"] { fill: var(--game-field, var(--color-card)); stroke: var(--game-accent, var(--color-wait)); }
+  .mq-land[data-state="right"], .mq-land[data-state="answer"] { fill: var(--color-ink); }
+  .mq-land[data-state="wrong"] { fill: var(--color-ember); }
+
+  /* a small state: a ring of finger size around its middle, the same on every zoom */
+  .mq-ring { outline: none; }
+  .mq-ring path { fill: none; stroke-linecap: round; }
+  .mq-ring-edge { stroke: var(--color-ink); stroke-width: 18px; pointer-events: none; }
+  .mq-ring-fill { stroke: var(--color-paper); stroke-width: 15px; pointer-events: none; }
+  .mq-ring-dot { stroke: var(--game-accent, var(--color-wait)); stroke-width: 7px; pointer-events: none; }
+  .mq-ring:focus-visible .mq-ring-edge { stroke: var(--color-focus); stroke-width: 22px; }
+  .mq-ring[data-state="found"] .mq-ring-dot { stroke: var(--game-field, var(--color-card)); }
+  .mq-ring[data-state="found"] .mq-ring-edge { stroke: var(--game-accent, var(--color-wait)); }
+  .mq-ring[data-state="right"] .mq-ring-fill, .mq-ring[data-state="answer"] .mq-ring-fill, .mq-ring[data-state="right"] .mq-ring-dot, .mq-ring[data-state="answer"] .mq-ring-dot { stroke: var(--color-ink); }
+  .mq-ring[data-state="wrong"] .mq-ring-edge, .mq-ring[data-state="wrong"] .mq-ring-dot { stroke: var(--color-ember); }
+
+  /* where the missed country is */
+  .mq-locator { fill: none; stroke: var(--color-ink); stroke-width: 52px; stroke-linecap: round; opacity: 0.16; pointer-events: none; }
+
+  .mq-zoom { display: flex; gap: 6px; }
+  .mq-zoom button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: var(--color-paper); color: var(--color-ink); }
+  .mq-zoom button:disabled { color: var(--color-down); background: none; box-shadow: inset 0 0 0 1.5px var(--color-rule-field); }
+
+  @media (min-width: 1024px) {
+    .mq { gap: 10px; }
+    .mq-country { font-size: 34px; line-height: 40px; }
+    .mq-ask { min-height: 84px; }
+    .mq-lead { font-size: 15px; line-height: 20px; }
+    .mq-told { font-size: 16px; line-height: 22px; min-height: 22px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .mq-locator { animation: mq-locate 900ms var(--ease-out) 2; }
+    @keyframes mq-locate { from { stroke-width: 12px; opacity: 0.4; } }
+  }
+
+  /* the map quiz is no game of the registry: the frame's help and leaderboard belong to the daily map game */
+  .quiz-play[data-kind="map"] :is(.game-help-trigger, .result-links a[href$="/leaderboard"]) { display: none; }
+  .quiz-play[data-kind="map"] .chain-list li[data-here] { background: none; border-color: var(--color-line); border-radius: 0; }
+
+  .mq-review .rrow { grid-template-columns: 32px minmax(0, 1fr) auto; }
+  .mq-review .rrow .nm { white-space: normal; overflow-wrap: anywhere; }
+}

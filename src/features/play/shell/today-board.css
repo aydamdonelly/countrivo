@@ -1,0 +1,123 @@
+/* Today's table, wherever it stands: the rail beside a game, the sheet of a phone, a result, the home. */
+@layer components {
+  .today { display: flex; flex-direction: column; min-width: 0; }
+  .today-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .today-head :is(h2, h3) { font-family: var(--font-display); font-size: 21px; line-height: 26px; font-weight: 600; }
+  .today-count { font-size: 13px; line-height: 18px; color: var(--color-mute); white-space: nowrap; }
+  .today-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin-top: 8px; padding: 2px; border-radius: var(--radius-note); background: var(--color-card); }
+  .today-tabs button { min-height: 44px; border-radius: 8px; text-align: center; font-size: 14px; line-height: 18px; color: var(--color-mute); }
+  .today-tabs button[aria-pressed="true"] { background: var(--color-paper); color: var(--color-ink); font-weight: 600; box-shadow: inset 0 0 0 1px var(--color-ctl-line); }
+  @media (hover: hover) {
+    .today-tabs button[aria-pressed="false"]:hover { color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-wait); }
+    .today-full:hover { text-decoration: underline; text-decoration-color: var(--color-wait); text-underline-offset: 4px; }
+  }
+  .today-empty { padding: 14px 0; font-size: 14px; line-height: 20px; color: var(--color-mute); }
+
+  .today-rows { position: relative; margin-top: 6px; }
+  .today-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 0 8px; min-height: 40px; padding: 5px 8px 5px 0; border-top: 1px solid var(--color-line); }
+  .today-rows > :first-child { border-top: 0; }
+  .today-player { grid-template-columns: 48px minmax(0, 1fr) auto 40px; }
+  .today-name { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 15px; line-height: 20px; }
+  .today-name b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
+  .today-name small { flex: none; font-size: 12px; line-height: 16px; color: var(--color-mute); }
+  .today-score { justify-self: end; font-family: var(--font-display); font-size: 17px; line-height: 22px; text-align: right; }
+  /* a result in words ("not found", "nicht gefunden") is set as words: as a figure it took the room of the name beside it */
+  .today-score[data-words] { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 400; }
+  .today-gap { padding: 4px 0 4px 26px; border-top: 1px solid var(--color-line); font-size: 13px; line-height: 18px; color: var(--color-mute); }
+  /* the lines of a short list stand only where that list does, see below */
+  .today-gap:is([data-gap="short"], [data-gap="low"]) { display: none; }
+  .game-pips { display: inline-grid; grid-template-columns: repeat(9, 7px); gap: 2px; }
+  .game-pips i { width: 7px; height: 14px; border-radius: 2px; background: var(--color-line); }
+  .game-pips i[data-on] { background: var(--game-accent); }
+
+  /* your row is the one tinted row of the table */
+  .today-row[data-you] { position: relative; z-index: 1; background: var(--color-you); border-color: transparent; border-radius: var(--radius-note); }
+  .today-row[data-you] + li { border-color: transparent; }
+  .today-row:focus-visible { outline: 2px solid var(--color-ember); outline-offset: -2px; }
+  .today-row[data-you] .today-name b { font-weight: 600; }
+  /* your own name is the one you look for: "You" goes under it before it is cut */
+  .today-row[data-you] .today-name { flex-wrap: wrap; row-gap: 0; }
+  .today-row[data-you] .today-name b { max-width: 100%; }
+  .today-row[data-you] .rank-num { color: var(--color-ember); }
+  .today-row[data-you] .today-name small { color: var(--color-ember-field); }
+  .today-join { grid-column: 1 / -1; display: grid; gap: 4px; padding: 6px 0 6px 8px; }
+  .today-join > small { font-size: 12px; line-height: 16px; color: var(--color-mute-field); }
+
+  .name-row { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 6px; }
+  /* what the field is for, in words and in ink */
+  .name-title { grid-column: 1 / -1; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--color-ink); }
+  .name-flag { display: inline-flex; align-items: center; justify-content: center; gap: 3px; height: 44px; border-radius: var(--radius-ctl); background: var(--color-bar); box-shadow: inset 0 0 0 1px var(--color-ctl-line); color: var(--color-ink); }
+  .name-field { width: 100%; min-width: 0; height: 44px; padding: 0 10px; border-radius: var(--radius-ctl); background: var(--color-bar); box-shadow: inset 0 0 0 1px var(--color-ctl-line); font-size: 16px; line-height: 22px; }
+  .name-field::placeholder { color: var(--color-mute); opacity: 1; }
+  .name-field:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 0; }
+  .btn.name-add { min-height: 44px; padding: 0 14px; border-radius: var(--radius-ctl); background: var(--color-bar); box-shadow: inset 0 0 0 1.5px var(--color-ink); font-size: 15px; }
+  /* the narrow board of a laptop: the field keeps the room for "Dein Name" beside "Eintragen" */
+  @media (min-width: 1024px) and (max-width: 1439px) {
+    .today-join .name-row { grid-template-columns: 48px minmax(0, 1fr) auto; gap: 5px; }
+    .today-join .name-field { padding: 0 8px; font-size: 15px; }
+    .today-join .btn.name-add { padding: 0 10px; font-size: 14px; }
+  }
+  .name-error { grid-column: 1 / -1; font-size: 13px; line-height: 18px; color: var(--color-ember-field); }
+  .name-error:empty { display: none; }
+  .name-sheet { display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
+  .name-sheet-foot { display: flex; justify-content: space-between; gap: 16px; }
+
+  .today-yesterday { margin-top: 14px; }
+  .today-yesterday h3 { font-size: 13px; line-height: 18px; font-weight: 600; color: var(--color-mute); }
+  .today-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; margin-top: 4px; border-top: 1px solid var(--color-line); }
+  .today-full { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; font-size: 14px; line-height: 20px; font-weight: 500; }
+  .today-foot .btn-tertiary { font-size: 14px; }
+
+  /* the first screen of a phone result: the leader, you and who stands beside you */
+  @media (max-width: 1023px) {
+    .today[data-compact] :is(.today-row, .today-gap)[data-far], .today[data-compact] :is(.today-tabs, .today-yesterday) { display: none; }
+    /* anywhere else on a phone (the sheet of a running game, a board too long to open whole) a long board is the short list */
+    .today:not([data-compact]) .today-rows[data-over~="10"] > :is([data-out], [data-gap="all"]) { display: none; }
+    .today:not([data-compact]) .today-rows[data-over~="10"] > [data-gap="short"] { display: block; }
+    .today:not([data-compact], [data-open]):not([data-opens]:has(.today-rows[data-over~="10"])) .today-more { display: none; }
+    .today[data-compact] :is([data-far], [data-gap]) + .today-row:not([data-far]) { border-top: 1px dashed var(--color-wait); }
+    .today[data-compact] .today-foot { justify-content: space-between; border-top: 0; margin-top: 0; }
+    .today[data-compact] .today-row { min-height: 34px; padding-block: 2px; }
+    .today[data-compact] .today-join { gap: 2px; padding-top: 0; }
+  }
+  /* a low phone: tighter rows, so the name field stands clear of the next game */
+  @media (max-width: 1023px) and (max-height: 699px) {
+    .today[data-compact] .today-row { min-height: 32px; padding-block: 1px; }
+  }
+  @media (min-width: 1024px) {
+    .play-board .today-gap { align-items: center; min-height: 40px; }
+    .play-board .today-gap[data-gap="all"] { display: flex; }
+    /* opened whole, the board is as long as it is and goes with the page */
+    .play > .play-board:has(.today[data-open][data-opens]) { position: static; }
+    .today-more:not([data-rows]) { display: none; }
+    .today-foot { border-top: 1px solid var(--color-line); }
+  }
+  /*
+   * No list scrolls inside the board. How many rows stand whole depends on the height of the window: fourteen in a
+   * tall one, ten in a laptop's, eight in a low one. A longer board is the short list (today-board.tsx), with the
+   * button that opens it in its place.
+   */
+  @media (min-width: 1024px) and (min-height: 860px) {
+    .today-rows[data-over~="14"] > :is([data-out], [data-gap="all"]) { display: none; }
+    .today-rows[data-over~="14"] > [data-gap="short"] { display: flex; }
+    .today:not([data-open]):not([data-opens]:has(.today-rows[data-over~="14"])) .today-more { display: none; }
+  }
+  @media (min-width: 1024px) and (min-height: 760px) and (max-height: 859px) {
+    .today-rows[data-over~="10"] > :is([data-out], [data-gap="all"]) { display: none; }
+    .today-rows[data-over~="10"] > [data-gap="short"] { display: flex; }
+    .today:not([data-open]):not([data-opens]:has(.today-rows[data-over~="10"])) .today-more { display: none; }
+  }
+  @media (min-width: 1024px) and (max-height: 759px) {
+    .today-rows[data-over~="8"] > :is([data-out-low], [data-gap="all"]) { display: none; }
+    .today-rows[data-over~="8"] > [data-gap="low"] { display: flex; }
+    .today:not([data-open]):not([data-opens]:has(.today-rows[data-over~="8"])) .today-more { display: none; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .today[data-fresh] .today-row { animation: board-row 200ms var(--ease-out) calc(500ms + var(--i, 0) * 45ms) backwards; }
+    .today[data-fresh] .today-row[data-you] { animation: board-own 320ms steps(4, end) 1100ms backwards; }
+    @keyframes board-row { from { opacity: 0; transform: translateY(6px); } }
+    @keyframes board-own { from { opacity: 0; transform: translateY(-18px); } }
+  }
+  @media (forced-colors: active) { .today-row[data-you] { border: 2px solid Highlight; } .name-field, .name-flag, .btn.name-add { border: 1px solid ButtonText; } .game-pips i[data-on] { background: CanvasText; forced-color-adjust: none; } }
+}

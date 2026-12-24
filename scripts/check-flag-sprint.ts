@@ -16,6 +16,8 @@
  *
  * Run: npx tsx scripts/check-flag-sprint.ts
  */
+import { englishCountry } from "../src/i18n/english";
+import { buildFlagSprintShareText } from "../src/lib/share/flag-quiz";
 import assert from "node:assert/strict";
 import Module, { createRequire } from "node:module";
 
@@ -225,7 +227,7 @@ function storedState(mode: "daily" | "practice", row: Row, exclude?: ReadonlySet
 function assertSanitized(view: View, board: SprintState, label: string): void {
   const v = asSprint(view);
   const json = JSON.stringify(v);
-  const allowed = new Set(["kind", "format", "mode", "stage", "phase", "round", "total", "score", "progress", "shareText", "history", "flagSrc", "options", "correct", "wrong", "seconds", "penaltySeconds", "target", "deadline", "serverNow", "last", "seen"]);
+  const allowed = new Set(["kind", "format", "mode", "stage", "phase", "round", "total", "flagSrc", "options", "correct", "wrong", "seconds", "penaltySeconds", "target", "deadline", "serverNow", "last", "seen", "known"]);
   check(Object.keys(v).every((k) => allowed.has(k)), `${label}: only public keys`);
   check(!/correctIndex|"flags"|"iso3"|"answers"/.test(json), `${label}: no answer index, board, iso3 or answer log`);
   const hashes = new Set(json.match(HASH) ?? []);
@@ -234,7 +236,7 @@ function assertSanitized(view: View, board: SprintState, label: string): void {
   check(hashes.size === (expected ? 1 : 0) && (!expected || v.flagSrc === expected), `${label}: only the opaque flag on screen`);
   if (v.stage === "running" && onScreen) {
     check(JSON.stringify(v.options) === JSON.stringify(onScreen.options.map(sprint.sprintName)), `${label}: the four names of the flag on screen`);
-    check(v.seen.length === 0 && v.history.length === 0 && v.shareText === "", `${label}: nothing listed while the clock runs`);
+    check(v.seen.length === 0, `${label}: nothing listed while the clock runs`);
   }
   if (v.stage === "ready") check(v.flagSrc === null && v.options.length === 0 && v.deadline === null, `${label}: no flag before the start`);
 }
@@ -266,6 +268,7 @@ async function main(): Promise<void> {
   assertSanitized(s.view, board, "after a wrong answer");
   check(asSprint(s.view).deadline === T + sprint.SPRINT_MS - sprint.PENALTY_MS, "a wrong answer costs two seconds");
   check(asSprint(s.view).last?.correct === false && asSprint(s.view).last?.answer === sprint.sprintName(board.flags[1].iso3), "the miss names the right country");
+  check(asSprint(s.view).last?.told === `That was ${englishCountry(board.flags[1].iso3, sprint.sprintName(board.flags[1].iso3))}`, "the miss says it in a sentence");
 
   // A lost response: the client retries the same move at the old revision with the old token.
   const log = storedRun().action_log;
@@ -289,7 +292,11 @@ async function main(): Promise<void> {
   check(storedRun().score_display === `${countBefore + 1} flags`, "the stored display reads in flags");
   const finished = asSprint(s.view);
   check(finished.seen.length === finished.correct + finished.wrong && finished.seen.filter((r) => !r.correct).every((r) => r.guess !== null), "the result lists every answered flag with the pick");
-  check(/^Countrivo Flag Quiz \d+ \w{3}: \d+ flags in 20 s\n/.test(finished.shareText) && !/[A-Z][a-z]+ia\b/.test(finished.shareText.split("\n").slice(1).join("")), "the share text has the count and no country name");
+  // The view carries data; the result page writes the share text from it, per language (src/games/flag-quiz/story.tsx).
+  const shared = (locale: "en" | "de") => buildFlagSprintShareText({ correct: finished.correct, hits: finished.seen.filter((r) => r.guess !== null).map((r) => r.correct), seconds: finished.seconds, dateKey: "2026-11-25", practice: false }, locale);
+  check(/^Countrivo Flag Quiz \d+ \w{3}: \d+ flags in 20 s\n/.test(shared("en")) && !/[A-Z][a-z]+ia\b/.test(shared("en").split("\n").slice(1).join("")), "the share text has the count and no country name");
+  check(/^Countrivo Flag Quiz \d+\. \S+: \d+ Flaggen? in 20 s\n/.test(shared("de")) && shared("de").endsWith("countrivo.com/de/games/flag-quiz?via=share") && shared("en").endsWith("countrivo.com/games/flag-quiz?via=share"), "the German share text links to the German page");
+  check(!("shareText" in finished) && !("history" in finished), "the view carries no sentence, only data");
   const after = await move(s, { t: "answer", i: 0 }, deadline + 1500);
   check(asSprint(after.view).correct === finished.correct && storedRun().score_raw === finished.correct, "a move after the end changes nothing");
 

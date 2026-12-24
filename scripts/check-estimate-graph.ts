@@ -63,6 +63,8 @@ const GAMES: GameGraph[] = [
       // what the board and the form without JavaScript import by value
       "src/lib/game-logic/flag-mixer/colour.ts",
       "src/lib/game-logic/flag-mixer/art.ts",
+      // every word of the game in both languages: the board writes its sentences from it
+      "src/lib/game-logic/flag-mixer/words.ts",
       "src/games/flag-mixer/format.ts",
       "src/games/flag-mixer/codec.ts",
       "src/games/estimate-views.ts",
@@ -83,6 +85,8 @@ const GAMES: GameGraph[] = [
       "src/lib/game-logic/size-up/view.ts",
       // what the board, the result and the form without JavaScript import by value
       "src/games/size-up/stage.tsx",
+      // every sentence of the game in both languages
+      "src/lib/game-logic/size-up/words.ts",
       "src/games/size-up/format.ts",
       "src/games/size-up/codec.ts",
       "src/games/estimate-views.ts",
@@ -373,13 +377,20 @@ if (failures.length) {
   ok(sizeUp.has(path.join(SRC, "lib/game-logic/size-up/rules.ts")), "the walk reaches the Size Up rules from its host");
   const stageImports = valueImports(path.join(SRC, "games/size-up/stage.tsx"));
   // The stage is drawn by a client component and by the form without JavaScript, a server component. By value it knows the
-  // rules, the words and bands of the game and the class helper; each of the three imports nothing by value and has no directive.
-  const plain: Readonly<Record<string, string>> = { "@/lib/game-logic/size-up/rules": "lib/game-logic/size-up/rules.ts", "./format": "games/size-up/format.ts", "@/lib/utils": "lib/utils.ts" };
+  // rules, the sentences of both languages, the bands of the game and the class helper; each of the four has no directive. Three import
+  // nothing by value but the figures of both languages, which import nothing themselves; the sentences import the rules and the German
+  // article table, a table in code that imports nothing.
+  const plain: Readonly<Record<string, string>> = { "@/lib/game-logic/size-up/rules": "lib/game-logic/size-up/rules.ts", "@/lib/game-logic/size-up/words": "lib/game-logic/size-up/words.ts", "./format": "games/size-up/format.ts", "@/lib/utils": "lib/utils.ts" };
+  const ofWords = ["@/i18n/english", "@/i18n/german", "./rules"];
   ok(stageImports.length > 0 && stageImports.every((name) => name in plain), `the stage imports the rules, the words and the class helper by value, and nothing else (${stageImports.join(", ")})`);
+  ok(valueImports(path.join(SRC, "i18n/format.ts")).length === 0 && directiveOf(path.join(SRC, "i18n/format.ts")) === null, "i18n/format.ts imports nothing by value and has no directive");
   for (const file of Object.values(plain)) {
-    const own = valueImports(path.join(SRC, file));
+    const own = valueImports(path.join(SRC, file)).filter((name) => name !== "@/i18n/format" && !(file.endsWith("/words.ts") && ofWords.includes(name)));
     ok(own.length === 0 && directiveOf(path.join(SRC, file)) === null, `${file} imports nothing by value and has no directive (${own.join(", ")})`);
   }
+  for (const file of ["i18n/english.ts", "i18n/german.ts"]) ok(valueImports(path.join(SRC, file)).length === 0 && directiveOf(path.join(SRC, file)) === null, `${file} imports nothing by value and has no directive`);
+  // The names of a language are a table of every country: a view arrives with its names, and no client file of these games loads that table.
+  ok(!sizeUp.has(path.join(SRC, "i18n/countries.ts")) && !mixer.has(path.join(SRC, "i18n/countries.ts")), "neither board loads the table of country names: the view carries the names");
   ok(sizeUp.has(action) && !sizeUp.has(path.join(SRC, "server/estimate-sessions.ts")), "the walk reaches the action file from the Size Up host and stops there");
   const sizeThrough = reach(path.join(ROOT, "src/games/size-up/host.tsx"), { stopAtServerActions: false });
   ok(sizeThrough.has(path.join(SRC, "data/size-up.json")) && sizeThrough.has(path.join(SRC, "data/size-up-shapes.json")) && sizeThrough.has(path.join(SRC, "lib/game-logic/size-up/engine.ts")),

@@ -1,5 +1,5 @@
-/* The two-colour chip on Flag Mixer result rows and run details: the mix beside the shade in
-   our flag set. Its own small sheet, so a run page does not load the board's styles. Same
+/* The two-colour chip on Flag Mixer result rows and run details, and the picture of a result:
+   the mix beside the shade in our flag set. Its own small sheet, so a run page does not load the board's styles. Same
    rules as flag-mixer.css: one layer, tokens only, nothing the Safari 15 copy has to drop. */
 @layer components {
   .fm-swatch { position: relative; display: inline-flex; width: 44px; height: 22px; overflow: hidden; border-radius: var(--radius-chip); }
@@ -16,4 +16,14 @@
   /* the review rows of the result: the name wraps instead of being cut, the sentence takes the row under it */
   .rrow.fm-review .nm { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
   .rrow.fm-review .fm-rowdiff { grid-column: 2 / -1; color: var(--color-mute); }
+  /* the picture of the result: the best mix and the shade of the flag, touching, on the tint of the board */
+  .fm-picture { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 14px 16px 10px; border-radius: var(--radius-card); background: var(--game-field, var(--color-card)); }
+  .fm-picture-seam { position: relative; display: flex; height: 132px; overflow: hidden; border-radius: var(--radius-ctl); }
+  .fm-picture-seam i { flex: 1 1 0; }
+  .fm-picture-seam::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--color-edge); }
+  .fm-picture figcaption { display: grid; grid-template-columns: 1fr 1fr; color: var(--color-mute-field); text-align: center; }
+  @media (forced-colors: active) {
+    .fm-picture-seam i { forced-color-adjust: none; }
+    .fm-picture-seam { border: 1px solid CanvasText; }
+  }
 }

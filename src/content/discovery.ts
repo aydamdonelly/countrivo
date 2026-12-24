@@ -1,4 +1,4 @@
-export interface CapitalExample {iso3:string;cities:string;explanation:string;source:string;sourceLabel:string}
+interface CapitalExample {iso3:string;cities:string;explanation:string;source:string;sourceLabel:string}
 export const CAPITAL_EXAMPLES:readonly CapitalExample[]=[
  {iso3:'ZAF',cities:'Pretoria · Cape Town · Bloemfontein',explanation:'The government describes administrative, legislative and judicial capitals respectively.',source:'https://www.gov.za/about-sa/south-africas-provinces',sourceLabel:'South African Government'},
  {iso3:'LKA',cities:'Sri Jayawardenepura Kotte · Colombo',explanation:'Kotte is the administrative capital. The municipal authority describes nearby Colombo as the commercial capital.',source:'https://www.kotte.mc.gov.lk/index.php?Itemid=175&id=25&lang=en&option=com_content&view=article',sourceLabel:'Kotte Municipal Council'},

@@ -29,7 +29,7 @@ export const MAGNITUDE_STATS = ["population", "area-km2", "gdp", "gdp-per-capita
 export const PERCENT_STATS = ["urban-population-pct", "internet-users-pct", "forest-coverage-pct"] as const;
 
 export type MagnitudeStat = (typeof MAGNITUDE_STATS)[number];
-export type PercentStat = (typeof PERCENT_STATS)[number];
+type PercentStat = (typeof PERCENT_STATS)[number];
 export type GuessStat = MagnitudeStat | PercentStat;
 
 export const GUESS_STATS: readonly GuessStat[] = [...MAGNITUDE_STATS, ...PERCENT_STATS];

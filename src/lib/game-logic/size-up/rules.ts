@@ -99,19 +99,6 @@ export interface SizeUpState {
   total: number;
 }
 
-/** Names that take `the` inside a sentence. */
-const WITH_THE: ReadonlySet<string> = new Set(["ARE", "CAF", "COG", "DOM", "GBR", "GMB", "NLD", "USA"]);
-
-/** `the United States`, `Germany`: a country's name inside a sentence. */
-export function calledName(iso3: string, name: string): string {
-  return WITH_THE.has(iso3) ? `the ${name}` : name;
-}
-
-/** `The United States` at the start of a sentence. */
-export function sentenceStart(called: string): string {
-  return called.charAt(0).toUpperCase() + called.slice(1);
-}
-
 /** The guessed area for a slider step. */
 export function areaForStep(reference: number, step: number): number {
   return reference * 2 ** (step / STEPS_PER_DOUBLING);
@@ -176,51 +163,6 @@ export function formatArea(km2: number): string {
 /** `6.7`, `12`, `1.3`. */
 export function formatTimes(ratio: number): string {
   return ratio >= 10 ? String(Math.round(ratio)) : ratio.toFixed(1).replace(/\.0$/, "");
-}
-
-/**
- * A size the slider states, `755,000 km²` for 755,087: three digits that count, as in the millions. It is a guess, and
- * six digits would claim to know it to the kilometre. An official area keeps all of its digits (formatArea).
- */
-export function formatGuess(km2: number): string {
-  if (!(km2 >= 1000)) return formatArea(km2);
-  const unit = 10 ** (Math.floor(Math.log10(km2)) - 2);
-  return formatArea(Math.round(km2 / unit) * unit);
-}
-
-/**
- * What a slider step says of the first country, without naming it: `about 2.4 times`, `about 35% of`, `about the size
- * of`. A share is written like a number of times, with two digits that count: whole from ten percent, one decimal
- * under it (`about 6.3% of`). Written whole, the last doubling of the slider would read `about 4% of` for fifteen
- * steps in a row, and two sizes of the form without JavaScript would carry the same words.
- */
-export function guessRelation(step: number): string {
-  const ratio = 2 ** (step / STEPS_PER_DOUBLING);
-  if (ratio >= 0.95 && ratio <= 1.05) return "about the size of";
-  if (ratio > 1) return `about ${formatTimes(ratio)} times`;
-  return `about ${formatTimes(ratio * 100)}% of`;
-}
-
-/** The live line under the slider: `about 2.4 times Germany`, `about 35% of Germany`. */
-export function guessLine(called: string, step: number): string {
-  return `${guessRelation(step)} ${called}`;
-}
-
-/** `6.7 times`, the number held to its word by a no-break space so that no line of a sentence starts with "times". */
-export function timesWord(ratio: number): string {
-  return `${formatTimes(ratio)}\u00a0times`;
-}
-
-/** `the United Kingdom` with each article held to the word after it by a no-break space, so that no line of a sentence ends with "the". */
-export function heldName(called: string): string {
-  return called.replace(/\b(the) /gi, "$1\u00a0");
-}
-
-/** The one fact after the lock: `Algeria is 2.38 million km², 6.7 times Germany.` */
-export function factLine(reference: { called: string; area: number }, target: { called: string; area: number }): string {
-  const ratio = target.area / reference.area;
-  const size = `${sentenceStart(heldName(target.called))} is ${formatArea(target.area)}`;
-  return ratio >= 1 ? `${size}, ${timesWord(ratio)} ${heldName(reference.called)}.` : `${size}. ${sentenceStart(heldName(reference.called))} is ${timesWord(1 / ratio)} as big.`;
 }
 
 /**

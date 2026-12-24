@@ -1,3 +1,4 @@
-import draftConquestMapData from '@/assets/marks/draft-map.json';
+import cabinetMapData from "@/data/cabinet-map.json";
 
-export const draftConquestMap: { viewBox: string; land: string; countries: Record<string, string> } = draftConquestMapData;
+/** The small world under a finished Country Draft: a file with one shape per country (scripts/build-map-files.mjs), never part of a script. */
+export const cabinetMap: { viewBox: string; file: string } = cabinetMapData;

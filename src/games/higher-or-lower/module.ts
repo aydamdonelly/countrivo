@@ -81,24 +81,6 @@ export function settledCalls(s: HoLState): number {
   return s.rev ? s.g.calls.length - 1 : s.g.calls.length;
 }
 
-/** `Denmark: 5.95 million. Norway: 5.52 million.` Generated from the data, never typed. */
-export function comparisonLine(g: HoLGame, i: number): string {
-  const l = g.chain[i];
-  const r = g.chain[i + 1];
-  return `${r.name}: ${lineValue(g.stat, r.value)}. ${l.name}: ${lineValue(g.stat, l.value)}.`;
-}
-
-function possessive(name: string): string {
-  return /s$/i.test(name) ? `${name}’` : `${name}’s`;
-}
-
-/** The question on screen before a call: `Is Peru’s population higher or lower than Chile’s 19.6 million?` */
-export function questionLine(g: HoLGame, i: number): string {
-  const l = g.chain[i];
-  const r = g.chain[i + 1];
-  return `Is ${possessive(r.name)} ${statMeta(g.stat).noun} higher or lower than ${possessive(l.name)} ${lineValue(g.stat, l.value)}?`;
-}
-
 /** The reveal in one sentence: `You said higher. Peru is lower: 34.4 million against 19.6 million.` */
 export function verdictLine(g: HoLGame, i: number): string {
   const l = g.chain[i];
@@ -107,15 +89,6 @@ export function verdictLine(g: HoLGame, i: number): string {
   const call = g.calls[i];
   const values = `${lineValue(g.stat, r.value)} against ${lineValue(g.stat, l.value)}`;
   return call === answer ? `Right. ${r.name} is ${answer}: ${values}.` : `You said ${call}. ${r.name} is ${answer}: ${values}.`;
-}
-
-/** A recap row: `34.4 million against 19.6 million · you said lower, it was higher`. */
-export function recapLine(g: HoLGame, i: number): string {
-  const l = g.chain[i];
-  const r = g.chain[i + 1];
-  const answer = answerAt(g, i);
-  const call = g.calls[i];
-  return `${lineValue(g.stat, r.value)} against ${lineValue(g.stat, l.value)} · ${call === answer ? `${answer}, as you said` : `you said ${call}, it was ${answer}`}`;
 }
 
 /** `Source: World Bank, 2023`. */
@@ -262,6 +235,5 @@ export const gameModule: GameModule<HoLState, HoLAction> = {
     return { ArrowUp: higher, h: higher, H: higher, ArrowDown: lower, l: lower, L: lower };
   },
   // The hint sits inside the board, under the left card on desktop (HL1), not in the host row.
-  keepBoardOnResult: false,
   submits: true,
 };

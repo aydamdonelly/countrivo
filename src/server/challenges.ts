@@ -9,6 +9,7 @@ import { readDeviceId, signValue, verifyValue } from "./anonymous-identity";
 import { getEdition } from "./edition";
 import { getArchivedBoard } from "./board-snapshots";
 import type { AnonymousRunRow } from "./anonymous-runs";
+import { gameHref } from "@/lib/game-href";
 
 interface ChallengePayload {
   version: 1;
@@ -63,8 +64,8 @@ export const openChallenge = cache(async (token: string): Promise<ChallengeBoard
   const past = challenge.dateKey < today;
   const edition = past ? (await getArchivedBoard(challenge.slug, challenge.dateKey))?.edition : await getEdition();
   const available = edition === challenge.edition;
-  const query = new URLSearchParams(past ? { mode: "practice", date: challenge.dateKey, challenge: token } : { mode: "daily", challenge: token });
-  return { challenge, available, past, href: available ? `/games/${challenge.slug}/play?${query}` : null };
+  const href = past ? gameHref(challenge.slug, "practice", { date: challenge.dateKey, challenge: token }) : gameHref(challenge.slug, "daily", { challenge: token });
+  return { challenge, available, past, href: available ? href : null };
 });
 
 /** Only attach a challenge to the exact board the server has already selected. */

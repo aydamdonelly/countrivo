@@ -75,8 +75,8 @@ function absent(what, needles, { control = true } = {}) {
 
 // ── Flag Mixer ───────────────────────────────────────────────────────────────────────────────
 function flagMixer() {
-  // This build holds the board that the server deals for: its untouched button is in a client script.
-  check(holders(scripts, ['Mix the colour first']).length > 0, 'flag-mixer: this build holds the Flag Mixer board (build again if the game changed since)');
+  // This build holds the board that the server deals for: what its dock says before a mix is in a client script, in both languages.
+  check(holders(scripts, ['The striped part is yours. Hue first.']).length > 0 && holders(scripts, ['Gestreift ist dein Teil. Zuerst der Farbton.']).length > 0, 'flag-mixer: this build holds the Flag Mixer board in English and German (build again if the game changed since)');
   const flags = json('src/data/flag-mixer.json').flags;
   check(Array.isArray(flags) && flags.length >= 100, `flag-mixer: the data file lists its flags (${flags.length})`);
   const longest = [...flags].sort((a, b) => b.art.length - a.art.length).slice(0, 5);
@@ -112,8 +112,8 @@ function sizeUpShipped() {
 function sizeUp() {
   const shipped = sizeUpShipped();
   check(shipped.longest.length === 5 && shipped.longest.every(([, shape]) => shape.d.length >= 1000), 'size-up: the five longest outlines are real outlines');
-  // The untouched button of the server-run board.
-  check(holders(scripts, ['Resize it first']).length > 0, 'size-up: this build holds the server-run Size Up board (build again if the game changed since)');
+  // What the dock of the server-run board says before a size is set, in both languages.
+  check(holders(scripts, ['Slide until the size looks right']).length > 0 && holders(scripts, ['Schieb, bis die Gr\u00f6\u00dfe stimmt', 'Schieb, bis die Gr\\xf6\\xdfe stimmt', 'Schieb, bis die Gr\\u00f6\\u00dfe stimmt']).length > 0, 'size-up: this build holds the server-run Size Up board in English and German (build again if the game changed since)');
   for (const { iso3, needles } of shipped.paths) absent(`size-up: the outline of ${iso3}`, needles);
   check(typeof shipped.areaSource === 'string' && shipped.areaSource.length >= 20, 'size-up: the area table names its source');
   absent('size-up: the area table', spellings(shipped.areaSource));

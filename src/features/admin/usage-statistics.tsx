@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { Link } from '@/ui/link';
 import type { UsageSummary } from '@/server/usage-statistics';
 import { getGameBySlug } from '@/lib/data/games';
 import './usage-statistics.css';

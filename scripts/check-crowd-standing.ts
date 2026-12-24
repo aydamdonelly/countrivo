@@ -1,6 +1,7 @@
 /*
  * Crowd standing regression: the pure parts. Formats against the engines, buckets, the
- * percentage, paging, the copy and the markup of the block. No database, no network, no
+ * percentage, paging, the copy in both languages and the markup of the block the result shows
+ * (AllGames in src/features/play/shell/all-games.tsx). No database, no network, no
  * server: every population below is a fixture built from aggregate counts.
  *
  * Run: npx tsx scripts/check-crowd-standing.ts
@@ -10,7 +11,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CROWD_FORMATS, CROWD_MAX_PAGES, CROWD_MIN_RUNS, CROWD_PAGE_SIZE, collectCrowd, crowdBucket, crowdFormatFor, crowdStanding, tallyCrowd,
   type CrowdCounts, type CrowdFormat, type CrowdPage, type CrowdRun } from "../src/server/crowd-math";
-import { CROWD_SENTENCE_FROM, CrowdStandingBlock, crowdChartLabel, crowdSentence, keepCrowdStanding } from "../src/ui/crowd-standing";
+import { LocaleProvider } from "../src/i18n/context";
+import type { Locale } from "../src/i18n/locale";
 import { getDailyGames } from "../src/lib/data/games";
 import { MAX_SCORE as DRAFT_MAX } from "../src/lib/game-logic/country-draft/tables";
 import { MAX_GUESSES } from "../src/lib/game-logic/geo-wordle/engine";
@@ -23,7 +25,8 @@ import { BLIND_PICK_MAX_OVER, SOVEREIGN_STATES } from "../src/lib/game-logic/bli
 import { BOARD_SIZE } from "../src/lib/game-logic/blind-pick/generator";
 import { SPRINT_LENGTH } from "../src/lib/game-logic/flag-quiz/sprint";
 import { QUIZ_MAX } from "../src/games/flag-quiz/legacy-module";
-import type { CrowdStanding, ServerGameRun } from "../src/types/server";
+import { readFileSync } from "node:fs";
+import type { CrowdStanding } from "../src/types/server";
 
 let checks = 0;
 function check(value: unknown, message: string): void { assert.ok(value, message); checks++; }
@@ -35,6 +38,9 @@ function format(slug: string): CrowdFormat {
 }
 
 async function main(): Promise<void> {
+  // The block imports its stylesheet, which says nothing to a check that reads markup.
+  require.extensions[".css"] = () => undefined;
+  const { AllGames, COMPARE_FROM, crowdCaption, crowdLine } = await import("../src/features/play/shell/all-games");
   // 1. Formats follow the engines. A changed maximum or a new daily game fails here, so the
   //    buckets and the population are decided again instead of silently comparing two rule sets.
   equal([...CROWD_FORMATS.keys()].sort(), getDailyGames().map(game => game.slug).sort(), "every daily game has exactly one crowd format");
@@ -167,51 +173,70 @@ async function main(): Promise<void> {
     equal(Object.keys(result).sort(), ["bars", "high", "low", "percent", "top", "total", "you"], `${slug}: only aggregates leave the server`);
   }
 
-  // 6. Copy, exactly as shown.
+  // 6. Copy, exactly as shown, in both languages.
   const normal: CrowdStanding = { total: 1430, percent: 63, top: false, bars: [7, 16, 34, 55, 78, 78, 100, 72, 64, 49, 24, 6], you: 7, low: "Under 80", high: "180 or more" };
-  //    "all" names the population (every day), next to a cell that counts today's board only.
-  //    Under a quarter the card compares nothing: a sentence there would only say that most runs were better.
-  equal(CROWD_SENTENCE_FROM, 25, "the card compares from a quarter of the runs on");
-  equal(crowdSentence(normal), "Better than 63% of all 1,430 runs", "the comparing sentence names its population");
-  equal(crowdSentence({ ...normal, percent: 25 }), "Better than 25% of all 1,430 runs", "a quarter is still said");
-  equal(crowdSentence({ ...normal, percent: 24 }), null, "under a quarter there is no sentence");
-  equal(crowdSentence({ ...normal, percent: 6 }), null, "a low result is not rubbed in");
-  equal(crowdSentence({ ...normal, percent: 0 }), null, "under 1 percent there is no sentence");
-  equal(crowdSentence({ ...normal, top: true, percent: 99, total: 917 }), "Best score of all 917 runs", "the best result");
-  equal(crowdSentence({ ...normal, top: true, percent: 0, total: 50 }), "Best score of all 50 runs", "best wins over a low percentage");
-  check([crowdSentence(normal), crowdSentence({ ...normal, top: true })].every(line => !!line && /\bof all [\d,]+ runs$/.test(line)), "every sentence ends on the population: all runs, counted");
-  equal(crowdChartLabel(normal), "Bar chart of all runs, from under 80 to 180 or more. Your run is in bar 8 of 12.", "the chart in words");
-  equal(crowdChartLabel({ ...miss }), "Bar chart of all runs, from missed to 1 guess. Your run is in bar 1 of 7.", "the chart in words for a miss");
-
-  // 7. Markup of the block.
-  const html = (crowd: CrowdStanding): string => renderToStaticMarkup(createElement(CrowdStandingBlock, { crowd }));
-  const text = (markup: string): string => markup.replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, "");
-  const shown = html(normal);
-  check(text(shown) === "Better than 63% of all 1,430 runsYouUnder 80180 or more", "the block reads: sentence, You, the two captions");
-  check((shown.match(/<i /g) ?? []).length === 12 && (shown.match(/<i class="you"/g) ?? []).length === 1, "twelve bars, exactly one of them the player's");
-  check(shown.includes('<i class="you" style="height:72%">') && shown.includes('role="img"') && shown.includes(`aria-label="${crowdChartLabel(normal)}"`), "the player's bar carries its height; the chart is one labelled image");
-  check((shown.match(/aria-hidden="true"/g) ?? []).length === 3, "the label row, the bars and the captions are hidden from the accessibility tree");
-  check(!/<(?:a|button|input|select|textarea)\b|tabindex/i.test(shown), "the block adds nothing focusable");
-  check(text(html({ ...normal, percent: 0 })).startsWith("How all 1,430 runs scored"), "under 1 percent the chart keeps a neutral caption");
-  check(text(html({ ...normal, percent: 24 })).startsWith("How all 1,430 runs scored") && !text(html({ ...normal, percent: 24 })).includes("24"), "under a quarter the caption is neutral and names no percentage");
-  check(text(html({ ...normal, percent: 25 })).startsWith("Better than 25% of all 1,430 runs"), "from a quarter on the block compares");
-  check(text(html({ ...normal, top: true, total: 917 })).startsWith("Best score of all 917 runs"), "the best result is named");
-  for (const crowd of [normal, { ...normal, percent: 24 }, { ...normal, percent: 0 }, { ...normal, top: true, percent: 3 }]) {
-    const said = crowdSentence(crowd);
-    check(said === null ? text(html(crowd)).startsWith("How all") : text(html(crowd)).startsWith(said), `the block and the plain sentence agree at ${crowd.top ? "the top" : `${crowd.percent} percent`}`);
+  //    "all" names the population (every day), next to a board that counts today only.
+  //    Under a quarter the line compares nothing: a sentence there would only say that most games went better.
+  equal(COMPARE_FROM, 25, "the line compares from a quarter of the games on");
+  equal(crowdLine(normal, "en"), "Better than 63% of 1,430 games on all days", "the comparing line names its population");
+  equal(crowdLine(normal, "de"), "Besser als 63 % von 1.430 Spielen an allen Tagen", "and in German, with the German thousands point");
+  equal(crowdLine({ ...normal, percent: 25 }, "en"), "Better than 25% of 1,430 games on all days", "a quarter is still said");
+  for (const percent of [24, 6, 0]) {
+    equal(crowdLine({ ...normal, percent }, "en"), "All 1,430 games of all days", `at ${percent} percent the line is neutral`);
+    equal(crowdLine({ ...normal, percent }, "de"), "Alle 1.430 Spiele von allen Tagen", `at ${percent} percent the German line is neutral`);
+    check(!crowdLine({ ...normal, percent }, "en").includes("%") && !crowdLine({ ...normal, percent }, "de").includes("%"), `at ${percent} percent no percentage is named: a low result is not rubbed in`);
   }
-  check(!/[\u2014\u2013!]|\p{Extended_Pictographic}/u.test(text(shown) + text(html({ ...normal, percent: 0 })) + text(html({ ...normal, top: true })) + crowdChartLabel(normal)), "no dash, exclamation mark or emoji in the copy");
+  equal(crowdLine({ ...normal, top: true, percent: 99, total: 917 }, "en"), "The best of 917 games on all days", "the best result");
+  equal(crowdLine({ ...normal, top: true, percent: 0, total: 50 }, "en"), "The best of 50 games on all days", "best wins over a low percentage");
+  equal(crowdLine({ ...normal, top: true, percent: 0, total: 50 }, "de"), "Das beste von 50 Spielen an allen Tagen", "the best result in German");
+  for (const locale of ["en", "de"] as const) check([normal, { ...normal, top: true }, { ...normal, percent: 3 }].every(crowd => crowdLine(crowd, locale).includes(locale === "en" ? "1,430 games" : "1.430 Spiele")), `${locale}: every line counts the games it speaks of`);
+  for (const locale of ["en", "de"] as const) check([normal, { ...normal, top: true }, { ...normal, percent: 3 }].every(crowd => !/so far|bisher/.test(crowdLine(crowd, locale)) && /all days|allen Tagen/.test(crowdLine(crowd, locale))), `${locale}: every line says "all days" and none says "so far", which means today everywhere else on the result`);
+  //    The two captions are stored in English with the format of the game; German is made from every caption a format can give.
+  const captions = new Set<string>();
+  for (const [slug, crowdFormat] of CROWD_FORMATS) {
+    const result = crowdStanding(crowdFormat, population([0], [CROWD_MIN_RUNS]), 0);
+    assert.ok(result, `${slug} has a standing on an even population`);
+    captions.add(result.low); captions.add(result.high);
+  }
+  check(captions.size >= 6, `the formats give ${captions.size} different captions`);
+  for (const caption of captions) {
+    equal(crowdCaption(caption, "en"), caption, `"${caption}" is shown as stored in English`);
+    const german = crowdCaption(caption, "de");
+    check(!/\b(?:Under|or more|or fewer|Missed|guess|guesses|flags?|points?)\b/.test(german), `"${caption}" leaves no English word in German ("${german}")`);
+    check(!/\d,\d{3}/.test(german), `"${caption}" has no English thousands comma in German ("${german}")`);
+  }
+  equal([crowdCaption("Under 80", "de"), crowdCaption("180 or more", "de"), crowdCaption("Missed", "de"), crowdCaption("1 guess", "de"), crowdCaption("Under 1,000", "de")],
+    ["Unter 80", "180 oder mehr", "Nicht gefunden", "1 Versuch", "Unter 1.000"], "the German captions");
 
-  // 8. A name change answers with a run that has no standing: the card keeps the one it shows.
-  const stored = (patch: Partial<ServerGameRun>): ServerGameRun => ({ id: 41, gameSlug: "country-draft", mode: "daily", dailyDate: "2026-12-21", scoreRaw: 142, scoreMax: 195,
-    scoreDisplay: "142", scoreSortValue: 142, scoreNormalized: 0.73, rankDaily: null, percentile: null, isPersonalBest: false, resultJson: {}, completedAt: "2026-12-21T10:00:00.000Z", ...patch });
-  const shownRun = stored({ crowd: normal }), renamed = stored({ displayName: "Ada", rankDaily: 3 });
-  const kept = keepCrowdStanding(shownRun, renamed);
-  check(kept.crowd === normal && kept.displayName === "Ada" && kept.rankDaily === 3 && kept !== renamed && renamed.crowd === undefined, "a renamed run keeps the standing the card shows, and nothing else of the old run");
-  const fresher: CrowdStanding = { ...normal, total: 1431 };
-  check(keepCrowdStanding(shownRun, stored({ crowd: fresher })).crowd === fresher, "a run that brings its own standing keeps its own");
-  check(keepCrowdStanding(shownRun, stored({ id: 42 })).crowd === undefined, "another run never inherits a standing");
-  check(keepCrowdStanding(null, renamed) === renamed && keepCrowdStanding(stored({}), renamed) === renamed && keepCrowdStanding(undefined, renamed) === renamed, "nothing to keep leaves the run as it came");
+  // 7. Markup of the block, as the server sends it in each language.
+  // The provider's props require `children`, and this file has no JSX to hand them over with.
+  // eslint-disable-next-line react/no-children-prop
+  const html = (crowd: CrowdStanding, locale: Locale = "en"): string => renderToStaticMarkup(createElement(LocaleProvider, { locale, children: createElement(AllGames, { crowd }) }));
+  const text = (markup: string): string => markup.replace(/<!--.*?-->/g, "").replace(/<[^>]+>/g, "");
+  const shown = html(normal), german = html(normal, "de");
+  equal(text(shown), "Better than 63% of 1,430 games on all daysYouUnder 80180 or more", "the block reads: line, You, the two captions");
+  equal(text(german), "Besser als 63 % von 1.430 Spielen an allen TagenDuUnter 80180 oder mehr", "the German block reads the same way");
+  check((shown.match(/<i /g) ?? []).length === 12 && (shown.match(/<i data-you="true"/g) ?? []).length === 1, "twelve columns, exactly one of them the player's");
+  check(/<i data-you="true" aria-hidden="true"><b>You<\/b><s style="height:72%"><\/s><\/i>/.test(shown), "the player's column carries its height and the word You");
+  check((shown.match(/<s style="height:(\d+)%">/g) ?? []).join() === normal.bars.map(bar => `<s style="height:${bar}%">`).join(), "every column has the height the server sent, in order");
+  check(shown.includes('role="img"') && shown.includes('aria-label="All results from Under 80 to 180 or more. Yours is in column 8 of 12."'), "the chart is one labelled image, in words");
+  check(german.includes('aria-label="Alle Ergebnisse von Unter 80 bis 180 oder mehr. Deins liegt in Spalte 8 von 12."'), "and in German words");
+  check((shown.match(/aria-hidden="true"/g) ?? []).length === 13, "the twelve columns and the captions are hidden from the accessibility tree: the label says it once");
+  check(!/<(?:a|button|input|select|textarea)\b|tabindex/i.test(shown), "the block adds nothing focusable");
+  check(html({ ...normal, you: 0 }).includes('<b data-side="left">You</b>') && html({ ...normal, you: 11 }).includes('<b data-side="right">You</b>'), "in the first and the last column the word You stays inside the chart");
+  check(text(html({ ...normal, percent: 24 })).startsWith("All 1,430 games of all days") && !text(html({ ...normal, percent: 24 })).includes("24"), "under a quarter the block is neutral and names no percentage");
+  check(text(html({ ...normal, top: true, total: 917 })).startsWith("The best of 917 games on all days"), "the best result is named");
+  for (const locale of ["en", "de"] as const) for (const crowd of [normal, { ...normal, percent: 24 }, { ...normal, percent: 0 }, { ...normal, top: true, percent: 3 }])
+    check(text(html(crowd, locale)).startsWith(crowdLine(crowd, locale)), `${locale}: the block shows the line at ${crowd.top ? "the top" : `${crowd.percent} percent`}`);
+  check(!/[\u2014\u2013!]|\p{Extended_Pictographic}/u.test([normal, { ...normal, percent: 0 }, { ...normal, top: true }].flatMap(crowd => [html(crowd), html(crowd, "de")]).map(markup => text(markup) + (/aria-label="([^"]*)"/.exec(markup)?.[1] ?? "")).join(" ")), "no dash, exclamation mark or emoji in the copy of either language");
+
+  // 8. A name change answers with a run that has no standing (the server does not read every result again for a
+  //    name): the result keeps the one it shows. That line lives in the session hook, which cannot run without a
+  //    browser; it is pinned here by its source and played in check-result-frame.mjs.
+  const hook = readFileSync("src/features/play/use-session.ts", "utf8");
+  check(/setRun\(previous => !next\.crowd && previous\?\.crowd && previous\.id === next\.id \? \{ \.\.\.next, crowd: previous\.crowd \} : next\)/.test(hook), "a renamed run keeps the standing the result shows, only for the same run and only when it brings none");
+  const screen = readFileSync("src/features/play/result/result-screen.tsx", "utf8");
+  check((screen.match(/<AllGames crowd=\{run\.crowd\}/g) ?? []).length === 2 && !/crowd=\{(?!run\.crowd)/.test(screen), "the result shows the standing of its own run and no other, in the hero or under the board");
 }
 
 main().then(() => {

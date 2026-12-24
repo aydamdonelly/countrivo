@@ -1,0 +1,1179 @@
+{
+ "firstWeek": "2026-12-28",
+ "places": [
+  {
+   "kind": "island",
+   "name": {
+    "en": "Kiritimati",
+    "de": "Kiritimati"
+   },
+   "lat": 1.87,
+   "lon": -157.4,
+   "spotKm": 35,
+   "countries": [
+    "KIR"
+   ],
+   "clues": {
+    "en": [
+     "Its villages are called London, Paris, Poland and Banana. Paris is the one where nobody lives any more.",
+     "A British captain landed here on 24 December 1777 and named the island after the day. Today’s name is the same word, spelled the local way.",
+     "In 1995 its country moved the International Date Line around it. Since then its clocks run on UTC+14, ahead of everybody else’s.",
+     "It is a coral atoll in the middle of the Pacific, just north of the equator and almost exactly south of Hawaii."
+    ],
+    "de": [
+     "Seine Dörfer heißen London, Paris, Poland und Banana. In Paris wohnt allerdings niemand mehr.",
+     "Ein britischer Kapitän landete hier am 24. Dezember 1777 und benannte die Insel nach dem Tag. Der heutige Name ist dasselbe Wort in der Schreibweise der Einheimischen.",
+     "1995 verlegte sein Staat die Datumsgrenze um die Insel herum. Seitdem gilt hier UTC+14, die Uhren gehen früher als überall sonst.",
+     "Es ist ein Korallenatoll mitten im Pazifik, knapp nördlich des Äquators und fast genau südlich von Hawaii."
+    ]
+   },
+   "title": {
+    "en": "First into the new year",
+    "de": "Als Erste im neuen Jahr"
+   },
+   "story": {
+    "en": "Kiritimati is how you write Christmas in Gilbertese, where “ti” is spoken like an s. James Cook landed on Christmas Eve 1777 and left the name behind. For most of the twentieth century the atoll lay on the other side of the date line from its own capital, so the two shared only four working days a week. In 1995 Kiribati bent the line far to the east. Kiritimati, more than 2,400 km beyond the 180th meridian, ended up in the earliest time zone on Earth and is now among the first inhabited places to begin every new year. It also holds over 70 per cent of the country’s land.",
+    "de": "Kiritimati ist das Wort Christmas, geschrieben auf Gilbertesisch: Dort spricht man „ti“ wie ein s. James Cook landete an Heiligabend 1777 und ließ den Namen zurück. Fast das ganze 20. Jahrhundert lag das Atoll auf der anderen Seite der Datumsgrenze als die eigene Hauptstadt, gemeinsam hatte man nur vier Arbeitstage pro Woche. 1995 bog Kiribati die Linie weit nach Osten. Kiritimati, mehr als 2.400 km hinter dem 180. Längengrad, landete in der frühesten Zeitzone der Erde und gehört seitdem zu den ersten bewohnten Orten, an denen ein neues Jahr beginnt. Über 70 Prozent der Landfläche des Staates liegen auf diesem einen Atoll."
+   },
+   "source": {
+    "label": "Wikipedia: Kiritimati",
+    "url": "https://en.wikipedia.org/wiki/Kiritimati"
+   }
+  },
+  {
+   "kind": "ruins",
+   "name": {
+    "en": "Skara Brae",
+    "de": "Skara Brae"
+   },
+   "lat": 59.0487,
+   "lon": -3.3417,
+   "spotKm": 25,
+   "countries": [
+    "GBR"
+   ],
+   "clues": {
+    "en": [
+     "A winter storm in 1850 tore the grass off a dune here. Underneath lay stone houses without roofs.",
+     "Almost every house follows the same plan: a hearth in the middle, a bed on either side and a stone dresser facing the door.",
+     "People lived here from about 3180 BC. The village is older than the great pyramids of Giza.",
+     "It lies on a bay on the largest island of an archipelago just off the northern tip of Scotland."
+    ],
+    "de": [
+     "Ein Wintersturm riss hier 1850 das Gras von einer Düne. Darunter lagen Häuser aus Stein, ohne Dach.",
+     "Fast jedes Haus ist gleich eingerichtet: die Feuerstelle in der Mitte, links und rechts ein Bett und gegenüber der Tür ein Regal aus Stein.",
+     "Hier wohnten Menschen ab etwa 3180 vor Christus. Das Dorf ist älter als die großen Pyramiden von Gizeh.",
+     "Es liegt an einer Bucht auf der größten Insel eines Archipels gleich vor der Nordspitze Schottlands."
+    ]
+   },
+   "title": {
+    "en": "A village under a dune",
+    "de": "Ein Dorf unter einer Düne"
+   },
+   "story": {
+    "en": "Skara Brae was lived in for some six hundred years, from about 3180 to 2500 BC, and then the sand closed over it. That is why so much survived. Europe’s most complete Neolithic village still has its stone beds, dressers and hearths, because on Orkney, where trees are scarce, furniture was built from slabs of stone. Seven of the houses share one plan, and covered passages link them. In 1850 a storm stripped the dune and villagers saw the outlines of houses. A second storm in 1924 washed part of one away, and only then was the site secured and properly excavated.",
+    "de": "Rund sechshundert Jahre lang war Skara Brae bewohnt, von etwa 3180 bis 2500 vor Christus. Dann deckte der Sand es zu, und deshalb ist so viel erhalten. Im vollständigsten Steinzeitdorf Europas stehen noch Betten, Regale und Feuerstellen, denn auf den fast baumlosen Orkneys baute man Möbel aus Steinplatten. Sieben Häuser haben denselben Grundriss, überdachte Gänge verbinden sie. 1850 legte ein Sturm die Düne frei, und die Leute aus der Gegend sahen die Umrisse von Häusern. Ein zweiter Sturm spülte 1924 einen Teil eines Hauses fort. Erst danach wurde der Ort gesichert und gründlich ausgegraben."
+   },
+   "source": {
+    "label": "UNESCO World Heritage Centre: Heart of Neolithic Orkney",
+    "url": "https://whc.unesco.org/en/list/514"
+   }
+  },
+  {
+   "kind": "bridge",
+   "name": {
+    "en": "Kazungula Bridge",
+    "de": "Kazungula-Brücke"
+   },
+   "lat": -17.7911,
+   "lon": 25.2625,
+   "spotKm": 25,
+   "countries": [
+    "BWA",
+    "ZMB"
+   ],
+   "clues": {
+    "en": [
+     "Until May 2021 everything that crossed here went by pontoon ferry. Now there are 923 metres of road and a single railway track.",
+     "The bridge joins two countries whose shared border is about 135 metres long, and all of it is water.",
+     "The bridge bends on purpose. A straight one would have crossed water that belongs to two other countries.",
+     "It crosses the Zambezi in southern Africa, upstream of the Victoria Falls."
+    ],
+    "de": [
+     "Bis Mai 2021 ging hier alles über eine Pontonfähre. Jetzt sind es 923 Meter Straße und ein einzelnes Bahngleis.",
+     "Die Brücke verbindet zwei Länder, deren gemeinsame Grenze etwa 135 Meter lang ist und vollständig im Wasser liegt.",
+     "Die Brücke macht mit Absicht einen Bogen. Eine gerade Brücke hätte Wasser gekreuzt, das zwei anderen Ländern gehört.",
+     "Sie führt im südlichen Afrika über den Sambesi, oberhalb der Victoriafälle."
+    ]
+   },
+   "title": {
+    "en": "The bridge that swerves",
+    "de": "Die Brücke, die ausweicht"
+   },
+   "story": {
+    "en": "Four countries almost touch at Kazungula: Botswana, Zambia, Zimbabwe and Namibia. Botswana and Zambia meet for only about 135 metres, in the middle of the Zambezi. For decades the only direct way across was a pontoon ferry. The bridge that replaced it in May 2021 is 923 metres long and curved, so that it stays inside that short stretch and keeps clear of the waters of Zimbabwe and Namibia on either side. Building it took seven years. Between its two road lanes runs a single railway track that, for now, connects to nothing: the line it belongs to is still a plan.",
+    "de": "Bei Kazungula berühren sich beinahe vier Länder: Botswana, Sambia, Simbabwe und Namibia. Botswana und Sambia treffen sich nur auf etwa 135 Metern, mitten im Sambesi. Jahrzehntelang kam man hier nur mit einer Pontonfähre direkt hinüber. Die Brücke, die sie im Mai 2021 abgelöst hat, ist 923 Meter lang und gebogen. So bleibt sie in diesem kurzen Stück und hält Abstand zu den Gewässern von Simbabwe und Namibia links und rechts. Sieben Jahre wurde an ihr gebaut. Zwischen den beiden Fahrspuren liegt ein einzelnes Bahngleis, das bisher nirgends anschließt: Die Strecke, zu der es gehört, ist noch ein Plan."
+   },
+   "source": {
+    "label": "Wikipedia: Kazungula Bridge",
+    "url": "https://en.wikipedia.org/wiki/Kazungula_Bridge"
+   }
+  },
+  {
+   "kind": "rock",
+   "name": {
+    "en": "Sigiriya",
+    "de": "Sigiriya"
+   },
+   "lat": 7.9569,
+   "lon": 80.7597,
+   "spotKm": 25,
+   "countries": [
+    "LKA"
+   ],
+   "clues": {
+    "en": [
+     "A king built his palace on top of a rock about 180 metres high and ruled from there for eighteen years.",
+     "The way up led through the mouth of an enormous lion. Its paws are still there, the head fell down long ago.",
+     "One wall was plastered and polished until it shone. Visitors have been scratching verses into it since the 8th century.",
+     "The rock rises from a plain in the middle of Sri Lanka, north of the highlands of the island."
+    ],
+    "de": [
+     "Ein König baute seinen Palast auf einen etwa 180 Meter hohen Felsen und regierte von dort achtzehn Jahre lang.",
+     "Der Aufgang führte durch das Maul eines riesigen Löwen. Die Pranken stehen noch, der Kopf ist längst heruntergefallen.",
+     "Eine Wand wurde verputzt und poliert, bis sie glänzte. Seit dem 8. Jahrhundert ritzen Besucher Verse hinein.",
+     "Der Felsen ragt aus einer Ebene mitten in Sri Lanka, nördlich des Hochlands der Insel."
+    ]
+   },
+   "title": {
+    "en": "Eighteen years on a rock",
+    "de": "Achtzehn Jahre auf einem Felsen"
+   },
+   "story": {
+    "en": "According to the old chronicle of Sri Lanka, King Kashyapa chose this rock for his new capital in 477. He put the palace on the flat summit, laid out gardens at its foot and had the rock face painted with frescoes. Halfway up, the stairs passed through a gateway in the shape of a lion, and that gave the place its name: Sinhagiri, Lion Rock. When Kashyapa died in 495 the capital was abandoned, and Buddhist monks used the site until the 14th century. The Mirror Wall still carries lines that visitors wrote more than a thousand years ago, some of them about the painted women above.",
+    "de": "Nach der alten Chronik Sri Lankas wählte König Kashyapa diesen Felsen im Jahr 477 für seine neue Hauptstadt. Den Palast setzte er auf den flachen Gipfel, am Fuß ließ er Gärten anlegen und die Felswand mit Fresken bemalen. Auf halber Höhe führte die Treppe durch ein Tor in Gestalt eines Löwen, und davon hat der Ort seinen Namen: Sinhagiri, Löwenfelsen. Als Kashyapa 495 starb, wurde die Hauptstadt aufgegeben. Buddhistische Mönche nutzten den Ort noch bis ins 14. Jahrhundert. An der Spiegelwand stehen Zeilen, die Besucher vor mehr als tausend Jahren geschrieben haben, einige davon über die gemalten Frauen darüber."
+   },
+   "source": {
+    "label": "UNESCO World Heritage Centre: Ancient City of Sigiriya",
+    "url": "https://whc.unesco.org/en/list/202"
+   }
+  },
+  {
+   "kind": "island",
+   "name": {
+    "en": "Ometepe",
+    "de": "Ometepe"
+   },
+   "lat": 11.5,
+   "lon": -85.6,
+   "spotKm": 25,
+   "countries": [
+    "NIC"
+   ],
+   "clues": {
+    "en": [
+     "Its name means “two mountains” in the Nawat language, and that describes it completely.",
+     "Both mountains are volcanoes. A low strip of land joins them, so from above the island looks like a figure eight.",
+     "The taller volcano reaches 1,610 metres, which makes this the highest island in any lake on Earth.",
+     "It lies in a great lake of Central America that is close to the Pacific but drains into the Caribbean."
+    ],
+    "de": [
+     "Sein Name bedeutet in der Sprache Nawat „zwei Berge“, und damit ist eigentlich alles gesagt.",
+     "Beide Berge sind Vulkane. Ein flacher Streifen Land verbindet sie, von oben sieht die Insel aus wie eine Acht.",
+     "Der höhere Vulkan ist 1.610 Meter hoch. Keine Insel in einem See ragt irgendwo auf der Erde höher auf.",
+     "Sie liegt in einem großen See Mittelamerikas, der nah am Pazifik liegt, aber in die Karibik abfließt."
+    ]
+   },
+   "title": {
+    "en": "Two volcanoes in a lake",
+    "de": "Zwei Vulkane in einem See"
+   },
+   "story": {
+    "en": "Concepción, the northern cone, is 1,610 metres high and has been active again since 1880, after a long sleep. Maderas, the southern one, is lower and quiet. Between them lies the isthmus that ties the two into a single island of 276 square kilometres. People have lived here for a very long time: the slopes of Maderas are covered in petroglyphs, and later peoples carved statues from basalt. The lake around the island holds another surprise. Bull sharks live in it. They were long thought to be trapped there, until tagging showed that they swim up the San Juan River from the Caribbean, rapids included.",
+    "de": "Der Concepción, der nördliche Kegel, ist 1.610 Meter hoch und seit 1880 wieder aktiv, nach langer Ruhe. Der Maderas im Süden ist niedriger und still. Dazwischen liegt die Landenge, die beide zu einer einzigen Insel von 276 Quadratkilometern macht. Menschen leben hier seit sehr langer Zeit: Die Hänge des Maderas sind voller Felsbilder, spätere Völker schlugen Statuen aus Basalt. Der See ringsum hat noch eine Überraschung. In ihm leben Bullenhaie. Lange dachte man, sie seien dort eingeschlossen. Dann zeigten markierte Tiere, dass sie aus der Karibik den Río San Juan heraufschwimmen, die Stromschnellen eingeschlossen."
+   },
+   "source": {
+    "label": "Wikipedia: Ometepe",
+    "url": "https://en.wikipedia.org/wiki/Ometepe"
+   }
+  },
+  {
+   "kind": "border",
+   "name": {
+    "en": "Baarle",
+    "de": "Baarle"
+   },
+   "lat": 51.4425,
+   "lon": 4.93,
+   "spotKm": 25,
+   "countries": [
+    "BEL",
+    "NLD"
+   ],
+   "clues": {
+    "en": [
+     "In this village the country a house belongs to depends on where its front door is.",
+     "The border runs through gardens, shops and cafés and is marked on the pavement.",
+     "Twenty-two pieces of one country lie inside the other here, and seven pieces of the second lie inside those.",
+     "The two countries are Belgium and the Netherlands. The village lies a few kilometres from the border they share everywhere else."
+    ],
+    "de": [
+     "In diesem Dorf entscheidet die Haustür, zu welchem Land ein Haus gehört.",
+     "Die Grenze läuft durch Gärten, Läden und Cafés und ist auf dem Pflaster markiert.",
+     "Zweiundzwanzig Stücke des einen Landes liegen hier im anderen, und sieben Stücke des zweiten liegen wiederum in diesen.",
+     "Die beiden Länder sind Belgien und die Niederlande. Das Dorf liegt ein paar Kilometer neben der Grenze, die sie sonst überall teilen."
+    ]
+   },
+   "title": {
+    "en": "A border through the living room",
+    "de": "Eine Grenze durchs Wohnzimmer"
+   },
+   "story": {
+    "en": "Baarle is one village and two municipalities: Baarle-Hertog is Belgian, Baarle-Nassau is Dutch. The Belgian part consists of 22 exclaves surrounded by the Netherlands, and inside them lie seven Dutch enclaves. The puzzle goes back to medieval deals between the Lords of Breda and the Dukes of Brabant, who swapped and sold land plot by plot. Where the line cuts through a building, the front door rule applies: a house has its address in the country its front door opens onto. The last gap was closed only in 1995, when a meadow that had belonged to neither side was finally assigned.",
+    "de": "Baarle ist ein Dorf und zwei Gemeinden: Baarle-Hertog ist belgisch, Baarle-Nassau niederländisch. Der belgische Teil besteht aus 22 Exklaven mitten in den Niederlanden, und in ihnen liegen sieben niederländische Enklaven. Das Durcheinander stammt aus dem Mittelalter. Die Herren von Breda und die Herzöge von Brabant tauschten und verkauften Land Stück für Stück. Wo die Linie durch ein Gebäude läuft, gilt die Haustürregel: Ein Haus hat seine Adresse in dem Land, in dem seine Haustür liegt. Die letzte Lücke wurde erst 1995 geschlossen. Damals wurde eine Wiese zugeteilt, die bis dahin zu keiner Seite gehört hatte."
+   },
+   "source": {
+    "label": "Wikipedia: Baarle",
+    "url": "https://en.wikipedia.org/wiki/Baarle"
+   }
+  },
+  {
+   "kind": "desert",
+   "name": {
+    "en": "Darvaza gas crater",
+    "de": "Krater von Derweze"
+   },
+   "lat": 40.2525,
+   "lon": 58.4396,
+   "spotKm": 25,
+   "countries": [
+    "TKM"
+   ],
+   "clues": {
+    "en": [
+     "In 2022 the president of the country announced that a fire here should be put out, because it wastes natural gas. By then it had burned for decades.",
+     "Nobody lit it for show. The usual account says a drilling rig broke into a cavern full of gas and the ground gave way.",
+     "A hole about 70 metres wide and 30 deep. On its floor hundreds of small fires burn day and night.",
+     "It lies in the middle of the desert that covers most of Turkmenistan, north of the capital."
+    ],
+    "de": [
+     "2022 kündigte der Präsident des Landes an, ein Feuer hier löschen zu lassen, weil es Erdgas verschwendet. Da brannte es schon seit Jahrzehnten.",
+     "Niemand hat es zum Vergnügen angezündet. Meist heißt es, eine Bohrung sei in eine Höhle voller Gas gestoßen und der Boden eingebrochen.",
+     "Ein Loch, etwa 70 Meter breit und 30 tief. Auf seinem Boden brennen Tag und Nacht Hunderte kleiner Feuer.",
+     "Es liegt mitten in der Wüste, die den größten Teil Turkmenistans bedeckt, nördlich der Hauptstadt."
+    ]
+   },
+   "title": {
+    "en": "A fire nobody can date",
+    "de": "Ein Feuer, das niemand datieren kann"
+   },
+   "story": {
+    "en": "People call it the Door to Hell. The story told most often goes like this: in 1971 Soviet engineers drilled into a cavern of natural gas, the roof collapsed, and they set the crater alight so that the poisonous gas would not spread. They expected it to burn out soon. It did not. No record from the time confirms any of this, though, and a 2026 study of old satellite pictures suggests that the fire only started in late 1987 or early 1988. What is certain: it became the best known sight of Turkmenistan. Since the president’s order of 2022 the flames have shrunk to a few pockets.",
+    "de": "Die Leute nennen es das Tor zur Hölle. Am häufigsten wird die Geschichte so erzählt: 1971 bohrten sowjetische Ingenieure eine Höhle voller Erdgas an, die Decke stürzte ein, und sie zündeten den Krater an, damit sich das giftige Gas nicht ausbreitet. Sie rechneten damit, dass es bald ausgebrannt wäre. Das war es nicht. Belegt ist davon allerdings nichts, und eine Auswertung alter Satellitenbilder von 2026 spricht dafür, dass das Feuer erst Ende 1987 oder Anfang 1988 begann. Sicher ist: Es wurde zur bekanntesten Sehenswürdigkeit Turkmenistans. Seit der Anordnung des Präsidenten von 2022 sind die Flammen auf wenige Stellen geschrumpft."
+   },
+   "source": {
+    "label": "Wikipedia: Darvaza gas crater",
+    "url": "https://en.wikipedia.org/wiki/Darvaza_gas_crater"
+   }
+  },
+  {
+   "kind": "island",
+   "name": {
+    "en": "Ball’s Pyramid",
+    "de": "Ball’s Pyramid"
+   },
+   "lat": -31.7542,
+   "lon": 159.2517,
+   "spotKm": 25,
+   "countries": [
+    "AUS"
+   ],
+   "clues": {
+    "en": [
+     "A sliver of rock 572 metres high and only 300 metres across, standing alone in the ocean.",
+     "Sailors have known the rock since 1788. Nobody stood on its top until 1965.",
+     "In 2001 climbers found 24 giant stick insects under a single shrub here. The species had been thought extinct since 1920.",
+     "It rises from the Tasman Sea about 600 km east of the Australian mainland, close to a small inhabited island."
+    ],
+    "de": [
+     "Eine Felsnadel, 572 Meter hoch und nur 300 Meter breit, ganz allein im Ozean.",
+     "Seeleute kennen den Felsen seit 1788. Auf seinem Gipfel stand bis 1965 niemand.",
+     "2001 fanden Kletterer hier 24 riesige Stabheuschrecken unter einem einzigen Strauch. Die Art galt seit 1920 als ausgestorben.",
+     "Er ragt aus der Tasmansee, etwa 600 km östlich des australischen Festlands, nahe einer kleinen bewohnten Insel."
+    ]
+   },
+   "title": {
+    "en": "Twenty-four insects under one shrub",
+    "de": "Vierundzwanzig Insekten unter einem Strauch"
+   },
+   "story": {
+    "en": "Ball’s Pyramid is what is left of a volcano: the tallest sea stack on Earth, named after the navy lieutenant who reported it in 1788. On nearby Lord Howe Island there once lived a large stick insect that could not fly. It disappeared, and from 1920 the species counted as extinct. Then, in 2001, a small team climbed the stack and found two dozen of the animals a hundred metres above the sea, in a patch of six by thirty metres under one shrub. Two pairs were taken to the Australian mainland. Their descendants are bred there to this day, with the aim of bringing the species home.",
+    "de": "Ball’s Pyramid ist der Rest eines Vulkans: die höchste Felsnadel, die irgendwo aus dem Meer ragt, benannt nach dem Marineleutnant, der sie 1788 meldete. Auf der nahen Lord-Howe-Insel lebte einst eine große Stabheuschrecke, die nicht fliegen konnte. Sie verschwand, und ab 1920 galt die Art als ausgestorben. 2001 stieg dann ein kleines Team auf den Felsen und fand zwei Dutzend der Tiere hundert Meter über dem Meer, auf einem Fleck von sechs mal dreißig Metern unter einem Strauch. Zwei Paare kamen aufs australische Festland. Ihre Nachkommen werden dort bis heute gezüchtet, damit die Art eines Tages heimkehren kann."
+   },
+   "source": {
+    "label": "Wikipedia: Ball’s Pyramid",
+    "url": "https://en.wikipedia.org/wiki/Ball%27s_Pyramid"
+   }
+  },
+  {
+   "kind": "bridge",
+   "name": {
+    "en": "Q’eswachaka",
+    "de": "Q’eswachaka"
+   },
+   "lat": -14.3814,
+   "lon": -71.484,
+   "spotKm": 25,
+   "countries": [
+    "PER"
+   ],
+   "clues": {
+    "en": [
+     "It is made of grass and has stood here for about five hundred years. No part of it is older than twelve months.",
+     "Every June four communities twist new ropes, stretch them across the gorge and let the old ones fall into the river.",
+     "It is the last of its kind. The roads of an empire once crossed canyons like this.",
+     "The bridge spans a river gorge high in the Andes of southern Peru, in the region around the old capital of the Inca."
+    ],
+    "de": [
+     "Sie besteht aus Gras und steht hier seit etwa fünfhundert Jahren. Kein Teil von ihr ist älter als zwölf Monate.",
+     "Jeden Juni drehen vier Gemeinden neue Seile, spannen sie über die Schlucht und lassen die alten in den Fluss fallen.",
+     "Sie ist die letzte ihrer Art. Früher überquerten so die Straßen eines Reiches die Schluchten.",
+     "Die Brücke überspannt eine Flussschlucht hoch in den Anden im Süden Perus, in der Region um die alte Hauptstadt der Inka."
+    ]
+   },
+   "title": {
+    "en": "A bridge that is new every year",
+    "de": "Eine Brücke, die jedes Jahr neu ist"
+   },
+   "story": {
+    "en": "The Inca hung bridges of twisted grass across their canyons, and their road network depended on them. Q’eswachaka is the only one left. It survives because it is replaced: every year in the second week of June, families from four communities bring the thin ropes they have made at home, twist them into thick cables at the river and rebuild the bridge together. Under the Inca this work was a kind of tax. Today the builders say they do it to honour their ancestors and Pachamama, Mother Earth. A modern bridge stands close by. In 2013 UNESCO listed the knowledge and the rituals of the renewal as intangible heritage.",
+    "de": "Die Inka spannten Brücken aus gedrehtem Gras über ihre Schluchten, ihr Straßennetz hing daran. Q’eswachaka ist die einzige, die es noch gibt. Sie besteht, weil sie ersetzt wird: Jedes Jahr in der zweiten Juniwoche bringen Familien aus vier Gemeinden die dünnen Seile mit, die sie zu Hause gemacht haben, drehen sie am Fluss zu dicken Tauen und bauen die Brücke gemeinsam neu. Unter den Inka war diese Arbeit eine Art Steuer. Heute sagen die Erbauer, sie täten es zu Ehren ihrer Vorfahren und der Pachamama, der Mutter Erde. Eine moderne Brücke steht gleich daneben. 2013 nahm die UNESCO das Wissen und die Rituale der Erneuerung in ihr immaterielles Kulturerbe auf."
+   },
+   "source": {
+    "label": "Wikipedia: Queshuachaca",
+    "url": "https://en.wikipedia.org/wiki/Queshuachaca"
+   }
+  },
+  {
+   "kind": "city",
+   "name": {
+    "en": "Lalibela",
+    "de": "Lalibela"
+   },
+   "lat": 12.0317,
+   "lon": 39.0411,
+   "spotKm": 25,
+   "countries": [
+    "ETH"
+   ],
+   "clues": {
+    "en": [
+     "The churches here were not built. They were cut downwards into the rock, so their roofs lie level with the ground.",
+     "There are eleven of them, linked by trenches and tunnels. The stream that runs between them is called the Jordan.",
+     "A king of the late 12th century wanted a Jerusalem of his own. The town now bears his name.",
+     "It lies about 2,480 metres up in the highlands of northern Ethiopia."
+    ],
+    "de": [
+     "Die Kirchen hier wurden nicht gebaut. Man hat sie von oben in den Fels geschlagen, ihre Dächer liegen auf Höhe des Bodens.",
+     "Es sind elf, verbunden durch Gräben und Tunnel. Der Bach, der zwischen ihnen fließt, heißt Jordan.",
+     "Ein König des späten 12. Jahrhunderts wollte ein eigenes Jerusalem. Heute trägt die Stadt seinen Namen.",
+     "Sie liegt rund 2.480 Meter hoch im Hochland im Norden Äthiopiens."
+    ]
+   },
+   "title": {
+    "en": "Churches carved from the top down",
+    "de": "Kirchen, von oben in den Fels geschlagen"
+   },
+   "story": {
+    "en": "King Gebre Meskel Lalibela of the Zagwe dynasty is said to have ordered eleven churches as a new Jerusalem in his own kingdom. They were made with hammers and chisels. Workers dug trenches around a block of volcanic rock and then hollowed it out, doors, windows, columns and all. Four of the churches stand completely free, the other seven still share a wall with the hill. The best known, the Church of Saint George, has the shape of a cross and sits in a pit of its own. All eleven are still in use, and pilgrims of the Ethiopian Orthodox Church come here to this day.",
+    "de": "König Gebre Meskel Lalibela aus der Zagwe-Dynastie soll elf Kirchen in Auftrag gegeben haben, als neues Jerusalem im eigenen Reich. Gemacht wurden sie mit Hammer und Meißel. Arbeiter hoben Gräben um einen Block aus vulkanischem Gestein aus und höhlten ihn dann aus, mit Türen, Fenstern, Säulen und allem. Vier der Kirchen stehen ganz frei, die anderen sieben teilen sich noch eine Wand mit dem Berg. Die bekannteste, die Georgskirche, hat die Form eines Kreuzes und steht in einer eigenen Grube. Alle elf werden noch genutzt, und Pilger der äthiopisch-orthodoxen Kirche kommen bis heute hierher."
+   },
+   "source": {
+    "label": "UNESCO World Heritage Centre: Rock-Hewn Churches, Lalibela",
+    "url": "https://whc.unesco.org/en/list/18"
+   }
+  },
+  {
+   "kind": "island",
+   "name": {
+    "en": "Surtsey",
+    "de": "Surtsey"
+   },
+   "lat": 63.303,
+   "lon": -20.605,
+   "spotKm": 25,
+   "countries": [
+    "ISL"
+   ],
+   "clues": {
+    "en": [
+     "A tomato plant once took root here by accident and was removed. So were the potatoes that some boys had planted in secret.",
+     "Only a few scientists may set foot on this island. Everybody else has to look from a boat or a small plane.",
+     "This island did not exist when the year 1963 began. A ship’s cook saw it first, as a column of smoke on the sea.",
+     "It lies in the North Atlantic off the south coast of Iceland, at the end of a chain of small volcanic islands."
+    ],
+    "de": [
+     "Einmal wuchs hier aus Versehen eine Tomatenpflanze und wurde entfernt. So ging es auch den Kartoffeln, die ein paar Jungen heimlich gepflanzt hatten.",
+     "Nur wenige Forscher dürfen diese Insel betreten. Alle anderen schauen vom Boot oder aus einem kleinen Flugzeug.",
+     "Anfang 1963 gab es diese Insel noch nicht. Ein Schiffskoch sah sie zuerst, als Rauchsäule über dem Meer.",
+     "Sie liegt im Nordatlantik vor der Südküste Islands, am Ende einer Kette kleiner Vulkaninseln."
+    ]
+   },
+   "title": {
+    "en": "An island with a birthday",
+    "de": "Eine Insel mit Geburtstag"
+   },
+   "story": {
+    "en": "On 14 November 1963 the cook of a fishing trawler saw dark smoke rising from the sea. An eruption that had begun 130 metres below the surface had just broken through. It went on until June 1967 and left an island of 2.7 square kilometres, named after Surtr, the fire giant of Norse myth. Surtsey was closed to visitors so that science could watch life arrive without help. The first flowering plant, a sea rocket, was found in 1965, and nesting birds later improved the soil for more. The sea is taking the island back: about half of it is left, though it should last beyond the year 2100.",
+    "de": "Am 14. November 1963 sah der Koch eines Fischkutters dunklen Rauch aus dem Meer steigen. Ein Ausbruch, der 130 Meter unter der Oberfläche begonnen hatte, war gerade durchgebrochen. Er dauerte bis Juni 1967 und hinterließ eine Insel von 2,7 Quadratkilometern, benannt nach Surtr, dem Feuerriesen der nordischen Sagen. Surtsey wurde für Besucher gesperrt, damit die Forschung zusehen kann, wie das Leben ohne Hilfe ankommt. Die erste Blütenpflanze, ein Meersenf, wurde 1965 gefunden, später verbesserten brütende Vögel den Boden für weitere. Das Meer holt sich die Insel zurück: Etwa die Hälfte ist noch da. Über das Jahr 2100 hinaus dürfte sie trotzdem bestehen."
+   },
+   "source": {
+    "label": "UNESCO World Heritage Centre: Surtsey",
+    "url": "https://whc.unesco.org/en/list/1267"
+   }
+  },
+  {
+   "kind": "ruins",
+   "name": {
+    "en": "Mohenjo-daro",
+    "de": "Mohenjo-Daro"
+   },
+   "lat": 27.3292,
+   "lon": 68.1389,
+   "spotKm": 25,
+   "countries": [
+    "PAK"
+   ],
+   "clues": {
+    "en": [
+     "Some 4,500 years ago this city already had straight streets on a grid and houses of fired brick.",
+     "Its best known building is not a palace but a pool: 12 metres long, 7 wide and sealed with tar.",
+     "Nobody can read the script of the people who built it. The name used today means Mound of the Dead Men.",
+     "The ruins lie on the plain of the Indus in the province of Sindh, Pakistan."
+    ],
+    "de": [
+     "Schon vor rund 4.500 Jahren hatte diese Stadt gerade Straßen im Raster und Häuser aus gebrannten Ziegeln.",
+     "Ihr bekanntestes Bauwerk ist kein Palast, sondern ein Becken: 12 Meter lang, 7 breit und mit Teer abgedichtet.",
+     "Die Schrift ihrer Erbauer kann niemand lesen. Der heutige Name bedeutet Hügel der Toten.",
+     "Die Ruinen liegen in der Ebene des Indus in der Provinz Sindh in Pakistan."
+    ]
+   },
+   "title": {
+    "en": "The city with the Great Bath",
+    "de": "Die Stadt mit dem Großen Bad"
+   },
+   "story": {
+    "en": "Built around 2500 BC, Mohenjo-daro was one of the largest cities of the Indus Valley Civilisation, as old as the pyramids of Egypt and home to at least 40,000 people. It was planned: streets on a grid, buildings of fired brick, and a public pool now called the Great Bath. Its floor was made watertight with closely fitted bricks, plaster and a thick layer of bitumen. By about 1700 BC the city had been given up, along with the other great cities of the Indus, and nobody knows for certain why. It lay forgotten until an officer of the Archaeological Survey of India recognised its age around 1920.",
+    "de": "Mohenjo-Daro entstand um 2500 vor Christus und war eine der größten Städte der Indus-Kultur, so alt wie die Pyramiden Ägyptens und Heimat von mindestens 40.000 Menschen. Die Stadt war geplant: Straßen im Raster, Häuser aus gebrannten Ziegeln und ein öffentliches Becken, das heute das Große Bad heißt. Sein Boden wurde mit eng gesetzten Ziegeln, Putz und einer dicken Schicht Bitumen abgedichtet. Um 1700 vor Christus war die Stadt aufgegeben, wie die anderen großen Städte am Indus, und niemand weiß sicher, warum. Sie blieb vergessen, bis ein Mitarbeiter der indischen Altertumsbehörde um 1920 erkannte, wie alt sie ist."
+   },
+   "source": {
+    "label": "UNESCO World Heritage Centre: Archaeological Ruins at Moenjodaro",
+    "url": "https://whc.unesco.org/en/list/138"
+   }
+  },
+  {
+   "kind": "desert",
+   "name": {
+    "en": "Bonneville Salt Flats",
+    "de": "Bonneville-Salzebene"
+   },
+   "lat": 40.7625,
+   "lon": -113.8956,
+   "spotKm": 25,
+   "countries": [
+    "USA"
+   ],
+   "clues": {
+    "en": [
+     "A plain so flat, hard and empty that people have come here for more than a century to see how fast they can drive.",
+     "It is the dried floor of a lake from the last ice age. The crust is almost 1.5 metres thick in the middle and barely a finger thick at the edges.",
+     "In 1935 a car first went faster than 300 miles an hour here. A sedan and a motorcycle are named after the place.",
+     "The salt flats lie in the northwest of Utah in the United States, west of the Great Salt Lake."
+    ],
+    "de": [
+     "Eine Ebene, so flach, hart und leer, dass Leute seit mehr als hundert Jahren herkommen, um zu sehen, wie schnell sie fahren können.",
+     "Sie ist der ausgetrocknete Boden eines Sees aus der letzten Eiszeit. Die Kruste ist in der Mitte fast 1,5 Meter dick und am Rand kaum fingerdick.",
+     "1935 fuhr hier zum ersten Mal ein Auto schneller als 300 Meilen pro Stunde. Eine Limousine und ein Motorrad sind nach dem Ort benannt.",
+     "Die Salzebene liegt im Nordwesten von Utah in den Vereinigten Staaten, westlich des Großen Salzsees."
+    ]
+   },
+   "title": {
+    "en": "Where 300 miles an hour fell",
+    "de": "Wo die 300 Meilen fielen"
+   },
+   "story": {
+    "en": "Lake Bonneville once covered much of western Utah. What it left behind is a pan of salt about 19 kilometres long and 8 wide, white, hard and level. Racing began here in 1912. On 3 September 1935 the Briton Malcolm Campbell averaged just over 301 miles an hour and became the first person to drive a car past 300. In 1970 a rocket car reached 630. Today the salt itself is the worry. The usable track has shrunk from about fourteen kilometres to four, and in 2014 and 2015 Speed Week, the big yearly meeting, had to be called off.",
+    "de": "Der Bonneville-See bedeckte einst große Teile des westlichen Utah. Geblieben ist eine Salzpfanne, etwa 19 Kilometer lang und 8 breit, weiß, hart und eben. Rennen gibt es hier seit 1912. Am 3. September 1935 fuhr der Brite Malcolm Campbell im Schnitt knapp über 301 Meilen pro Stunde und war damit der erste Mensch, der mit einem Auto die 300 überschritt. 1970 erreichte ein Raketenauto 630. Heute macht das Salz selbst Sorgen. Die nutzbare Strecke ist von etwa vierzehn Kilometern auf vier geschrumpft, und 2014 und 2015 musste die Speed Week, das große jährliche Treffen, abgesagt werden."
+   },
+   "source": {
+    "label": "Wikipedia: Bonneville Salt Flats",
+    "url": "https://en.wikipedia.org/wiki/Bonneville_Salt_Flats"
+   }
+  },
+  {
+   "kind": "ruins",
+   "name": {
+    "en": "Great Zimbabwe",
+    "de": "Groß-Simbabwe"
+   },
+   "lat": -20.2667,
+   "lon": 30.9333,
+   "spotKm": 25,
+   "countries": [
+    "ZWE"
+   ],
+   "clues": {
+    "en": [
+     "Its largest wall is 11 metres high and about 250 metres long, and there is not a drop of mortar in it.",
+     "Birds carved from soapstone once stood on its walls. One of them is on a national flag today.",
+     "A whole country took its name from this place in 1980. The name goes back to a word for houses of stone.",
+     "The ruins stand in the hills of a landlocked country in southern Africa, between the Zambezi and the Limpopo."
+    ],
+    "de": [
+     "Die größte Mauer ist 11 Meter hoch und etwa 250 Meter lang, und in ihr steckt kein Tropfen Mörtel.",
+     "Auf den Mauern standen einst Vögel aus Speckstein. Einer von ihnen ist heute auf einer Nationalflagge.",
+     "Ein ganzes Land hat sich 1980 nach diesem Ort benannt. Der Name geht auf ein Wort für Häuser aus Stein zurück.",
+     "Die Ruinen stehen im Hügelland eines Binnenstaats im südlichen Afrika, zwischen Sambesi und Limpopo."
+    ]
+   },
+   "title": {
+    "en": "The city a country is named after",
+    "de": "Die Stadt, nach der ein Land heißt"
+   },
+   "story": {
+    "en": "Ancestors of the Shona people settled here around the year 1000, and from the 13th century the city was the capital of a kingdom. Perhaps 10,000 people lived in it. The Great Enclosure was raised in the 13th and 14th centuries from stone laid dry, course upon course, and its walls still stand. In the 16th or 17th century the city was abandoned. Europeans first looked into the ruins in 1871. Soapstone birds found there were taken to South Africa. Four came back in 1981, and the last was handed over in April 2026. The modern state named itself after the ruins and put a bird on its flag.",
+    "de": "Vorfahren der Shona ließen sich hier um das Jahr 1000 nieder, und ab dem 13. Jahrhundert war die Stadt die Hauptstadt eines Königreichs. Vielleicht 10.000 Menschen lebten in ihr. Die Große Einfriedung entstand im 13. und 14. Jahrhundert aus trocken geschichtetem Stein, Lage auf Lage, und ihre Mauern stehen noch. Im 16. oder 17. Jahrhundert wurde die Stadt verlassen. Europäer untersuchten die Ruinen erstmals 1871. Vögel aus Speckstein, die man dort fand, wurden nach Südafrika gebracht. Vier kamen 1981 zurück, der letzte wurde im April 2026 übergeben. Der heutige Staat hat sich nach den Ruinen benannt und einen der Vögel auf seine Flagge gesetzt."
+   },
+   "source": {
+    "label": "UNESCO World Heritage Centre: Great Zimbabwe National Monument",
+    "url": "https://whc.unesco.org/en/list/364"
+   }
+  },
+  {
+   "kind": "bridge",
+   "name": {
+    "en": "Øresund Bridge",
+    "de": "Öresundbrücke"
+   },
+   "lat": 55.5706,
+   "lon": 12.8494,
+   "spotKm": 25,
+   "countries": [
+    "DNK",
+    "SWE"
+   ],
+   "clues": {
+    "en": [
+     "You drive onto it as a bridge and leave it as a tunnel. The change happens on an island that was made for the purpose.",
+     "The tunnel exists because of an airport. A bridge at that end would have stood in the way of the planes.",
+     "The artificial island is called Pepper Islet, because the natural island next to it is called Salt Islet.",
+     "It crosses the strait between Denmark and Sweden, at the entrance to the Baltic Sea."
+    ],
+    "de": [
+     "Man fährt als Brücke los und kommt als Tunnel an. Gewechselt wird auf einer Insel, die eigens dafür aufgeschüttet wurde.",
+     "Den Tunnel gibt es wegen eines Flughafens. Eine Brücke wäre an diesem Ende den Flugzeugen im Weg gewesen.",
+     "Die künstliche Insel heißt Pfefferinsel, weil die natürliche Insel daneben Salzinsel heißt.",
+     "Sie überquert die Meerenge zwischen Dänemark und Schweden, am Eingang zur Ostsee."
+    ]
+   },
+   "title": {
+    "en": "Bridge, island, tunnel",
+    "de": "Brücke, Insel, Tunnel"
+   },
+   "story": {
+    "en": "The crossing opened on 1 July 2000 and is three things in a row. From Sweden a bridge runs nearly 8 kilometres across the strait, with a motorway and a railway in one structure. It lands on Peberholm, an island built for the link. From there a tunnel of 4 kilometres leads to the Danish island of Amager, so that planes at Copenhagen Airport and ships in the channel have a clear way. Peberholm was named to match its natural neighbour Saltholm and has been left to itself. Only biologists may walk on it away from road and rail, once a year, to see what has arrived.",
+    "de": "Die Verbindung wurde am 1. Juli 2000 eröffnet und besteht aus drei Teilen hintereinander. Von Schweden führt eine Brücke fast 8 Kilometer über die Meerenge, Autobahn und Eisenbahn in einem Bauwerk. Sie endet auf Peberholm, einer Insel, die für die Verbindung gebaut wurde. Von dort geht es durch einen 4 Kilometer langen Tunnel zur dänischen Insel Amager, damit Flugzeuge am Flughafen Kopenhagen und Schiffe in der Fahrrinne freie Bahn haben. Peberholm bekam seinen Namen passend zur natürlichen Nachbarinsel Saltholm und bleibt sich selbst überlassen. Abseits von Straße und Schiene dürfen nur Biologen die Insel betreten, einmal im Jahr, um nachzusehen, was angekommen ist."
+   },
+   "source": {
+    "label": "Wikipedia: Øresund Bridge",
+    "url": "https://en.wikipedia.org/wiki/%C3%98resund_Bridge"
+   }
+  },
+  {
+   "kind": "ruins",
+   "name": {
+    "en": "Nan Madol",
+    "de": "Nan Madol"
+   },
+   "lat": 6.8419,
+   "lon": 158.3322,
+   "spotKm": 25,
+   "countries": [
+    "FSM"
+   ],
+   "clues": {
+    "en": [
+     "A city of 92 artificial islets, built on a coral reef and separated by canals.",
+     "Its walls are made of huge basalt stones. Legend says two brothers made them fly with the help of a dragon.",
+     "From here one dynasty ruled a whole Pacific island and its roughly 25,000 people, until about 1628.",
+     "It lies off the coast of the largest island of the Federated States of Micronesia, in the western Pacific."
+    ],
+    "de": [
+     "Eine Stadt aus 92 künstlichen Inselchen, auf ein Korallenriff gebaut und von Kanälen durchzogen.",
+     "Ihre Mauern bestehen aus riesigen Basaltsteinen. Der Sage nach ließen zwei Brüder sie mit Hilfe eines Drachen fliegen.",
+     "Von hier aus herrschte eine Dynastie über eine ganze Pazifikinsel mit etwa 25.000 Menschen, bis um 1628.",
+     "Sie liegt vor der Küste der größten Insel der Föderierten Staaten von Mikronesien, im westlichen Pazifik."
+    ]
+   },
+   "title": {
+    "en": "A city on the reef",
+    "de": "Eine Stadt auf dem Riff"
+   },
+   "story": {
+    "en": "The name means “within the intervals”, after the canals between the islets. People were active on this reef as early as the first or second century, and work on the islets began in the 8th or 9th. The great stone architecture came later: from about 1180, builders brought large basalt stones from a volcanic plug on the opposite side of Pohnpei and stacked them into walls. How the heaviest pieces crossed the island and the lagoon is not known, and little about the building can be verified at all. Nan Madol was the seat of the Saudeleur rulers until about 1628. Some call it the Venice of the Pacific.",
+    "de": "Der Name bedeutet „in den Zwischenräumen“, nach den Kanälen zwischen den Inselchen. Schon im ersten oder zweiten Jahrhundert waren Menschen auf diesem Riff, mit den Inselchen begann man im 8. oder 9. Jahrhundert. Die großen Steinbauten kamen später: Ab etwa 1180 holten die Erbauer große Basaltsteine von einem Vulkanschlot auf der anderen Seite von Pohnpei und schichteten sie zu Mauern. Wie die schwersten Stücke über die Insel und die Lagune kamen, weiß man nicht, überhaupt lässt sich über den Bau wenig belegen. Nan Madol war bis um 1628 der Sitz der Saudeleur-Herrscher. Manche nennen es das Venedig des Pazifiks."
+   },
+   "source": {
+    "label": "UNESCO World Heritage Centre: Nan Madol",
+    "url": "https://whc.unesco.org/en/list/1503"
+   }
+  },
+  {
+   "kind": "desert",
+   "name": {
+    "en": "Lençóis Maranhenses",
+    "de": "Lençóis Maranhenses"
+   },
+   "lat": -2.5333,
+   "lon": -43.1167,
+   "spotKm": 45,
+   "countries": [
+    "BRA"
+   ],
+   "clues": {
+    "en": [
+     "It looks like a desert of white dunes. But about 1,200 millimetres of rain fall here every year, far too much for a desert.",
+     "From January to May the rain fills the hollows between the dunes with freshwater lagoons.",
+     "The first word of its name means bedsheets in Portuguese, and from above that is what the dunes look like.",
+     "The national park lies on the Atlantic coast of northeastern Brazil, between two and three degrees south of the equator."
+    ],
+    "de": [
+     "Es sieht aus wie eine Wüste aus weißen Dünen. Aber hier fallen jedes Jahr etwa 1.200 Millimeter Regen, viel zu viel für eine Wüste.",
+     "Von Januar bis Mai füllt der Regen die Senken zwischen den Dünen mit Süßwasserlagunen.",
+     "Das erste Wort seines Namens bedeutet auf Portugiesisch Bettlaken, und von oben sehen die Dünen genau so aus.",
+     "Der Nationalpark liegt an der Atlantikküste im Nordosten Brasiliens, zwischen zwei und drei Grad südlich des Äquators."
+    ]
+   },
+   "title": {
+    "en": "The desert that fills with water",
+    "de": "Die Wüste, die sich mit Wasser füllt"
+   },
+   "story": {
+    "en": "The park takes in 70 kilometres of coast and, behind it, a country of rolling sand dunes that looks exactly like a desert. It is not one. A desert, by definition, gets less than 250 millimetres of rain a year. This place gets almost five times as much, about 70 per cent of it between January and May. The water cannot drain away because the rock beneath lets nothing through, so it gathers in the valleys between the dunes as lagoons of fresh water. The area has been protected since 2 June 1981 and was declared a World Heritage Site in July 2024.",
+    "de": "Zum Park gehören 70 Kilometer Küste und dahinter ein Land aus sanften Sanddünen, das genau wie eine Wüste aussieht. Es ist keine. In einer Wüste fallen nach der Definition weniger als 250 Millimeter Regen im Jahr. Hier ist es fast fünfmal so viel, etwa 70 Prozent davon zwischen Januar und Mai. Das Wasser kann nicht abfließen, weil das Gestein darunter nichts durchlässt. So sammelt es sich in den Tälern zwischen den Dünen zu Lagunen aus Süßwasser. Geschützt ist das Gebiet seit dem 2. Juni 1981, im Juli 2024 wurde es zum Weltnaturerbe erklärt."
+   },
+   "source": {
+    "label": "UNESCO World Heritage Centre: Lençóis Maranhenses National Park",
+    "url": "https://whc.unesco.org/en/list/1611"
+   }
+  },
+  {
+   "kind": "rock",
+   "name": {
+    "en": "Tiger’s Nest (Paro Taktsang)",
+    "de": "Tigernest (Paro Taktsang)"
+   },
+   "lat": 27.4919,
+   "lon": 89.3635,
+   "spotKm": 25,
+   "countries": [
+    "BTN"
+   ],
+   "clues": {
+    "en": [
+     "The buildings cling to a cliff about 900 metres above the valley floor. No road leads there.",
+     "It burned in 1998 and stood again by 2005, built as it was built the first time: around a cave.",
+     "Legend says a Buddhist master landed on this cliff on the back of a flying tigress and meditated in the cave.",
+     "The monastery hangs above a valley in the west of Bhutan, at 3,120 metres."
+    ],
+    "de": [
+     "Die Gebäude kleben an einer Felswand, rund 900 Meter über dem Talboden. Eine Straße dorthin gibt es nicht.",
+     "1998 brannte es ab, 2005 stand es wieder, gebaut wie beim ersten Mal: um eine Höhle herum.",
+     "Der Sage nach landete ein buddhistischer Meister auf dem Rücken einer fliegenden Tigerin an dieser Wand und meditierte in der Höhle.",
+     "Das Kloster hängt über einem Tal im Westen Bhutans, auf 3.120 Metern Höhe."
+    ]
+   },
+   "title": {
+    "en": "A monastery on a cliff",
+    "de": "Ein Kloster in der Felswand"
+   },
+   "story": {
+    "en": "The cave came first. Tradition says that Padmasambhava, the master credited with bringing his school of Buddhism to Bhutan, flew to this cliff on a tigress and meditated here. It is the best known of thirteen “tiger lair” caves linked to him and his students. The monastery around the cave was built in 1692. On 19 April 1998 a fire broke out in the main building, which held valuable paintings and statues. The restoration, overseen by the king of Bhutan, was completed in 2005. Visitors still arrive the old way: on foot or by mule, in a climb of about 800 metres that takes some three hours.",
+    "de": "Zuerst war die Höhle da. Nach der Überlieferung flog Padmasambhava, der Meister, der seine Schule des Buddhismus nach Bhutan gebracht haben soll, auf einer Tigerin an diese Felswand und meditierte hier. Es ist die bekannteste von dreizehn „Tigerhöhlen“, die mit ihm und seinen Schülern verbunden werden. Das Kloster um die Höhle wurde 1692 gebaut. Am 19. April 1998 brach im Hauptgebäude ein Feuer aus, dort lagen wertvolle Gemälde und Statuen. Der Wiederaufbau unter Aufsicht des Königs von Bhutan war 2005 abgeschlossen. Besucher kommen bis heute auf die alte Art: zu Fuß oder auf dem Maultier, rund 800 Höhenmeter in etwa drei Stunden."
+   },
+   "source": {
+    "label": "Wikipedia: Paro Taktsang",
+    "url": "https://en.wikipedia.org/wiki/Paro_Taktsang"
+   }
+  },
+  {
+   "kind": "lake",
+   "name": {
+    "en": "Lake Natron",
+    "de": "Natronsee"
+   },
+   "lat": -2.4167,
+   "lon": 36,
+   "spotKm": 35,
+   "countries": [
+    "TZA"
+   ],
+   "clues": {
+    "en": [
+     "The water of this lake can reach a pH above 12 and is often hotter than 40 degrees. Very little can live in it.",
+     "What does live in it is red. Salt-loving microbes colour the open water deep red and the shallows orange.",
+     "For 2.5 million lesser flamingos this is the only regular breeding ground in East Africa.",
+     "The lake lies in the north of Tanzania, on the floor of the Great Rift Valley."
+    ],
+    "de": [
+     "Das Wasser dieses Sees erreicht einen pH-Wert über 12 und ist oft wärmer als 40 Grad. Darin lebt fast nichts.",
+     "Was darin lebt, ist rot. Salzliebende Mikroben färben das offene Wasser tiefrot und die flachen Stellen orange.",
+     "Für 2,5 Millionen Zwergflamingos ist er der einzige regelmäßige Brutplatz in Ostafrika.",
+     "Der See liegt im Norden Tansanias, auf dem Boden des Großen Afrikanischen Grabenbruchs."
+    ]
+   },
+   "title": {
+    "en": "The red lake of the flamingos",
+    "de": "Der rote See der Flamingos"
+   },
+   "story": {
+    "en": "Lake Natron lies in the Gregory Rift, the eastern branch of the great East African Rift. It is a soda lake and very shallow, less than three metres deep, and its width changes with the water level. The colour comes from cyanobacteria with a red pigment, which also tint the salt crust pink. For the lesser flamingos the lake is everything: the birds feed on blue-green algae in the salt lakes of the region, and this is the one place where they breed regularly. Because East Africa’s single large flock depends on it, the species is listed as near threatened. Greater flamingos nest on the mud flats too.",
+    "de": "Der Natronsee liegt im Gregory-Graben, dem östlichen Arm des großen Ostafrikanischen Grabens. Er ist ein Sodasee und sehr flach, weniger als drei Meter tief, und seine Breite ändert sich mit dem Wasserstand. Die Farbe stammt von Cyanobakterien mit einem roten Farbstoff, die auch die Salzkruste rosa färben. Für die Zwergflamingos ist der See alles: Die Vögel fressen Blaualgen in den Salzseen der Gegend, und nur hier brüten sie regelmäßig. Weil der einzige große Schwarm Ostafrikas von diesem einen See abhängt, gilt die Art als potenziell gefährdet. Auch Rosaflamingos nisten auf den Schlammflächen."
+   },
+   "source": {
+    "label": "Wikipedia: Lake Natron",
+    "url": "https://en.wikipedia.org/wiki/Lake_Natron"
+   }
+  },
+  {
+   "kind": "ruins",
+   "name": {
+    "en": "L’Anse aux Meadows",
+    "de": "L’Anse aux Meadows"
+   },
+   "lat": 51.5964,
+   "lon": -55.5333,
+   "spotKm": 25,
+   "countries": [
+    "CAN"
+   ],
+   "clues": {
+    "en": [
+     "Eight buildings of turf over wooden frames once stood here. Among the finds were a bronze pin, a bone needle and part of a spindle.",
+     "Wood from this site gave an exact date: the year 1021, read from tree rings and the trace of a solar storm.",
+     "It is the only undisputed Norse site in the Americas outside Greenland, far older than the voyages of Columbus.",
+     "It lies by the sea on the island of Newfoundland, off the Atlantic coast of Canada."
+    ],
+    "de": [
+     "Hier standen einmal acht Häuser aus Grassoden über Holzgerüsten. Gefunden wurden unter anderem eine Bronzenadel, eine Knochennadel und ein Stück einer Spindel.",
+     "Holz von diesem Ort lieferte ein genaues Datum: das Jahr 1021, abgelesen an Jahresringen und der Spur eines Sonnensturms.",
+     "Es ist der einzige unbestrittene Fundort der Nordmänner in Amerika außerhalb Grönlands, viel älter als die Fahrten des Kolumbus.",
+     "Er liegt am Meer auf der Insel Neufundland vor der Atlantikküste Kanadas."
+    ]
+   },
+   "title": {
+    "en": "Dated to the year: 1021",
+    "de": "Aufs Jahr genau: 1021"
+   },
+   "story": {
+    "en": "Two Icelandic sagas, written down in the 13th century, tell of Leif Erikson and a land in the west. Whether that was more than a story stayed open until the 1960s, when excavations at the tip of Newfoundland uncovered a Norse settlement from around the year 1000: houses of sod, more than 800 objects and traces of iron working. In 2021 a study in Nature went further. A burst of radiation in 993 left a mark in the tree rings of that year, and counting outwards from it in three pieces of wood cut at the site gave 1021. The settlement probably served as a base for exploring further south.",
+    "de": "Zwei isländische Sagas, aufgeschrieben im 13. Jahrhundert, erzählen von Leif Eriksson und einem Land im Westen. Ob das mehr war als eine Geschichte, blieb offen bis in die 1960er Jahre. Dann legten Grabungen an der Spitze Neufundlands eine Siedlung der Nordmänner aus der Zeit um das Jahr 1000 frei: Häuser aus Grassoden, mehr als 800 Gegenstände und Spuren von Eisenverarbeitung. 2021 ging eine Studie in der Zeitschrift Nature weiter. Ein Strahlungsausbruch im Jahr 993 hat im Jahresring dieses Jahres eine Spur hinterlassen. Von dort zählte man in drei Holzstücken vom Fundort nach außen und kam auf 1021. Die Siedlung diente wohl als Lager für Erkundungen weiter im Süden."
+   },
+   "source": {
+    "label": "UNESCO World Heritage Centre: L’Anse aux Meadows National Historic Site",
+    "url": "https://whc.unesco.org/en/list/4"
+   }
+  },
+  {
+   "kind": "city",
+   "name": {
+    "en": "The Sassi of Matera",
+    "de": "Die Sassi von Matera"
+   },
+   "lat": 40.6667,
+   "lon": 16.6083,
+   "spotKm": 25,
+   "countries": [
+    "ITA"
+   ],
+   "clues": {
+    "en": [
+     "In this town people lived in caves until the 1950s, in rooms that had been dug out of the rock long before them.",
+     "From 1952 the government moved the inhabitants into new housing. Forty-one years later the empty quarters were a World Heritage Site.",
+     "Film directors come here when they need ancient Jerusalem. In 2019 it was a European Capital of Culture.",
+     "The cave town lies in southern Italy, in the hills between the heel and the toe of the boot."
+    ],
+    "de": [
+     "In dieser Stadt wohnten Menschen bis in die 1950er Jahre in Höhlen, in Räumen, die lange vor ihnen in den Fels gegraben worden waren.",
+     "Ab 1952 siedelte der Staat die Bewohner in neue Häuser um. Einundvierzig Jahre später waren die leeren Viertel Welterbe.",
+     "Regisseure kommen her, wenn sie das antike Jerusalem brauchen. 2019 war sie Kulturhauptstadt Europas.",
+     "Die Höhlenstadt liegt in Süditalien, im Hügelland zwischen Absatz und Spitze des Stiefels."
+    ]
+   },
+   "title": {
+    "en": "From poverty to World Heritage",
+    "de": "Von der Armut zum Welterbe"
+   },
+   "story": {
+    "en": "The Sassi are two districts of the city of Matera, Sasso Caveoso and Sasso Barisano, and they consist of cave dwellings. The area has been inhabited since the Old Stone Age, and the first settlers already put great effort into cisterns and channels to collect water. By the 20th century the caves were places of extreme poverty where malaria was common. The young Italian republic judged the conditions unworthy of a modern country and, between 1952 and the 1970s, moved all the inhabitants to new housing. In 1993 UNESCO listed the Sassi together with the rock churches nearby. Today people live and work in them again.",
+    "de": "Die Sassi sind zwei Viertel der Stadt Matera, Sasso Caveoso und Sasso Barisano, und sie bestehen aus Höhlenwohnungen. Die Gegend ist seit der Altsteinzeit bewohnt, und schon die ersten Siedler steckten viel Mühe in Zisternen und Rinnen, um Wasser zu sammeln. Im 20. Jahrhundert waren die Höhlen Orte größter Armut, Malaria war verbreitet. Die junge italienische Republik hielt die Zustände für eines modernen Landes unwürdig und siedelte zwischen 1952 und den 1970er Jahren alle Bewohner in neue Häuser um. 1993 nahm die UNESCO die Sassi zusammen mit den Felsenkirchen der Umgebung in ihre Liste auf. Heute wird dort wieder gewohnt und gearbeitet."
+   },
+   "source": {
+    "label": "UNESCO World Heritage Centre: The Sassi and the Park of the Rupestrian Churches of Matera",
+    "url": "https://whc.unesco.org/en/list/670"
+   }
+  },
+  {
+   "kind": "island",
+   "name": {
+    "en": "Samosir",
+    "de": "Samosir"
+   },
+   "lat": 2.5833,
+   "lon": 98.8167,
+   "spotKm": 30,
+   "countries": [
+    "IDN"
+   ],
+   "clues": {
+    "en": [
+     "An island in a lake on an island, and the largest of its kind in the world.",
+     "The lake around it fills the crater of a supervolcano. Its eruption about 74,000 years ago was the largest on Earth in 25 million years.",
+     "Until 1906 it was a peninsula. Then a canal was cut through the narrow neck of land that held it.",
+     "It lies in a lake in the highlands of northern Sumatra, Indonesia."
+    ],
+    "de": [
+     "Eine Insel in einem See auf einer Insel, und die größte ihrer Art auf der Welt.",
+     "Der See ringsum füllt den Krater eines Supervulkans. Sein Ausbruch vor etwa 74.000 Jahren war der größte auf der Erde seit 25 Millionen Jahren.",
+     "Bis 1906 war sie eine Halbinsel. Dann wurde ein Kanal durch die schmale Landbrücke gestochen, an der sie hing.",
+     "Sie liegt in einem See im Hochland im Norden von Sumatra in Indonesien."
+    ]
+   },
+   "title": {
+    "en": "An island inside an island",
+    "de": "Eine Insel in einer Insel"
+   },
+   "story": {
+    "en": "Lake Toba is about a hundred kilometres long, up to 505 metres deep and the largest volcanic lake in the world. Samosir rises from the middle of it: 630 square kilometres, the fourth largest lake island anywhere, with two small lakes of its own. So here there are lakes on an island in a lake on an island. Samosir is the centre of Batak culture, and many traditional houses of the Toba Batak still stand on it. On the western side it once hung on to Sumatra by a narrow isthmus at the town of Pangururan. The canal that cut it in 1906 was widened in 2019.",
+    "de": "Der Tobasee ist etwa hundert Kilometer lang, bis zu 505 Meter tief und der größte Vulkansee der Welt. Mitten darin liegt Samosir: 630 Quadratkilometer, die viertgrößte Seeinsel überhaupt, mit zwei eigenen kleinen Seen. Hier gibt es also Seen auf einer Insel in einem See auf einer Insel. Samosir ist das Zentrum der Batak-Kultur, viele traditionelle Häuser der Toba-Batak stehen noch dort. Im Westen hing die Insel früher über eine schmale Landenge bei der Stadt Pangururan an Sumatra. Der Kanal, der sie 1906 durchtrennte, wurde 2019 verbreitert."
+   },
+   "source": {
+    "label": "Wikipedia: Samosir",
+    "url": "https://en.wikipedia.org/wiki/Samosir"
+   }
+  },
+  {
+   "kind": "desert",
+   "name": {
+    "en": "Isla Incahuasi",
+    "de": "Isla Incahuasi"
+   },
+   "lat": -20.2428,
+   "lon": -67.6253,
+   "spotKm": 25,
+   "countries": [
+    "BOL"
+   ],
+   "clues": {
+    "en": [
+     "An island with no water around it. In every direction there is only white, flat to the horizon.",
+     "It is covered in giant cacti and in crusts that look like coral, left from the time when a lake stood here.",
+     "The plain around it is so level that satellites use it to check their altimeters. After rain it turns into the largest mirror on Earth.",
+     "It stands on a salt flat 3,656 metres above the sea, on the high plateau of southwestern Bolivia."
+    ],
+    "de": [
+     "Eine Insel ohne Wasser drumherum. In jede Richtung nur Weiß, flach bis zum Horizont.",
+     "Auf ihr wachsen riesige Kakteen, und Krusten, die wie Korallen aussehen, stammen aus der Zeit, als hier ein See stand.",
+     "Die Ebene ringsum ist so eben, dass Satelliten an ihr ihre Höhenmesser prüfen. Nach Regen wird sie zum größten Spiegel der Erde.",
+     "Sie steht auf einer Salzebene 3.656 Meter über dem Meer, auf der Hochebene im Südwesten Boliviens."
+    ]
+   },
+   "title": {
+    "en": "An island in a sea of salt",
+    "de": "Eine Insel im Salzmeer"
+   },
+   "story": {
+    "en": "The Salar de Uyuni covers 10,582 square kilometres, which makes it the largest salt flat in the world, about a hundred times the size of the famous one in Utah. Roughly 40,000 years ago it was part of a giant lake, and Incahuasi, the top of an old volcano, lay under water. That is why its rocks carry fragile deposits of fossils and algae. Today the hill is 25 hectares of stone and giant cacti in the middle of the salt. The name is Quechua and means house of the Inca. Under the crust lies a brine that is exceptionally rich in lithium.",
+    "de": "Der Salar de Uyuni bedeckt 10.582 Quadratkilometer und ist damit die größte Salzpfanne der Welt, etwa hundertmal so groß wie die berühmte in Utah. Vor rund 40.000 Jahren gehörte er zu einem riesigen See, und Incahuasi, die Spitze eines alten Vulkans, lag unter Wasser. Deshalb tragen seine Felsen empfindliche Ablagerungen aus Fossilien und Algen. Heute ist der Hügel 25 Hektar Stein und Riesenkakteen mitten im Salz. Der Name ist Quechua und bedeutet Haus des Inka. Unter der Kruste liegt eine Sole, die außergewöhnlich viel Lithium enthält."
+   },
+   "source": {
+    "label": "Wikipedia: Isla Incahuasi",
+    "url": "https://en.wikipedia.org/wiki/Isla_Incahuasi"
+   }
+  },
+  {
+   "kind": "island",
+   "name": {
+    "en": "Island of Mozambique",
+    "de": "Ilha de Moçambique"
+   },
+   "lat": -15.0367,
+   "lon": 40.7328,
+   "spotKm": 25,
+   "countries": [
+    "MOZ"
+   ],
+   "clues": {
+    "en": [
+     "A chapel built here in 1522 is considered the oldest European building in the southern hemisphere.",
+     "The name of this island goes back to a sultan who ruled here in the days of Vasco da Gama.",
+     "The island is about three kilometres long and at most 500 metres wide. A whole country is named after it.",
+     "It lies in the Indian Ocean just off the African mainland, across the channel from the north of Madagascar."
+    ],
+    "de": [
+     "Eine Kapelle, die 1522 hier gebaut wurde, gilt als das älteste europäische Gebäude der Südhalbkugel.",
+     "Der Name dieser Insel geht auf einen Sultan zurück, der hier zur Zeit Vasco da Gamas herrschte.",
+     "Die Insel ist etwa drei Kilometer lang und höchstens 500 Meter breit. Ein ganzes Land ist nach ihr benannt.",
+     "Sie liegt im Indischen Ozean dicht vor dem afrikanischen Festland, gegenüber dem Norden Madagaskars."
+    ]
+   },
+   "title": {
+    "en": "The island that named a country",
+    "de": "Die Insel, die einem Land den Namen gab"
+   },
+   "story": {
+    "en": "When Vasco da Gama came this way, the island was ruled by a sultan whose name the Portuguese recorded as Mussa Bin Bique. From it they made Moçambique, first for the island and later for the whole mainland. Only then was “Island of” added to tell them apart. The Portuguese set up a port and naval base in 1507, built the chapel of Nossa Senhora de Baluarte in 1522 and the fort of São Sebastião later in the same century. Their settlement, now called Stone Town, was the colonial capital until 1898. About 14,000 people live on the island today, which a three-kilometre bridge joins to the mainland.",
+    "de": "Als Vasco da Gama hier vorbeikam, herrschte auf der Insel ein Sultan, dessen Namen die Portugiesen als Mussa Bin Bique festhielten. Daraus machten sie Moçambique, erst für die Insel und später für das ganze Festland dahinter. Erst dann musste man „Insel“ davorsetzen, um beide zu unterscheiden. 1507 richteten die Portugiesen Hafen und Flottenstützpunkt ein, 1522 bauten sie die Kapelle Nossa Senhora de Baluarte und später im selben Jahrhundert die Festung São Sebastião. Ihre Siedlung, heute Stone Town genannt, war bis 1898 die Hauptstadt der Kolonie. Rund 14.000 Menschen leben heute auf der Insel, die eine drei Kilometer lange Brücke mit dem Festland verbindet."
+   },
+   "source": {
+    "label": "UNESCO World Heritage Centre: Island of Mozambique",
+    "url": "https://whc.unesco.org/en/list/599"
+   }
+  },
+  {
+   "kind": "city",
+   "name": {
+    "en": "Baldwin Street",
+    "de": "Baldwin Street"
+   },
+   "lat": -45.8494,
+   "lon": 170.5347,
+   "spotKm": 25,
+   "countries": [
+    "NZL"
+   ],
+   "clues": {
+    "en": [
+     "This street was drawn as a straight line on a grid, by planners who paid no attention to the hill in its way.",
+     "At its steepest it climbs one metre for every 2.86 metres forward, a gradient of about 35 per cent.",
+     "In 2019 it lost a world record to a street in Wales. In 2020 it got the record back, because slopes are now measured along the middle of the road.",
+     "The street is in a city on the east coast of the South Island of New Zealand."
+    ],
+    "de": [
+     "Diese Straße wurde als gerade Linie in ein Raster gezeichnet, von Planern, die sich um den Hügel im Weg nicht kümmerten.",
+     "An der steilsten Stelle steigt sie auf 2,86 Metern Strecke um einen Meter, das sind etwa 35 Prozent.",
+     "2019 verlor sie einen Weltrekord an eine Straße in Wales. 2020 bekam sie ihn zurück, weil Steigungen seitdem in der Straßenmitte gemessen werden.",
+     "Die Straße liegt in einer Stadt an der Ostküste der Südinsel Neuseelands."
+    ]
+   },
+   "title": {
+    "en": "The steepest street in the world",
+    "de": "Die steilste Straße der Welt"
+   },
+   "story": {
+    "en": "Like much of early Dunedin, the suburb of North East Valley was laid out as a grid with no thought for the terrain, usually by planners in London. Where the grid met Signal Hill, the result was Baldwin Street: 350 metres long, rising from 30 to 100 metres above the sea. Guinness World Records recognised it as the steepest street in the world in 1987. In July 2019 the Welsh street Ffordd Pen Llech took the title. A Dunedin surveyor appealed, and in April 2020 Guinness ruled that the gradient has to be taken along the centre line. Measured that way, Baldwin Street wins with 34.8 per cent against 28.6.",
+    "de": "Wie vieles im frühen Dunedin wurde der Vorort North East Valley als Raster angelegt, ohne Rücksicht auf das Gelände, meist von Planern in London. Wo das Raster auf den Signal Hill traf, entstand die Baldwin Street: etwa 350 Meter lang, von 30 auf 100 Meter über dem Meer. Guinness World Records erkannte sie 1987 als steilste Straße der Welt an. Im Juli 2019 holte sich die walisische Straße Ffordd Pen Llech den Titel. Ein Vermesser aus Dunedin legte Einspruch ein, und im April 2020 entschied Guinness, dass die Steigung in der Mittellinie zu messen ist. So gemessen gewinnt die Baldwin Street mit 34,8 Prozent gegen 28,6."
+   },
+   "source": {
+    "label": "Wikipedia: Baldwin Street",
+    "url": "https://en.wikipedia.org/wiki/Baldwin_Street"
+   }
+  },
+  {
+   "kind": "border",
+   "name": {
+    "en": "Diomede Islands",
+    "de": "Diomedes-Inseln"
+   },
+   "lat": 65.7833,
+   "lon": -169.0167,
+   "spotKm": 25,
+   "countries": [
+    "USA",
+    "RUS"
+   ],
+   "clues": {
+    "en": [
+     "In 1987 a swimmer crossed from one island to the other in water only a few degrees above freezing. It took her a little over two hours.",
+     "In a hard winter the sea between them freezes into a bridge of ice from one day to the next.",
+     "Two small islands lie less than four kilometres apart. When it is Saturday noon on one, it is already Sunday morning on the other.",
+     "The larger island is Russian. The smaller one belongs to the United States."
+    ],
+    "de": [
+     "1987 schwamm eine Frau von der einen Insel zur anderen, in Wasser nur wenige Grad über dem Gefrierpunkt. Sie brauchte etwas mehr als zwei Stunden.",
+     "In einem harten Winter friert das Meer zwischen ihnen zu einer Brücke aus Eis, von einem Tag in den nächsten.",
+     "Zwei kleine Inseln liegen keine vier Kilometer auseinander. Wenn auf der einen Samstagmittag ist, ist auf der anderen schon Sonntagmorgen.",
+     "Die größere Insel ist russisch. Die kleinere gehört zu den Vereinigten Staaten."
+    ]
+   },
+   "title": {
+    "en": "Yesterday Island and Tomorrow Island",
+    "de": "Die Gestern-Insel und die Morgen-Insel"
+   },
+   "story": {
+    "en": "Vitus Bering sighted the two islands on 16 August 1728, the day on which the Russian church remembers Saint Diomedes. Today the border between Russia and the United States runs through the gap between them, and so does the International Date Line. Big Diomede is 21 hours ahead of Little Diomede, which earned the pair the names Tomorrow Island and Yesterday Island. Both are the tops of mountains that stood on dry land when Asia and America were joined by a land bridge. On 7 August 1987 the American Lynne Cox swam from the small island to the large one, a crossing credited with easing tension between the two states.",
+    "de": "Vitus Bering sichtete die beiden Inseln am 16. August 1728, dem Tag, an dem die russische Kirche des heiligen Diomedes gedenkt. Heute verläuft durch die Lücke zwischen ihnen die Grenze zwischen Russland und den Vereinigten Staaten und dazu die Datumsgrenze. Die Große Diomedes-Insel ist der Kleinen 21 Stunden voraus, daher die Namen Morgen-Insel und Gestern-Insel. Beide sind Gipfel von Bergen, die auf trockenem Land standen, als Asien und Amerika durch eine Landbrücke verbunden waren. Am 7. August 1987 schwamm die Amerikanerin Lynne Cox von der kleinen Insel zur großen. Ihrer Überquerung wird zugeschrieben, die Spannung zwischen beiden Staaten gemildert zu haben."
+   },
+   "source": {
+    "label": "Wikipedia: Diomede Islands",
+    "url": "https://en.wikipedia.org/wiki/Diomede_Islands"
+   }
+  },
+  {
+   "kind": "city",
+   "name": {
+    "en": "Registan",
+    "de": "Registan"
+   },
+   "lat": 39.6547,
+   "lon": 66.9756,
+   "spotKm": 25,
+   "countries": [
+    "UZB"
+   ],
+   "clues": {
+    "en": [
+     "On this square a city heard the decrees of its rulers, announced with blasts on enormous copper horns.",
+     "Three schools face the square. The oldest was built from 1417 by a prince who is remembered as an astronomer.",
+     "The second school is named after the big cats on its front, which hunt under suns with human faces.",
+     "The square is the heart of an old city on the Silk Road in Uzbekistan."
+    ],
+    "de": [
+     "Auf diesem Platz hörte eine Stadt die Erlasse ihrer Herrscher, angekündigt mit Stößen aus riesigen Kupferhörnern.",
+     "Drei Schulen stehen um den Platz. Die älteste ließ ab 1417 ein Prinz bauen, den man als Astronomen in Erinnerung hat.",
+     "Die zweite Schule heißt nach den Raubkatzen an ihrer Front, die unter Sonnen mit Menschengesichtern jagen.",
+     "Der Platz ist das Herz einer alten Stadt an der Seidenstraße in Usbekistan."
+    ]
+   },
+   "title": {
+    "en": "Three schools around one square",
+    "de": "Drei Schulen um einen Platz"
+   },
+   "story": {
+    "en": "Samarkand was the centre of the Timurid Empire, and the Registan was the centre of Samarkand. Ulugh Beg built the first madrasa here between 1417 and 1420, and it became one of the best universities of the Muslim East. Two more followed two centuries later under the Janid dynasty: the Sherdar, the “lion-bearing” school, from 1619 to 1636, and the Tilakari, the “gilded” one, from 1646 to 1660, whose interior is covered in gold. Together the three fronts form one of the great squares of Islamic architecture. Long after the empire had gone, the square remained the place for trade, teaching and ceremony.",
+    "de": "Samarkand war das Zentrum des Timuridenreichs, und der Registan war das Zentrum von Samarkand. Ulugh Beg baute hier zwischen 1417 und 1420 die erste Medrese, sie wurde eine der besten Hochschulen des muslimischen Ostens. Zwei weitere folgten zweihundert Jahre später unter der Dynastie der Dschaniden: die Sherdor, die „löwentragende“ Schule, von 1619 bis 1636, und die Tillakori, die „vergoldete“, von 1646 bis 1660, deren Inneres mit Gold bedeckt ist. Zusammen bilden die drei Fronten einen der großen Plätze der islamischen Baukunst. Lange nach dem Ende des Reichs blieb der Platz der Ort für Handel, Lehre und Feste."
+   },
+   "source": {
+    "label": "UNESCO World Heritage Centre: Samarkand, Crossroad of Cultures",
+    "url": "https://whc.unesco.org/en/list/603"
+   }
+  },
+  {
+   "kind": "ruins",
+   "name": {
+    "en": "Ciudad Perdida",
+    "de": "Ciudad Perdida"
+   },
+   "lat": 11.038,
+   "lon": -73.9252,
+   "spotKm": 25,
+   "countries": [
+    "COL"
+   ],
+   "clues": {
+    "en": [
+     "The last part of the way is a staircase of 1,200 stone steps through dense jungle. There is no other entrance.",
+     "It is believed to have been founded around the year 800, some 650 years before Machu Picchu.",
+     "Treasure hunters came upon it in 1972, when they noticed stone steps leading up the mountainside.",
+     "The ruins lie in the mountains that rise straight from the Caribbean coast in northern Colombia."
+    ],
+    "de": [
+     "Das letzte Stück des Wegs ist eine Treppe aus 1.200 Steinstufen durch dichten Dschungel. Einen anderen Eingang gibt es nicht.",
+     "Sie wurde vermutlich um das Jahr 800 gegründet, etwa 650 Jahre vor Machu Picchu.",
+     "Schatzsucher stießen 1972 auf sie, als ihnen Steinstufen auffielen, die den Berghang hinaufführten.",
+     "Die Ruinen liegen in dem Gebirge, das im Norden Kolumbiens direkt an der Karibikküste aufsteigt."
+    ]
+   },
+   "title": {
+    "en": "The city at the top of the stairs",
+    "de": "Die Stadt am Ende der Treppe"
+   },
+   "story": {
+    "en": "The name is Spanish for lost city. The Tairona, who built it, are thought to have founded it around the year 800, which would make it some 650 years older than Machu Picchu. What remains are 169 terraces carved into the mountainside, a network of tiled paths and several small round plazas. In 1972 a family of treasure looters noticed a flight of stone steps rising up the slope, climbed it and found the abandoned city. They called it Green Hell. The site is also known as Teyuna and by its catalogue name Buritaca-200, and it can still only be reached on foot through the forest.",
+    "de": "Der Name ist Spanisch und heißt verlorene Stadt. Die Tairona, die sie bauten, sollen sie um das Jahr 800 gegründet haben, damit wäre sie etwa 650 Jahre älter als Machu Picchu. Geblieben sind 169 Terrassen, in den Berghang geschnitten, ein Netz gepflasterter Wege und mehrere kleine runde Plätze. 1972 bemerkte eine Familie von Grabräubern eine Steintreppe, die den Hang hinaufführte, stieg hinauf und fand die verlassene Stadt. Sie nannten sie Grüne Hölle. Der Ort heißt auch Teyuna und nach seiner Katalognummer Buritaca-200. Erreichen kann man ihn bis heute nur zu Fuß durch den Wald."
+   },
+   "source": {
+    "label": "Wikipedia: Ciudad Perdida",
+    "url": "https://en.wikipedia.org/wiki/Ciudad_Perdida"
+   }
+  },
+  {
+   "kind": "desert",
+   "name": {
+    "en": "Richat Structure",
+    "de": "Richat-Struktur"
+   },
+   "lat": 21.1147,
+   "lon": -11.3943,
+   "spotKm": 25,
+   "countries": [
+    "MRT"
+   ],
+   "clues": {
+    "en": [
+     "A set of rings in the rock, 40 kilometres across. From the ground you would hardly notice that you are standing in it.",
+     "It was first taken for the crater of a meteorite. Studies in the 1960s found no trace of an impact.",
+     "The rings are the edges of rock layers that were pushed up into a dome and then worn flat. The oldest rock lies in the middle.",
+     "It lies in the Sahara, on a rocky plateau in the middle of Mauritania."
+    ],
+    "de": [
+     "Ringe im Fels, 40 Kilometer im Durchmesser. Vom Boden aus merkt man kaum, dass man mittendrin steht.",
+     "Zuerst hielt man es für den Krater eines Meteoriten. Untersuchungen in den 1960er Jahren fanden keine Spur eines Einschlags.",
+     "Die Ringe sind die Kanten von Gesteinsschichten, die zu einer Kuppel aufgewölbt und dann abgetragen wurden. Das älteste Gestein liegt in der Mitte.",
+     "Es liegt in der Sahara, auf einer felsigen Hochebene in der Mitte Mauretaniens."
+    ]
+   },
+   "title": {
+    "en": "The Eye of the Sahara",
+    "de": "Das Auge der Sahara"
+   },
+   "story": {
+    "en": "People call it the Eye of the Sahara or the Eye of Africa. It began with molten rock that pushed up from below without breaking through and bent the layers above it into a dome. Erosion then cut the dome down, and what is left are concentric rings, slightly elliptical, with the oldest layers exposed at the centre. Inside, geologists find rocks altered by hot fluids, and around it exceptional numbers of stone tools from the Old Stone Age. The international union of geologists counts it among the hundred geological sites of the highest scientific value. Some people place Atlantis here. That belongs to the fringe.",
+    "de": "Man nennt es das Auge der Sahara oder das Auge Afrikas. Am Anfang stand geschmolzenes Gestein, das von unten nach oben drückte, ohne durchzubrechen, und die Schichten darüber zu einer Kuppel bog. Die Erosion trug die Kuppel dann ab. Geblieben sind konzentrische Ringe, leicht elliptisch, mit den ältesten Schichten offen in der Mitte. Im Inneren finden Geologen Gestein, das heiße Lösungen verändert haben, und ringsum ungewöhnlich viele Steinwerkzeuge aus der Altsteinzeit. Der Weltverband der Geologen zählt den Ort zu den hundert geologischen Stätten von höchstem wissenschaftlichem Wert. Manche vermuten hier Atlantis. Das gehört ins Reich der Randtheorien."
+   },
+   "source": {
+    "label": "Wikipedia: Richat Structure",
+    "url": "https://en.wikipedia.org/wiki/Richat_Structure"
+   }
+  },
+  {
+   "kind": "reef",
+   "name": {
+    "en": "Great Blue Hole",
+    "de": "Great Blue Hole"
+   },
+   "lat": 17.3153,
+   "lon": -87.5344,
+   "spotKm": 25,
+   "countries": [
+    "BLZ"
+   ],
+   "clues": {
+    "en": [
+     "Divers have brought up stalactites from caves in its walls. They only grow in air, so this was once dry.",
+     "A circle of dark blue in a turquoise sea, 318 metres across and 124 metres deep.",
+     "Jacques Cousteau brought his ship Calypso here in 1971 to chart its depths, and named it one of the five best dive sites in the world.",
+     "It lies inside an atoll in the Caribbean Sea, off the coast of Belize."
+    ],
+    "de": [
+     "Taucher haben Tropfsteine aus Höhlen in seinen Wänden geholt. Die wachsen nur an der Luft, hier war es also einmal trocken.",
+     "Ein dunkelblauer Kreis in türkisem Meer, 318 Meter breit und 124 Meter tief.",
+     "Jacques Cousteau kam 1971 mit seinem Schiff Calypso her, um die Tiefe zu vermessen, und zählte den Ort zu den fünf besten Tauchplätzen der Welt.",
+     "Es liegt in einem Atoll im Karibischen Meer vor der Küste von Belize."
+    ]
+   },
+   "title": {
+    "en": "A cave that drowned",
+    "de": "Eine Höhle, die ertrunken ist"
+   },
+   "story": {
+    "en": "During the ice ages so much water was bound in ice that the sea stood far lower than today. In those times a cave formed here in several phases. Its stalactites show when: 153,000, 66,000, 60,000 and 15,000 years ago. When the ocean rose again, the cave was flooded, and what remains is a sinkhole in the shape of an almost perfect circle. Some of the stalactites hang five degrees off the vertical, all in the same direction. That is taken as a sign that the whole plateau beneath has tilted since they grew. The hole is part of the Belize Barrier Reef Reserve System, a World Heritage Site.",
+    "de": "In den Eiszeiten war so viel Wasser im Eis gebunden, dass das Meer viel tiefer stand als heute. In diesen Zeiten bildete sich hier in mehreren Phasen eine Höhle. Ihre Tropfsteine verraten, wann: vor 153.000, 66.000, 60.000 und 15.000 Jahren. Als der Ozean wieder stieg, lief die Höhle voll. Geblieben ist ein Einsturzloch in Form eines fast perfekten Kreises. Einige Tropfsteine hängen fünf Grad schief, alle in dieselbe Richtung. Das gilt als Zeichen dafür, dass sich das ganze Plateau darunter geneigt hat, seit sie gewachsen sind. Das Loch gehört zum Belize Barrier Reef, einem Weltnaturerbe."
+   },
+   "source": {
+    "label": "UNESCO World Heritage Centre: Belize Barrier Reef Reserve System",
+    "url": "https://whc.unesco.org/en/list/764"
+   }
+  }
+ ]
+}

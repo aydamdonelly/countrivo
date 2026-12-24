@@ -1,0 +1,118 @@
+/* The article below the board of a game (23 December 2026). Everything is open: a heading in the
+   words of a search, three steps on the game's own tint, scoring beside yesterday's answers,
+   questions, a short "about" and every other game as a tile in its colour. One column on a phone,
+   two or three from 900 px. Colours are tokens; the game's own come from [data-game]. */
+@layer components {
+  .ga { padding-top: 28px; padding-bottom: 8px; }
+  .ga-head { max-width: 760px; }
+  .ga-title { font-family: var(--font-display); font-weight: 600; font-size: 27px; line-height: 33px; text-wrap: balance; }
+  .ga-lead { margin-top: 12px; font-size: 17px; line-height: 27px; color: var(--color-ink); }
+  .ga-ways { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .ga-ways a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: var(--radius-btn); box-shadow: inset 0 0 0 1px var(--color-wait); font-size: 15px; line-height: 20px; font-weight: 600; }
+  @media (hover: hover) { .ga-ways a:hover { box-shadow: inset 0 0 0 1px var(--color-ink); } }
+  .ga-ways a:active { background: var(--color-line); }
+
+  .ga section { margin-top: 36px; }
+  .ga .ga-h { margin-bottom: 14px; }
+  .ga-note { color: var(--color-mute); font-size: 14px; line-height: 20px; }
+  .ga-label { margin-top: 16px; color: var(--color-mute); font-size: 13px; line-height: 18px; font-weight: 600; letter-spacing: 0.02em; }
+
+  /* three steps */
+  .ga-steps ol { display: grid; gap: 10px; list-style: none; margin: 0; padding: 0; }
+  /* On a phone the picture stands left of its sentence, as in the help sheet of the board. */
+  .ga-steps li { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 10fr); align-items: center; gap: 14px; padding: 12px; border-radius: var(--radius-card); background: var(--game-field, var(--color-card)); font-size: 15px; line-height: 21px; }
+  .ga-pic { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: var(--radius-ctl); box-shadow: 0 0 0 1px var(--color-line); background: var(--color-paper); }
+  .ga-step { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; text-wrap: pretty; }
+  .ga-num { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--game-accent, var(--color-wait)); font-family: var(--font-display); font-size: 18px; line-height: 1; font-weight: 600; }
+
+  /* scoring beside yesterday */
+  .ga-pair { display: grid; gap: 12px; margin-top: 12px; }
+  .ga .ga-card { margin-top: 0; padding: 20px; border-radius: var(--radius-card); background: var(--color-card); }
+  .ga-card > h3 { margin-bottom: 10px; }
+  .ga-scoring ul { list-style: none; margin: 0; padding: 0; }
+  .ga-scoring ul:not(.ga-jobs) li { position: relative; padding: 7px 0 7px 20px; font-size: 16px; line-height: 23px; }
+  .ga-scoring ul:not(.ga-jobs) li::before { content: ""; position: absolute; left: 2px; top: 15px; width: 8px; height: 8px; border-radius: 50%; background: var(--color-ink); }
+  .ga-jobs { display: grid; gap: 10px 12px; margin-top: 8px; }
+  @media (min-width: 480px) { .ga-jobs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .ga-jobs li { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .ga-jobs .clay-object { width: 44px; height: 44px; }
+  .ga-jobs b { display: block; font-size: 15px; line-height: 20px; font-weight: 600; }
+  .ga-jobs small { display: block; color: var(--color-mute); font-size: 13px; line-height: 17px; }
+  .ga-yesterday .ga-label { margin-top: 12px; }
+  .ga-answers { list-style: none; margin: 6px 0 0; padding: 0; }
+  .ga-answers li { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 6px 0; border-top: 1px solid var(--color-rule-field); font-size: 16px; line-height: 22px; }
+  .ga-answers li:first-child { border-top: 0; }
+  /* The name keeps its words whole, the figure beside it takes a second line: `Mauretanien`, `BIP gesamt 10,7 Milliarden US-Dollar`. */
+  .ga-answers b { flex: 1 1 auto; min-width: 0; font-weight: 600; overflow-wrap: break-word; }
+  .ga-answers b:not(:last-child) { flex-shrink: 0; max-width: 60%; }
+  .ga-answers li > span { display: inline-flex; align-items: center; gap: 8px; color: var(--color-mute); font-size: 14px; line-height: 20px; text-align: right; }
+  .ga-answer-one li { gap: 14px; }
+  .ga-answer-one b { font-family: var(--font-display); font-size: 26px; line-height: 32px; }
+  .ga-shade { flex: none; width: 22px; height: 14px; border-radius: var(--radius-chip); box-shadow: inset 0 0 0 1px var(--color-edge); }
+  @media (forced-colors: active) { .ga-shade { forced-color-adjust: none; border: 1px solid CanvasText; box-shadow: none; } }
+  .ga-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font-size: 15px; line-height: 20px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--color-faint); text-underline-offset: 4px; }
+  @media (hover: hover) { .ga-link:hover { text-decoration-color: var(--color-ink); } }
+
+  /* questions: open, in two columns where there is room */
+  .ga-questions dl { display: grid; gap: 22px; margin: 0; }
+  .ga-questions dt { font-size: 17px; line-height: 24px; font-weight: 600; }
+  .ga-questions dd { margin: 4px 0 0; color: var(--color-mute); font-size: 16px; line-height: 25px; }
+
+  /* about, and what goes with it */
+  .ga-about-grid { display: grid; gap: 8px; }
+  .ga-prose { max-width: 62ch; font-size: 16px; line-height: 26px; }
+  .ga-prose p + p { margin-top: 12px; }
+  .ga-about .ga-label { margin-top: 8px; }
+  .ga-further { list-style: none; margin: 0; padding: 0; }
+  .ga-further a { display: flex; align-items: center; min-height: 44px; padding: 8px 0; border-top: 1px solid var(--color-line); font-size: 16px; line-height: 22px; }
+  .ga-further li:first-child a { border-top: 0; }
+  .ga-further a::after { content: ""; flex: none; width: 8px; height: 8px; margin-left: auto; border-top: 2px solid var(--color-faint); border-right: 2px solid var(--color-faint); transform: rotate(45deg); }
+  @media (hover: hover) { .ga-further a:hover { text-decoration: underline; text-underline-offset: 4px; } }
+
+  /* the other games */
+  .ga-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; list-style: none; margin: 12px 0 0; padding: 0; }
+  .ga-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; height: 100%; min-height: 148px; padding: 12px 14px 14px; border-radius: var(--radius-card); background: var(--game-accent, var(--color-card)); box-shadow: var(--lift); color: var(--color-ink); }
+  .ga-tile .clay-object { width: 60px; height: 60px; }
+  .ga-tile-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+  .ga-tile-text b { font-family: var(--font-display); font-size: 18px; line-height: 23px; font-weight: 600; overflow-wrap: anywhere; }
+  .ga-tile-text > span { color: var(--color-mute-tile); font-size: 13px; line-height: 18px; }
+  .ga-tile small { color: var(--color-mute-tile); font-size: 12px; line-height: 16px; font-weight: 600; }
+  .ga-tile:active { transform: translateY(1px); }
+  .ga-tile:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { .ga-tile:active { transform: none; } }
+  .ga-app { margin-top: 28px; text-align: center; }
+
+  @media (min-width: 700px) {
+    .ga-steps ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .ga-steps li { display: flex; flex-direction: column; align-items: stretch; gap: 14px; padding: 14px; font-size: 16px; line-height: 23px; }
+    .ga-step { flex-direction: row; align-items: flex-start; gap: 12px; }
+    .ga-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .ga-pair:not(.ga-single) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 1024px) {
+    .ga { padding-top: 48px; }
+    .ga-title { font-size: 38px; line-height: 45px; }
+    .ga-lead { margin-top: 16px; font-size: 19px; line-height: 30px; }
+    .ga-ways { margin-top: 20px; }
+    .ga section { margin-top: 56px; }
+    .ga .ga-h { margin-bottom: 18px; }
+    .ga-pair { gap: 16px; margin-top: 16px; }
+    .ga .ga-card { padding: 28px; }
+    .ga-steps ol { gap: 16px; }
+    .ga-steps li { padding: 16px; }
+    .ga-questions dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 56px; }
+    .ga-about-grid { grid-template-columns: minmax(0, 1fr) 360px; gap: 56px; align-items: start; }
+    .ga-about .ga-label { margin-top: 0; }
+    .ga-tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+    .ga-tile { min-height: 172px; padding: 16px; }
+    .ga-tile .clay-object { width: 72px; height: 72px; }
+  }
+}
+
+/* The quiz pages (/quiz/{topic}, /world-map-quiz) still stand in the hero of the former game landing;
+   these rules stay for them until those pages bring their own. */
+@layer components {
+  /* Step pictures (26 November 2026): a crop of the real screen above each step; one column on a phone. */ /* 13 px above and below an 18 px line of text: a 44 px touch target that moves no line, as .prose a does */
+  .landing-lead { max-width: 62ch; margin: 0 0 24px; line-height: 1.6; }
+  .landing-lead + .landing-lead { margin-top: -12px; }
+}

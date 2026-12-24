@@ -1,18 +1,40 @@
 @layer components {
   .game-help-trigger, .game-help-close { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; flex:none; color:var(--color-ink); border-radius:var(--radius-ctl); }
   .game-help-trigger:hover, .game-help-close:hover { background:var(--color-card); }
-  .game-help-panel { display:none; width:min(400px, calc(100vw - 32px)); max-height:calc(100vh - 40px); max-height:calc(100dvh - 40px); overflow-y:auto; overscroll-behavior:contain; margin:auto; padding:28px; background:var(--color-paper); color:var(--color-ink); border:1px solid var(--color-line); border-radius:var(--radius-card); }
+  /* A phone shows the whole sheet at once: three rows, the picture on the left, its sentence on the right. */
+  .game-help-panel { display:none; width:min(420px, calc(100vw - 24px)); max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px); overflow-y:auto; overscroll-behavior:contain; margin:auto; padding:14px 16px 16px; background:var(--color-paper); color:var(--color-ink); border:1px solid var(--color-line); border-radius:var(--radius-card); }
   .game-help-panel:popover-open { display:block; }
   .game-help-scrim { position:fixed; inset:0; z-index:121; background:var(--color-scrim); }
   .game-help-panel.fallback-open { display:block; position:fixed; top:50%; left:50%; z-index:122; margin:0; transform:translate(-50%, -50%); }
   .game-help-panel::backdrop { background:var(--color-scrim); }
-  .game-help-close { position:absolute; top:8px; right:8px; }
-  .game-help-panel > .clay-object { width:64px; height:64px; }
-  .game-help-panel h2 { margin:8px 0 20px; }
-  .game-help-panel ol { display:flex; flex-direction:column; gap:16px; }
-  .game-help-panel li { display:flex; align-items:center; gap:12px; font-size:16px; line-height:24px; }
-  .game-help-panel li.has-pic { flex-direction:column; align-items:stretch; gap:10px; }
-  .game-help-panel .step-pic { display:block; width:100%; height:auto; aspect-ratio:4 / 3; border-radius:var(--radius-ctl); box-shadow:0 0 0 1px var(--color-line); background:var(--color-card); }
-  .game-help-panel .step-line { display:flex; align-items:center; gap:12px; }
-  .game-help-panel .step-n { display:inline-flex; width:28px; height:28px; flex:none; align-items:center; justify-content:center; border-radius:50%; background:var(--color-card); font-size:13px; font-weight:600; }
+  .game-help-close { position:absolute; top:6px; right:6px; }
+  .game-help-head { display:flex; align-items:center; gap:10px; min-height:44px; margin:0 44px 12px 0; }
+  .game-help-head .clay-object { width:44px; height:44px; flex:none; }
+  .game-help-kicker { font-size:12px; line-height:16px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:var(--color-mute); }
+  .game-help-head h2 { font-family:var(--font-display); font-size:22px; line-height:26px; font-weight:600; }
+  .game-help-steps { display:flex; flex-direction:column; gap:10px; }
+  .game-help-steps li { display:grid; grid-template-columns:minmax(0, 11fr) minmax(0, 10fr); align-items:center; gap:12px; }
+  /* The box has the picture's size before the picture is there. */
+  .game-help-steps .step-pic { display:block; aspect-ratio:4 / 3; overflow:hidden; border-radius:var(--radius-ctl); box-shadow:0 0 0 1px var(--color-line); background:var(--game-field, var(--color-card)); }
+  .game-help-steps .step-pic img { display:block; width:100%; height:100%; object-fit:cover; }
+  .game-help-steps .step-line { display:flex; flex-direction:column; align-items:flex-start; gap:6px; font-size:15px; line-height:20px; text-wrap:pretty; }
+  .game-help-steps .step-n { display:inline-flex; width:24px; height:24px; flex:none; align-items:center; justify-content:center; border-radius:50%; background:var(--color-ink); color:var(--color-paper); font-size:13px; font-weight:600; }
+  /* What a game adds to its three steps: below them, in the small voice. */
+  .game-help-more { margin-top:14px; padding-top:12px; border-top:1px solid var(--color-line); }
+  .game-help-more > :first-child { margin-top:0; padding-top:0; border-top:0; }
+  .game-help-panel .game-help-more :is(p, li, dt, dd) { font-size:14px; line-height:20px; }
+  .game-help-panel .game-help-more h3 { font-size:16px; line-height:22px; }
+  @media (max-width: 374px) {
+    .game-help-steps .step-line { font-size:14px; line-height:19px; }
+  }
+  /* A wide screen reads the three steps as a strip: picture above, sentence below. */
+  @media (min-width: 760px) {
+    .game-help-panel { width:min(760px, calc(100vw - 48px)); padding:20px 24px 24px; }
+    .game-help-close { top:10px; right:10px; }
+    .game-help-head { margin-bottom:16px; }
+    .game-help-steps { flex-direction:row; gap:16px; }
+    .game-help-steps li { display:flex; flex:1 1 0; flex-direction:column; align-items:stretch; gap:10px; min-width:0; }
+    .game-help-steps .step-line { flex-direction:row; gap:10px; font-size:15px; line-height:21px; }
+    .game-help-more { margin-top:18px; padding-top:14px; }
+  }
 }

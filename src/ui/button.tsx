@@ -27,7 +27,7 @@ interface BaseProps {
   children: ReactNode;
 }
 
-export type ButtonProps = BaseProps & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children" | "onClick">;
+type ButtonProps = BaseProps & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children" | "onClick">;
 
 /**
  * One button, four variants (25 November 2026 design pass, `docs/decisions.md`): primary

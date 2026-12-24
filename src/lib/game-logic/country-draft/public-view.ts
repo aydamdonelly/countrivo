@@ -1,23 +1,30 @@
 import { countryAt, figureAt, nextRound, scoreState } from "./engine";
 import { bestLine, bonusesOf, bonusTotalOf, fameOf, figureFit, whyLine, whySource } from "./scoring";
-import { draftPortraitCredit } from "@/lib/data/loader";
+import { safeCareerLine, spokenCareerLine } from "./career-ratings";
+import { personName, personNote, personRole, whyLineDe } from "./german";
 import { draftCountrySlug, draftHomelandTotals } from "@/lib/data/draft";
+import { countryName } from "@/i18n/countries";
+import { DEFAULT_LOCALE, type Locale } from "@/i18n/locale";
 import type { DraftBonuses, DraftFigure, DraftPhase, DraftPick, DraftState, SeatIdx } from "./types";
 import { seatIndex } from "./types";
 
+/*
+ * Everything a browser gets to know of a draft. Texts are in the reader's language: the name in its usual
+ * form, the role, the note, the sentence why a seat scored, the country. Region names stay as the data spells
+ * them and are looked up by the page, which knows its language.
+ */
 export interface DraftPersonView {
+  /** In the reader's language: `Friedrich der Große`. */
   name: string;
   slug: string;
   portrait: boolean;
-  identity: string;
+  /** What they were in one or two words: `General`, `Sängerin`. Says what somebody did, never which job fits. */
+  role: string;
   born: number | null;
   died: number | null;
   activeFrom: number | null;
   activeUntil: number | null;
   era: DraftFigure["era"];
-  photoAuthor: string;
-  photoLicence: string;
-  photoSource: string;
 }
 export interface DraftCountryView { iso3: string; iso2: string; slug: string; name: string; region: string; }
 export interface DraftAppointmentView {
@@ -28,6 +35,8 @@ export interface DraftAppointmentView {
   fit: number;
   fame: number;
   points: number;
+  /** What they were, as one sentence without its full stop: only a seated person carries it. */
+  note: string;
   why: string;
   source: string;
   /**
@@ -40,6 +49,7 @@ export interface DraftPassedPerson {
   name: string;
   slug: string;
   portrait: boolean;
+  role: string;
   best: { seat: SeatIdx; fit: number; fame: number; points: number; why: string; source: string } | null;
 }
 export interface DraftReviewRound {
@@ -74,17 +84,25 @@ export interface DraftView {
   review: DraftReview | null;
   /** Only the next country's names, never its unopened people or their points. */
   nextView?: DraftView;
+  /** The best single seat of yesterday's board, for the line under the first three countries. Added by the page, never by a move. */
+  yesterday?: DraftBestSeat | null;
+}
+/** One seat told as a moment: who, where, how many points. */
+export interface DraftBestSeat { name: string; seat: SeatIdx; points: number }
+
+function publicPerson(person: DraftFigure, locale: Locale): DraftPersonView {
+  return { name: personName(person, locale), slug: person.slug, portrait: person.portrait, role: personRole(person, locale), born: person.born, died: person.died, activeFrom: person.activeFrom, activeUntil: person.activeUntil, era: person.era };
 }
 
-function publicPerson(person: DraftFigure): DraftPersonView {
-  const credit = draftPortraitCredit(person.slug);
-  return { name: person.name, slug: person.slug, portrait: person.portrait, identity: person.died === null ? "Public figure" : "Historical figure", born: person.born, died: person.died, activeFrom: person.activeFrom, activeUntil: person.activeUntil, era: person.era, photoAuthor: credit?.author ?? "Wikimedia Commons", photoLicence: credit?.licence ?? "", photoSource: credit?.url ?? "https://commons.wikimedia.org" };
+/** Why a seat scored what it scored. English says the sourced career line, worded by its fit, the way a person would; German says what the person was and how that meets the job. */
+function why(person: DraftFigure, seat: SeatIdx, fit: number, locale: Locale): string {
+  return locale === "de" ? whyLineDe(person, seat, fit) : spokenCareerLine(safeCareerLine(whyLine(person, seat, fit), seat, fit), seat, fit);
 }
 
-function appointmentView(state: DraftState, pick: DraftPick): DraftAppointmentView {
+function appointmentView(state: DraftState, pick: DraftPick, locale: Locale): DraftAppointmentView {
   const selectedCountry = countryAt(state.board, pick);
   const person = figureAt(state.board, pick);
-  const view: DraftAppointmentView = { round: pick.round, seat: pick.seat, person: publicPerson(person), country: { iso3: selectedCountry.iso3, iso2: selectedCountry.iso2, slug: draftCountrySlug(selectedCountry.iso3), name: selectedCountry.name, region: selectedCountry.region }, fit: pick.fit, fame: pick.standingPoints, points: pick.points, why: whyLine(person, pick.seat, pick.fit), source: whySource(person, pick.seat) };
+  const view: DraftAppointmentView = { round: pick.round, seat: pick.seat, person: publicPerson(person, locale), country: { iso3: selectedCountry.iso3, iso2: selectedCountry.iso2, slug: draftCountrySlug(selectedCountry.iso3), name: countryName(locale, selectedCountry.iso3, selectedCountry.name), region: selectedCountry.region }, fit: pick.fit, fame: pick.standingPoints, points: pick.points, note: personNote(person, locale), why: why(person, pick.seat, pick.fit, locale), source: whySource(person, pick.seat) };
   const better = betterOpenSeat(state, pick, person);
   if (better) view.better = better;
   return view;
@@ -103,14 +121,14 @@ function betterOpenSeat(state: DraftState, pick: DraftPick, person: DraftFigure)
   return best;
 }
 
-function reviewOf(state: DraftState, unlocked: boolean): DraftReview | null {
+function reviewOf(state: DraftState, unlocked: boolean, locale: Locale): DraftReview | null {
   if (state.phase !== "done") return null;
   const rounds = state.seats.flatMap((pick) => {
     if (!pick) return [];
     const round = state.board.rounds[pick.round];
     const country = round.countries[pick.countryIdx];
-    const countryView = (item: typeof country): DraftCountryView => ({ iso3: item.iso3, iso2: item.iso2, slug: draftCountrySlug(item.iso3), name: item.name, region: item.region });
-    return [{ round: pick.round, country: countryView(country), seatedName: country.pool[pick.poolIdx].name,
+    const countryView = (item: typeof country): DraftCountryView => ({ iso3: item.iso3, iso2: item.iso2, slug: draftCountrySlug(item.iso3), name: countryName(locale, item.iso3, item.name), region: item.region });
+    return [{ round: pick.round, country: countryView(country), seatedName: personName(country.pool[pick.poolIdx], locale),
       unopenedCountries: round.countries.filter((_, index) => index !== pick.countryIdx).map(countryView),
       passedPeople: country.pool.filter((_, index) => index !== pick.poolIdx).map((person): DraftPassedPerson => {
         let best: DraftPassedPerson["best"] = null;
@@ -118,41 +136,41 @@ function reviewOf(state: DraftState, unlocked: boolean): DraftReview | null {
           const seat = seatIndex(index);
           if (seat === null) continue;
           const fit = figureFit(person, seat), fame = fameOf(person);
-          if (!best || fit + fame > best.points) best = { seat, fit, fame, points: fit + fame, why: whyLine(person, seat, fit), source: whySource(person, seat) };
+          if (!best || fit + fame > best.points) best = { seat, fit, fame, points: fit + fame, why: why(person, seat, fit, locale), source: whySource(person, seat) };
         }
-        return { name: person.name, slug: person.slug, portrait: person.portrait, best };
+        return { name: personName(person, locale), slug: person.slug, portrait: person.portrait, role: personRole(person, locale), best };
       }) }];
   }).sort((left, right) => left.round - right.round);
   const best = unlocked ? bestLine(state.board.rounds) : null;
   const bonuses = best ? bonusesOf(best.picks) : null;
   return { unlocked, rounds, optimal: best && bonuses ? { score: best.score, gap: best.score - scoreState(state).score,
-    seats: best.picks.map((pick) => appointmentView(state, pick)), bonuses, bonusTotal: bonusTotalOf(bonuses) } : null };
+    seats: best.picks.map((pick) => appointmentView(state, pick, locale)), bonuses, bonusTotal: bonusTotalOf(bonuses) } : null };
 }
 
 /** Context is supplied by the server, never an action argument or browser-controlled flag. */
-export function draftReviewView(state: DraftState, context: { mode: "daily" | "practice"; dateKey: string; today: string }): DraftView {
-  return draftView(state, context.mode === "practice" || context.dateKey < context.today);
+export function draftReviewView(state: DraftState, context: { mode: "daily" | "practice"; dateKey: string; today: string }, locale: Locale = DEFAULT_LOCALE): DraftView {
+  return draftView(state, context.mode === "practice" || context.dateKey < context.today, true, locale);
 }
 
 /** Whitelist instead of deleting fields: unopened people and uncommitted values never cross RSC. */
-export function draftView(state: DraftState, reviewUnlocked = false, preview = true): DraftView {
+export function draftView(state: DraftState, reviewUnlocked = false, preview = true, locale: Locale = DEFAULT_LOCALE): DraftView {
   const round = state.board.rounds[state.round];
   const country = state.country === null ? null : round?.countries[state.country];
   const scored = scoreState(state);
-  const seats = state.seats.map((pick) => pick ? appointmentView(state, pick) : null);
+  const seats = state.seats.map((pick) => pick ? appointmentView(state, pick, locale) : null);
   const view: DraftView = {
     round: state.round, phase: state.phase,
-    country: country ? { iso3: country.iso3, iso2: country.iso2, slug: draftCountrySlug(country.iso3), name: country.name, region: country.region } : null,
-    countries: state.phase === "country" ? round.countries.map((c) => ({ iso3: c.iso3, iso2: c.iso2, slug: draftCountrySlug(c.iso3), name: c.name, region: c.region })) : [],
-    people: country && state.phase !== "done" ? country.pool.map(publicPerson) : [],
+    country: country ? { iso3: country.iso3, iso2: country.iso2, slug: draftCountrySlug(country.iso3), name: countryName(locale, country.iso3, country.name), region: country.region } : null,
+    countries: state.phase === "country" ? round.countries.map((c) => ({ iso3: c.iso3, iso2: c.iso2, slug: draftCountrySlug(c.iso3), name: countryName(locale, c.iso3, c.name), region: c.region })) : [],
+    people: country && state.phase !== "done" ? country.pool.map((person) => publicPerson(person, locale)) : [],
     seats, score: scored.score, fitTotal: scored.fitTotal, fameTotal: scored.standingTotal, bonusTotal: scored.bonusTotal, bonuses: scored.bonuses,
     regions: [...new Set(seats.flatMap((seat) => seat ? [seat.country.region] : []))],
     early: seats.some((seat) => seat?.person.era === "early"), recent: seats.some((seat) => seat?.person.era === "recent"), lastSeat: state.lastSeat,
     geography: draftHomelandTotals(seats.flatMap((seat) => seat ? [seat.country.iso3] : [])),
-    review: reviewOf(state, reviewUnlocked),
+    review: reviewOf(state, reviewUnlocked, locale),
   };
   if (preview && state.phase === "seated" && state.round < 4) {
-    view.nextView = draftView(nextRound(state), reviewUnlocked, false);
+    view.nextView = draftView(nextRound(state), reviewUnlocked, false, locale);
   }
   return view;
 }

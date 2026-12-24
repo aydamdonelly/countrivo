@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/ui/link";
 import { surprisingPositions } from "@/lib/data/surprising";
 import { isGuessStat } from "@/lib/game-logic/stat-guesser/engine";
 import { isHoLStat } from "@/lib/game-logic/higher-or-lower/stats";
@@ -17,6 +17,7 @@ import { GameRow } from "@/ui/game-row";
 import { PageTitle } from "@/ui/page-title";
 import { RankTable, type RankRow } from "@/ui/rank-table";
 import { SectionHead } from "@/ui/section-head";
+import { PageMain } from "@/ui/page-main";
 import { SiteFoot } from "@/ui/site-foot";
 import { StatIcon } from "@/ui/icons/stat";
 import { type GameSlug } from "@/ui/types";
@@ -25,7 +26,7 @@ import "./category-discovery.css";
 
 const TEST_YOURSELF: readonly { slug: GameSlug; title: string; meta: string }[] = [
   { slug: "blind-pick", title: "Blind Pick", meta: "put eight countries on their best stat" },
-  { slug: "country-draft", title: "Country Draft", meta: "five seats, five people, one map" },
+  { slug: "country-draft", title: "Country Draft", meta: "five jobs, five people, one map" },
   { slug: "higher-or-lower", title: "Higher or Lower", meta: "call which country ranks higher" },
   { slug: "stat-guesser", title: "Stat Guesser", meta: "guess the number, closest wins" },
 ];
@@ -78,7 +79,7 @@ export function CategoryPage({ category }: { category: Category }) {
   }));
 
   return (
-    <>
+    <><PageMain>
       <div className="split">
         <div className="col">
           <div data-o="1">
@@ -143,7 +144,7 @@ export function CategoryPage({ category }: { category: Category }) {
         </div>
       </div>
 
-      <SiteFoot />
+      </PageMain><SiteFoot />
     </>
   );
 }

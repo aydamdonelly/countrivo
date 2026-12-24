@@ -25,7 +25,12 @@ page.on('pageerror',error=>errors.push(error.message));
 const respond=(route,value)=>route.fulfill({status:200,contentType:'text/x-component',body:`0:{"a":"$@1","f":""}\n1:${JSON.stringify(value)}\n`});
 await page.route('**/*',async route=>{
  const request=route.request();
- if(request.method()==='POST') { posts++; return request.headers()['next-action'] && handler ? handler(route,request) : route.abort('failed'); }
+ if(request.method()==='POST') {
+  // The usage beacon is an action of its own and sends a list: it is answered and is no move of a game.
+  let first; try { first=JSON.parse(request.postData()??'null')?.[0]; } catch { first=undefined; }
+  if(request.headers()['next-action'] && Array.isArray(first)) return respond(route,true);
+  posts++; return request.headers()['next-action'] && handler ? handler(route,request) : route.abort('failed');
+ }
  if(new URL(request.url()).origin!==new URL(base).origin)return route.abort();
  return route.continue();
 });
@@ -38,7 +43,8 @@ try {
  if(!reportOnly) {
  await open('/games/geo-wordle/play?mode=practice','#geo-guess');
  const input=page.getByRole('combobox',{name:'Country',exact:true});
- check((await page.locator('.gw-start').textContent()).includes('hidden country in 6 guesses'),'GeoWordle names the goal and attempt limit');
+ // The table redesign (23 December 2026): the bar counts the rows, the first row says what a guess shows.
+ check((await page.locator('.gw-tip').textContent())==='Choose a country, or type its name'&&await page.locator('.gw-row').count()===6&&(await page.locator('.play-bar').innerText()).replace(/\s+/g,' ').includes('1 of 6'),'GeoWordle names the first move and shows its six rows');
  before=posts;
  await input.fill('con'); await input.press('Shift+Tab');
  check(await input.inputValue()==='con','Shift+Tab preserves partial country text');
@@ -60,14 +66,14 @@ try {
  await input.fill('Fran'); await input.press('ArrowDown');
  check(await input.inputValue()==='Fran' && posts===before,'ArrowDown only highlights a suggestion');
  await input.fill('France'); await page.getByRole('option',{name:'France',exact:true}).click();
- await page.waitForFunction(()=>document.querySelectorAll('.gw-row:not(.gw-pending)').length===1);
+ await page.waitForFunction(()=>document.querySelectorAll('.gw-row[data-state="told"]').length===1);
  check(posts===before+1,'Pointer suggestion commits exactly one guess');
  check(await input.inputValue()==='','The field clears after the chosen guess');
  await input.fill('Japan'); await input.press('ArrowDown'); await input.press('Enter');
- await page.waitForFunction(()=>document.querySelectorAll('.gw-row:not(.gw-pending)').length===2);
+ await page.waitForFunction(()=>document.querySelectorAll('.gw-row[data-state="told"]').length===2);
  check(posts===before+2,'Keyboard suggestion (ArrowDown, Enter) commits exactly one guess');
- await input.fill('Chile'); await page.getByRole('button',{name:'Guess',exact:true}).click();
- await page.waitForFunction(()=>document.querySelectorAll('.gw-row:not(.gw-pending)').length===3);
+ await input.fill('Chile'); await page.getByRole('button',{name:'Guess Chile',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelectorAll('.gw-row[data-state="told"]').length===3);
  check(posts===before+3,'Guess explicitly commits a typed full name once');
  await page.screenshot({path:`${out}/geo-confirmed-selection.png`,fullPage:true});
 
@@ -75,15 +81,23 @@ try {
  const slider=page.getByRole('slider');
  const initial=await slider.getAttribute('aria-valuenow');
  await page.getByRole('button',{name:'How to play Stat Guesser',exact:true}).focus();
- await page.keyboard.press('ArrowRight'); await page.keyboard.press('Home'); await page.keyboard.press('End');
- check(await slider.getAttribute('aria-valuenow')===initial,'Stat navigation keys outside slider do not alter a guess');
- await slider.focus(); await slider.press('ArrowRight');
- check(await slider.getAttribute('aria-valuenow')!==initial,'Focused slider responds to ArrowRight');
+ // Home and End belong to the page while the focus is elsewhere; left and right set the number from anywhere on the
+ // board (24 December 2026) and bring the focus to the slider, without moving the page.
+ await page.keyboard.press('Home'); await page.keyboard.press('End');
+ check(await slider.getAttribute('aria-valuenow')===initial,'Stat Home and End outside the slider do not alter a guess');
+ // End sent the page down, and a browser scrolls for a key over several frames: the page is brought back once it rests.
+ await page.waitForTimeout(500); await page.evaluate(()=>window.scrollTo(0,0)); await page.waitForFunction(()=>scrollY===0);
+ await page.getByRole('button',{name:'How to play Stat Guesser',exact:true}).focus();
+ await page.keyboard.press('ArrowRight'); await page.waitForTimeout(150);
+ check(await slider.getAttribute('aria-valuenow')!==initial&&await slider.evaluate(element=>document.activeElement===element)&&await page.evaluate(()=>scrollY)===0,'ArrowRight outside the slider sets the number, brings the focus to the slider and leaves the page where it is');
+ const outside=await slider.getAttribute('aria-valuenow');
+ await slider.press('ArrowRight');
+ check(await slider.getAttribute('aria-valuenow')!==outside,'Focused slider responds to ArrowRight');
  await slider.press('Home'); check(await slider.getAttribute('aria-valuenow')==='0','Focused slider Home reaches minimum');
  await slider.press('End'); check(await slider.getAttribute('aria-valuenow')===await slider.getAttribute('aria-valuemax'),'Focused slider End reaches maximum');
  await page.screenshot({path:`${out}/stat-focused-controls.png`,fullPage:true});
 
- await open('/games/higher-or-lower/play?mode=practice','.qr-call');
+ await open('/games/higher-or-lower/play?mode=practice','.hl-call');
  before=posts;
  await page.getByRole('button',{name:'How to play Higher or Lower',exact:true}).focus();
  for(const key of ['h','l','n','1','ArrowUp','ArrowDown'])await page.keyboard.press(key);
@@ -96,27 +110,34 @@ try {
  };
  await page.getByRole('button',{name:'Higher',exact:true}).focus(); await page.keyboard.press('Enter');
  await page.getByRole('button',{name:'Next',exact:true}).waitFor();
- await page.waitForFunction(()=>document.activeElement?.closest('.qr-call-controls')?.textContent==='Next');
+ await page.waitForFunction(()=>document.activeElement?.closest('.hl-controls')?.textContent==='Next');
  check(posts===before+1,'Native answer activation commits once');
- check(await page.locator('.qr-higher [role=status]').textContent()!=='','Higher/Lower announces its revealed outcome');
- // Game clarity pass: the comparison is the reveal sentence under the cards ("You said higher. ..."), not a note beside the source.
- check(await page.locator('.qr-verdict-line').isVisible() && /^You said (higher|lower)\./.test(await page.locator('.qr-verdict-line').textContent()),'Comparison explanation is visible without opening details');
+ check(await page.locator('.hl [role=status]').textContent()!=='','Higher/Lower announces its revealed outcome');
+ // The verdict stands where the question stood ("Right. Chad is lower."), not in a note beside the source.
+ await page.locator('.hl-verdict').waitFor();
+ check(/^(Right|Wrong)\. .+ (is|are) (higher|lower|larger|smaller|more|fewer)/.test((await page.locator('.hl-verdict').textContent()).replace(/\u00a0/g,' ')),'Comparison explanation is visible without opening details');
  check(await page.getByRole('button',{name:'Next',exact:true}).evaluate(element=>document.activeElement===element),'Keyboard reveal focuses Next');
+ await page.waitForTimeout(450); // the frame takes a press as "go on" 350 ms after the verdict (use-telling.ts)
  await page.keyboard.press('Enter'); await page.getByRole('button',{name:'Higher',exact:true}).waitFor();
- await page.waitForFunction(()=>document.activeElement?.matches('.qr-call:not([disabled])'));
- check(await page.getByRole('button',{name:'Higher',exact:true}).evaluate(element=>document.activeElement===element),'Keyboard Next focuses a choice in the new round');
+ await page.waitForFunction(()=>document.activeElement?.matches('.hl-call:not([disabled])'));
+ // Lower stands first (left) in the new dock, so that is where focus lands.
+ check(await page.getByRole('button',{name:'Lower',exact:true}).evaluate(element=>document.activeElement===element),'Keyboard Next focuses the first choice in the new round');
 
  for(const slug of ['country-draft','blind-pick']) {
-  await open(`/games/${slug}/play?mode=practice`,slug==='country-draft'?'.dr-country-card':'.bp-slot.open');
-  before=posts; await page.locator('main a[href]').first().focus();
+  await open(`/games/${slug}/play?mode=practice`,slug==='country-draft'?'.dr-country':'.bp-tiles > li[data-state="open"] button');
+  // A link that is really there: the first one in the markup is hidden on a phone, and a focus that lands nowhere
+  // tests nothing. In Country Draft a digit takes a country for good, so it must not do that from a link.
+  before=posts; await page.locator('main a[href]:visible').first().focus();
+  check(await page.evaluate(()=>document.activeElement?.tagName==='A'),`${slug}: the focus is on a link`);
   for(const key of ['1','2','n'])await page.keyboard.press(key);
   check(posts===before,`${slug} ignores global character keys`);
  }
 
  }
- await open('/games/flag-quiz/leaderboard?date=2026-10-19','.lb-report');
+ // Today's board of the local database: its made-up players (POST /__players on the database port) carry the controls.
+ await open('/games/flag-quiz/leaderboard','.lb-report');
  const trigger=page.locator('.lb-report[aria-label^="Report or block"]').first();
- check(await trigger.count()===1,'Existing read-only board supplies a report-control fixture');
+ check(await trigger.count()===1,'Today\'s local board supplies a named player with a report control');
  await trigger.focus(); await page.keyboard.press('Enter');
  const panel=page.getByRole('form',{name:/Report or block/});
  await page.waitForFunction(()=>document.activeElement?.matches('.lb-report-form'));
@@ -144,16 +165,16 @@ try {
  for(const slug of ['flag-quiz','speed-flags']) {
   await page.setViewportSize({width:320,height:568});
   // Flag Quiz practice is the twenty-second sprint (check-flag-sprint-ui covers its 320 px layout); the ten-flag answer buttons live on as the Europe flags practice.
-  await open(`/games/${slug}/play?mode=practice${slug==='flag-quiz'?'&region=europe':''}`,slug==='flag-quiz'?'.fq-opt':'.sf-start');
+  await open(`/games/${slug}/play?mode=practice${slug==='flag-quiz'?'&region=europe':''}`,slug==='flag-quiz'?'.fs-opt':'.sf-start');
   if(slug==='speed-flags')await page.getByRole('button',{name:'Start',exact:true}).click();
   check(await page.getByAltText('Flag to identify',{exact:true}).isVisible(),`${slug} gives the quiz image a neutral accessible identity`);
-  const selector=slug==='flag-quiz'?'.fq-opt':'.sf-opt';
+  const selector=slug==='flag-quiz'?'.fs-opt':'.sf-opt',labelClass=slug==='flag-quiz'?'.fs-opt-name':'.lbl';
   for(const textPercent of [100,200]) {
-   await page.evaluate(({selector,longNames,textPercent})=>{
-    document.querySelectorAll(`${selector} .lbl`).forEach((label,index)=>{label.textContent=longNames[index%longNames.length];});
+   await page.evaluate(({selector,labelClass,longNames,textPercent})=>{
+    document.querySelectorAll(`${selector} ${labelClass}`).forEach((label,index)=>{label.textContent=longNames[index%longNames.length];});
     document.querySelectorAll(selector).forEach(element=>{element.style.fontSize=`${16*textPercent/100}px`;});
-   },{selector,longNames,textPercent});
-   const layout=await page.locator(selector).evaluateAll(buttons=>buttons.map(button=>{const label=button.querySelector('.lbl');return{text:label.textContent,labelFits:label.scrollWidth<=label.clientWidth+1,right:button.getBoundingClientRect().right,height:button.getBoundingClientRect().height};}));
+   },{selector,labelClass,longNames,textPercent});
+   const layout=await page.locator(selector).evaluateAll((buttons,labelClass)=>buttons.map(button=>{const label=button.querySelector(labelClass);return{text:label.textContent,labelFits:label.scrollWidth<=label.clientWidth+1,right:button.getBoundingClientRect().right,height:button.getBoundingClientRect().height};}),labelClass);
    check(layout.every(row=>row.labelFits&&row.right<=320&&row.height>=44),`${slug}: full country labels fit320px at${textPercent}% text`);
    check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${slug}: no horizontal overflow at${textPercent}% text`);
    results.push({slug,viewport:320,textPercent,layout,fixture:'Actual local component and CSS; names replaced with real sovereign-pool names without game actions.'});

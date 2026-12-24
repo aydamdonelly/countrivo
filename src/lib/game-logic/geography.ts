@@ -1,7 +1,7 @@
 import { geography } from '@/lib/data/loader';
 
 export interface GeoPoint { lat: number; lng: number }
-export interface BorderDistance { km: number; nearest: GeoPoint; inside: boolean }
+interface BorderDistance { km: number; nearest: GeoPoint; inside: boolean }
 type Vector = readonly [number, number, number];
 const EARTH_KM = 6371;
 const rad = (n: number): number => n * Math.PI / 180;
@@ -14,12 +14,6 @@ function vector(p: GeoPoint): Vector { const lat=rad(p.lat),lng=rad(p.lng); retu
 function point(v: Vector): GeoPoint { return {lat:deg(Math.asin(Math.max(-1,Math.min(1,v[2])))),lng:deg(Math.atan2(v[1],v[0]))}; }
 const angle = (a: Vector,b: Vector): number => Math.atan2(length(cross(a,b)),Math.max(-1,Math.min(1,dot(a,b))));
 export function greatCircleKm(a: GeoPoint,b: GeoPoint): number { return EARTH_KM * angle(vector(a),vector(b)); }
-export function bearingBetween(a: GeoPoint,b: GeoPoint): number {
- const phi1=rad(a.lat),phi2=rad(b.lat),dl=rad(b.lng-a.lng);
- return (deg(Math.atan2(Math.sin(dl)*Math.cos(phi2),Math.cos(phi1)*Math.sin(phi2)-Math.sin(phi1)*Math.cos(phi2)*Math.cos(dl)))+360)%360;
-}
-export function mapPoint(p: GeoPoint): { x:number; y:number } { return {x:(p.lng+180)*2,y:(85-p.lat)*2}; }
-export function pointFromMap(x:number,y:number): GeoPoint { return {lat:Math.max(-65,Math.min(85,85-y/2)),lng:Math.max(-180,Math.min(180,x/2-180))}; }
 function insideRing(pin:GeoPoint,ring:readonly number[][]):boolean {
  if(ring.length<3) return false;
  const unwrapped: GeoPoint[]=[]; let previous=ring[0][0];
@@ -71,4 +65,37 @@ export function borderDistanceKm(iso3:string,otherIso3:string):number|null {
  for(const vertex of a){const distance=distanceToCountry(vertex,otherIso3);if(distance)nearest=Math.min(nearest,distance.km);if(nearest===0)return 0;}
  for(const vertex of b){const distance=distanceToCountry(vertex,iso3);if(distance)nearest=Math.min(nearest,distance.km);if(nearest===0)return 0;}
  return Number.isFinite(nearest)?Math.round(nearest):null;
+}
+
+export interface MapBox { minX:number; minY:number; maxX:number; maxY:number }
+const partCache=new Map<string,MapBox|null>();
+/**
+ * The part of a country (mainland, an island, an overseas department) that lies nearest another country, as a
+ * box on the flat map. A distance between two countries is measured from that part, so a map that draws "within
+ * 850 km of France" must draw it around that part and not around French Guiana. Null for a part that crosses
+ * the date line. Kept per pair: a board asks for the same pair on every view.
+ */
+export function nearestPartBox(iso3:string,otherIso3:string):MapBox|null {
+ const key=`${iso3}:${otherIso3}`,known=partCache.get(key);
+ if(known!==undefined)return known;
+ const shape=geography.countries[iso3],other=geography.countries[otherIso3];
+ let box:MapBox|null=null;
+ if(shape&&other){
+  let best=Infinity,nearest:number[][]|null=null;
+  // A corner of the other country's parts stands in for it: exact enough to choose between parts that lie oceans apart.
+  const marks:Vector[]=other.polygons.flatMap(polygon=>{const ring=polygon[0],step=Math.max(1,Math.floor(ring.length/24));return ring.filter((_,i)=>i%step===0).map(([lng,lat])=>vector({lat,lng}));});
+  for(const polygon of shape.polygons){
+   const ring=polygon[0];let km=Infinity;
+   for(const [lng,lat] of ring){const v=vector({lat,lng});for(const mark of marks){const d=angle(v,mark)*EARTH_KM;if(d<km)km=d;}}
+   if(km<best){best=km;nearest=ring;}
+  }
+  if(nearest){
+   const xs=nearest.map(c=>(c[0]+180)*2),ys=nearest.map(c=>(85-c[1])*2);
+   const found={minX:Math.floor(Math.min(...xs)),minY:Math.floor(Math.min(...ys)),maxX:Math.ceil(Math.max(...xs)),maxY:Math.ceil(Math.max(...ys))};
+   box=found.maxX-found.minX<360?found:null;
+  }
+ }
+ if(partCache.size>4000)partCache.clear();
+ partCache.set(key,box);
+ return box;
 }

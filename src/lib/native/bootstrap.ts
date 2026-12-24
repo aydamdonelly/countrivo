@@ -1,4 +1,5 @@
 import { Capacitor } from "@capacitor/core";
+import { reminderPath } from "@/features/reach/reminder-push";
 import { registerHapticDriver, type HapticType } from "@/hooks/use-juice";
 
 let started = false;
@@ -64,6 +65,14 @@ export function bootstrapNative(
     void App.addListener("appUrlOpen", ({ url }) => openLink(url)).catch(() => {});
     void App.getLaunchUrl().then(launch => { if (launch?.url) openLink(launch.url); }).catch(() => {});
   }).catch(() => {});
+
+  // A tap on the daily reminder opens what its sentence names: the home or one game, never another address.
+  // Listening asks iOS for nothing; the permission dialog belongs to the question in the app.
+  void import("@capacitor/push-notifications").then(({ PushNotifications }) => PushNotifications.addListener("pushNotificationActionPerformed", ({ notification }) => {
+    const data: unknown = notification.data;
+    const target = reminderPath(typeof data === "object" && data !== null && "path" in data ? data.path : null);
+    if (target && new URL(target, window.location.href).href !== window.location.href) window.location.assign(target);
+  })).catch(() => {});
 
   // Offline detection (a remote-URL WebView blanks with no network).
   void import("@capacitor/network").then(({ Network }) => {

@@ -14,10 +14,8 @@
  */
 import { mulberry32 } from "@/lib/seeded-random";
 import {
-  DOUBLE_FROM,
   FLAG_COUNT,
   MAX_POINTS,
-  OPTION_COUNT,
   answerQuestion,
   createFlagQuiz,
   hits,
@@ -36,13 +34,12 @@ export interface QuizState {
 
 export type QuizAction = { t: "answer"; i: number } | { t: "advance"; ui: true };
 
-export const QUIZ_QUESTIONS = FLAG_COUNT;
-export const QUIZ_OPTIONS = OPTION_COUNT;
+const QUIZ_QUESTIONS = FLAG_COUNT;
 export const QUIZ_MAX = MAX_POINTS;
 /** The reveal holds 1.2 s, then advances (concept 5.4). */
-export const QUIZ_FEEDBACK_MS = 1200;
+const QUIZ_FEEDBACK_MS = 1200;
 
-export const ADVANCE: QuizAction = { t: "advance", ui: true };
+const ADVANCE: QuizAction = { t: "advance", ui: true };
 
 /** Commits the held pick through the engine; a no-op when nothing is pending. */
 function commit(s: QuizState): QuizState {
@@ -54,13 +51,8 @@ export function currentQuestion(s: QuizState) {
   return s.g.questions[s.g.currentQuestion];
 }
 
-/** True from flag 8 on: the meta "Counts double" sits above the flag. */
-export function countsDouble(s: QuizState): boolean {
-  return s.g.currentQuestion >= DOUBLE_FROM;
-}
-
 /** True while the held pick is the right one. */
-export function pendingCorrect(s: QuizState): boolean {
+function pendingCorrect(s: QuizState): boolean {
   return s.pending !== null && s.pending === currentQuestion(s).correctIndex;
 }
 
@@ -153,7 +145,5 @@ export const legacyGameModule: GameModule<QuizState, QuizAction> = {
   // flag and takes Enter or Space to skip the reveal, which the host's map cannot do while busy.
   keys: () => ({}),
 
-  keyHint: "Press 1 to 4",
-  keepBoardOnResult: false,
   submits: true,
 };

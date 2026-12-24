@@ -1,5 +1,4 @@
 import { cn } from "@/lib/utils";
-import "./clay.css";
 
 interface ClayProps {
   object: string;

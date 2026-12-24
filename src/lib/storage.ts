@@ -40,30 +40,3 @@ export function setStorageItem<T>(key: string, value: T): void {
     // Never let a persistence failure crash the live game.
   }
 }
-
-export function removeStorageItem(key: string): void {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.removeItem(STORAGE_PREFIX + key);
-  } catch {
-    // localStorage may be unavailable (private mode)
-  }
-}
-
-// ─── Daily lockout belt ───────────────────────────────────────────────
-// The play frame resolves lockouts from the cv_done cookie and the server run; it
-// still writes this entry on completion so a rollback to the previous build keeps
-// its lockouts. Nothing in this tree reads it.
-
-export interface DailyLockoutEntry {
-  score: string;
-  scoreDisplay: string;
-  timestamp: number;
-}
-
-export function setDailyLockout(gameSlug: string, dateKey: string, entry: DailyLockoutEntry, edition: string): void {
-  setStorageItem(`lockout_${gameSlug}_${dateKey}_e${edition}`, entry);
-  // The edition-agnostic "played today" key the previous build's home and streak badge read.
-  setStorageItem(`daily_${gameSlug}_${dateKey}_completed`, true);
-  removeStorageItem(`progress_${gameSlug}_${dateKey}_e${edition}`);
-}

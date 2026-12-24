@@ -114,7 +114,5 @@ export const gameModule: GameModule<FlagMixerState, MixerAction> = {
       ctx.dateKey,
     ),
   // The board binds Enter itself and prints this line under its button on desktop.
-  keyHint: "Arrows mix, Shift for steps of ten, Enter locks",
-  keepBoardOnResult: false,
   submits: true,
 };

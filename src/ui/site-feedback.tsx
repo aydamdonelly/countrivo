@@ -11,10 +11,12 @@ import { Button } from "./button";
 import { Clay } from "./clay";
 import { Sheet } from "./sheet";
 import { FeedbackFeed } from '@/features/feedback/feedback-feed';
+import { FEEDBACK_WORDS } from '@/features/feedback/words';
+import { useText } from '@/i18n/context';
 import { trackUsage } from '@/lib/usage-events';
 import "./site-feedback.css";
 
-export interface SiteFeedbackProps {
+interface SiteFeedbackProps {
   gameSlug?: GameSlug;
   context?: FeedbackContext;
   board?: boolean;
@@ -36,6 +38,7 @@ function FeedbackArt({ stamp = false }: { stamp?: boolean }) {
 
 export function SiteFeedback({ gameSlug, context = "site", board = false, compact = context === "result", onSubmitted }: SiteFeedbackProps) {
   const id = useId();
+  const t = useText(FEEDBACK_WORDS);
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [scope, setScope] = useState<FeedbackScope>(gameSlug ? "game" : "site");
@@ -70,7 +73,7 @@ export function SiteFeedback({ gameSlug, context = "site", board = false, compac
       if (response.success) { setRefreshKey(value => value + 1); onSubmitted?.(); }
       trackUsage('feedback_result', { game: gameSlug, action: scope, outcome: response.success ? 'saved' : response.code, source: context === 'result' ? 'result' : 'other' });
     } catch {
-      setReply({ success: false, code: "unavailable", error: "Could not save your feedback. Your text is still here. Try again." });
+      setReply({ success: false, code: "unavailable", error: t.saveFailed });
       trackUsage('feedback_result', { game: gameSlug, action: scope, outcome: 'unavailable', source: context === 'result' ? 'result' : 'other' });
     } finally {
       sending.current = false;
@@ -95,58 +98,59 @@ export function SiteFeedback({ gameSlug, context = "site", board = false, compac
   }
 
   return <>
-    {compact ? <button type="button" className="site-feedback-line" data-game={gameSlug} aria-label="Give feedback" aria-haspopup="dialog" onClick={openSheet}>
+    {board ? <button type="button" className="btn btn-primary site-feedback-write" aria-haspopup="dialog" onClick={openSheet}>{t.give}</button>
+    : compact ? <button type="button" className="site-feedback-line" data-game={gameSlug} aria-label={t.give} aria-haspopup="dialog" onClick={openSheet}>
       <Clay object="cl-13" sizes="36px" />
-      <span className="site-feedback-line-question">{context === "result" ? "How was this game?" : "Ideas for Countrivo?"}</span>
-      <span className="site-feedback-line-cta">Give feedback</span>
+      <span className="site-feedback-line-question">{context === "result" ? t.askResult : t.askSite}</span>
+      <span className="site-feedback-line-cta">{t.give}</span>
     </button> : <div className={`site-feedback-invite${board ? ' site-feedback-board-invite' : ''}`} data-game={gameSlug}><button type="button" className={`site-feedback${context === "result" ? " site-feedback-result" : ""}`} data-game={gameSlug}
-      aria-label="Give feedback" aria-haspopup="dialog" onClick={openSheet}>
+      aria-label={t.give} aria-haspopup="dialog" onClick={openSheet}>
       <FeedbackArt />
       <span className="site-feedback-copy">
-        <span className="site-feedback-title">{board ? 'Make Countrivo better.' : context === "result" ? "How was this game?" : "Help shape Countrivo"}</span>
-        <span className="site-feedback-description">Share an idea anonymously. Vote on what matters to you.</span>
+        <span className="site-feedback-title">{board ? t.boardTitle : context === "result" ? t.resultTitle : t.siteTitle}</span>
+        <span className="site-feedback-description">{t.invite}</span>
       </span>
-      <span className="site-feedback-cta">Give feedback<ArrowUpRightIcon size={18} /></span>
+      <span className="site-feedback-cta">{t.give}<ArrowUpRightIcon size={18} /></span>
     </button></div>}
     <Sheet open={open} onClose={close} labelledBy={`${id}-title`} className="site-feedback-dialog">
       <div className="site-feedback-dialog-content" data-game={gameSlug}>
-      <div className="site-feedback-dialog-topbar"><button type="button" className="site-feedback-close" aria-label="Close feedback" onClick={close}><CloseIcon size={20} /></button></div>
+      <div className="site-feedback-dialog-topbar"><button type="button" className="site-feedback-close" aria-label={t.close} onClick={close}><CloseIcon size={20} /></button></div>
       <div className="site-feedback-composer" data-game={gameSlug} data-state={sent ? "sent" : pending ? "pending" : "editing"}>
         {sent ? <div className="site-feedback-success">
           <FeedbackArt stamp />
           <div className="site-feedback-success-copy">
-          <h2 ref={successHeading} id={`${id}-title`} className="site-feedback-dialog-title" tabIndex={-1} data-autofocus>That’s in. Thank you.</h2>
-          <p className="site-feedback-description">Your idea is now on the board below. Everyone can read it and vote.</p>
+          <h2 ref={successHeading} id={`${id}-title`} className="site-feedback-dialog-title" tabIndex={-1} data-autofocus>{t.thanks}</h2>
+          <p className="site-feedback-description">{t.thanksLine}</p>
           </div>
           <div className="site-feedback-success-actions">
-            <Button variant="tertiary" onClick={writeAnother}>Write another</Button>
-            {!board ? <Button variant="tertiary" onClick={close}>Back to games</Button> : null}
+            <Button variant="tertiary" onClick={writeAnother}>{t.another}</Button>
+            {!board ? <Button variant="tertiary" onClick={close}>{t.back}</Button> : null}
           </div>
         </div> : <>
           <header className="site-feedback-dialog-heading">
             <FeedbackArt />
-            <div><h2 id={`${id}-title`} className="site-feedback-dialog-title" tabIndex={-1} data-autofocus>We’re listening.</h2>
-              <p className="site-feedback-description">Share an idea. Vote on others.</p></div>
+            <div><h2 id={`${id}-title`} className="site-feedback-dialog-title" tabIndex={-1} data-autofocus>{t.listening}</h2>
+              <p className="site-feedback-description">{t.listeningLine}</p></div>
           </header>
           <form method="post" onSubmit={send}>
             {gameSlug ? <fieldset disabled={pending}>
-              <legend>About</legend>
-              <label><input type="radio" name={`${id}-scope`} checked={scope === "game"} onChange={() => { setScope("game"); setReply(null); submission.current = null; }} />This game</label>
-              <label><input type="radio" name={`${id}-scope`} checked={scope === "site"} onChange={() => { setScope("site"); setReply(null); submission.current = null; }} />Whole site</label>
+              <legend>{t.about}</legend>
+              <label><input type="radio" name={`${id}-scope`} checked={scope === "game"} onChange={() => { setScope("game"); setReply(null); submission.current = null; }} />{t.thisGame}</label>
+              <label><input type="radio" name={`${id}-scope`} checked={scope === "site"} onChange={() => { setScope("site"); setReply(null); submission.current = null; }} />{t.wholeSite}</label>
             </fieldset> : null}
-            <label htmlFor={`${id}-message`}>What should we improve?</label>
-            <textarea ref={textarea} id={`${id}-message`} name="message" placeholder="I liked… / It would be better if…" rows={3} required minLength={FEEDBACK_MIN_LENGTH} maxLength={FEEDBACK_MAX_LENGTH}
+            <label htmlFor={`${id}-message`}>{t.what}</label>
+            <textarea ref={textarea} id={`${id}-message`} name="message" placeholder={t.placeholder} rows={3} required minLength={FEEDBACK_MIN_LENGTH} maxLength={FEEDBACK_MAX_LENGTH}
               value={message} onChange={(event) => editMessage(event.target.value)} readOnly={pending} aria-invalid={error?.code === "invalid" || undefined}
               aria-describedby={`${id}-hint${error ? ` ${id}-error` : ""}`} />
-            <p className="site-feedback-hint" id={`${id}-hint`}>Public and anonymous. Leave out personal information. 5–1,500 characters.</p>
+            <p className="site-feedback-hint" id={`${id}-hint`}>{t.hint}</p>
             <div className="site-feedback-trap" aria-hidden="true">
-              <label htmlFor={`${id}-website`}>Leave this blank</label>
+              <label htmlFor={`${id}-website`}>{t.blank}</label>
               <input id={`${id}-website`} name="website" type="text" tabIndex={-1} autoComplete="off" />
             </div>
-            <Button className="site-feedback-submit" type="submit" variant="primary" icon="arrow-up-right" pending={pending} pendingLabel="Sending…" disabled={pending}>{error ? "Try again" : "Send feedback"}</Button>
+            <Button className="site-feedback-submit" type="submit" variant="primary" icon="arrow-up-right" pending={pending} pendingLabel={t.sending} disabled={pending}>{error ? t.retry : t.sendFeedback}</Button>
             <div className="site-feedback-status">
-              <p role="status">{pending ? "Sending your feedback…" : ""}</p>
-              {error ? <p role="alert" id={`${id}-error`}>{error.error}</p> : null}
+              <p role="status">{pending ? t.sendingFeedback : ""}</p>
+              {error ? <p role="alert" id={`${id}-error`}>{t.failed?.[error.code] ?? error.error}</p> : null}
             </div>
           </form>
         </>}

@@ -3,16 +3,15 @@ import { careerRatings, fameRating } from "./career-ratings";
 import { applyCareerEvidence } from "./career-evidence";
 import type { DraftFigure } from "./types";
 
-export interface PoolGroup { archetype: number; people: readonly DraftFigure[]; }
+interface PoolGroup { archetype: number; people: readonly DraftFigure[]; }
 export interface PoolCountry { iso3: string; iso2: string; name: string; region: string; continent: number; groups: readonly PoolGroup[]; }
 
-export function figureSlug(name: string): string {
+function figureSlug(name: string): string {
   return name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
 const PORTRAITS = new Set(draftPortraits);
 const IDENTITIES = ["Public figure", "Historical figure", "Business figure", "Cultural figure", "Inventor and thinker", "Writer and thinker", "Sporting figure", "Historical figure"];
-export const CONTINENTS: readonly string[] = draftPool.t;
 
 /** Facts and records written before stamping existed belong to pool 3. */
 const UNSTAMPED_VERSION = 3;

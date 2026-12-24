@@ -113,7 +113,7 @@ for (const file of countries) {
   const svg = await readFile(path.join(root, 'public/flags', file));
   const png = await render(svg);
   const code = file.slice(0, -4);
-  for (const size of [96, 240, 640]) {
+  for (const size of [96, 240, 384, 640]) {
     await sharp(png).resize(size, size * 3 / 4).webp({ quality: 90, alphaQuality: 100 }).toFile(path.join(output, `${code}${size === 640 ? '' : `.${size}`}.webp`));
   }
   manifest.push({ code, sourceSha256: createHash('sha256').update(svg).digest('hex') });

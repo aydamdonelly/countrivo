@@ -1,40 +1,123 @@
-/* eslint-disable @next/next/no-img-element -- opaque static quiz flags bypass identifying asset names */
+import type { ReactNode } from 'react';
 import { noScriptMove, noScriptPublish } from '@/app/actions/no-script-games';
-import { guessableCountries, type GeoWordleView } from '@/lib/game-logic/geo-wordle/engine';
-import type { DraftView } from '@/lib/game-logic/country-draft/public-view';
-import { isFlagSprint, type QuickView } from '@/games/quick-views';
+import { gamePresentation } from '@/content/table';
+import { nextDailyAfter } from '@/features/play/daily-progress';
+import { fullResult, isChosenName } from '@/features/play/shell/board-words';
 import type { BlindPickState } from '@/games/blind-pick/module';
-import { canUndo, statDefinition, statWording, WORLD_RANK_EXPLANATION, WORLD_RANK_LABEL } from '@/lib/game-logic/blind-pick/display';
-import type { ServerGameRun } from '@/types/server';
-import { SEAT_NAMES } from '@/lib/game-logic/country-draft/tables';
-import { Flag } from '@/ui/flag';
-import { Portrait } from '@/ui/portrait';
-import { DraftResultDetails } from '@/games/country-draft/result';
-import { DRAFT_GUIDE, DRAFT_POINTS_RULE } from '@/games/country-draft/presentation';
-import type { MixerView } from '@/lib/game-logic/flag-mixer/view';
+import { BlindNoScript } from '@/games/blind-pick/no-script';
+import { DraftNoScript } from '@/games/country-draft/no-script';
+import { FlagNoScript } from '@/games/flag-quiz/no-script';
 import { MixerNoScript } from '@/games/flag-mixer/no-script';
-import type { SizeUpView } from '@/lib/game-logic/size-up/view';
+import { GeoNoScript } from '@/games/geo-wordle/no-script';
+import { HigherNoScript } from '@/games/higher-or-lower/no-script';
+import { isFlagSprint, type QuickView } from '@/games/quick-views';
+import type { HostProps } from '@/games/types';
 import { SizeNoScript } from '@/games/size-up/no-script';
-interface NoScriptProps {slug:string;token:string;revision:number;draft?:DraftView;geo?:GeoWordleView;quick?:QuickView;blind?:BlindPickState;mixer?:MixerView;size?:SizeUpView;run?:ServerGameRun;}
-export function NoScriptGame({slug,token,revision,draft,geo,quick,blind,mixer,size,run}:NoScriptProps) {
-  const action=noScriptMove.bind(null,token,revision);
+import { StatNoScript } from '@/games/stat-guesser/no-script';
+import { localePath, type Locale, type Localized } from '@/i18n/locale';
+import type { DraftView } from '@/lib/game-logic/country-draft/public-view';
+import type { MixerView } from '@/lib/game-logic/flag-mixer/view';
+import type { GeoWordleView } from '@/lib/game-logic/geo-wordle/engine';
+import type { SizeUpView } from '@/lib/game-logic/size-up/view';
+import { gameHref } from '@/lib/game-href';
+import type { GameLine } from '@/types/day';
+import type { ServerGameRun } from '@/types/server';
+
+interface Words {
+  result: (score: string) => string;
+  place: (rank: number, players: number) => string;
+  first: string;
+  noPlace: string;
+  named: (name: string) => string;
+  name: string;
+  publish: string;
+  rename: string;
+  next: (title: string) => string;
+  board: string;
+  practice: string;
+  needs: string;
+}
+
+const TEXT: Localized<Words> = {
+  en: { result: score => `Your result: ${score}`, place: (rank, players) => `Place ${rank} of ${players} today so far.`, first: 'Yours is the first result today.', noPlace: 'No place today: the result stands at the end of the list.', named: name => `You are on the leaderboard as ${name}.`,
+    name: 'Your name', publish: 'Put me on the leaderboard', rename: 'Change my name', next: title => `Next game: ${title}`, board: 'See the leaderboard', practice: 'A practice result. It does not count for today.', needs: 'This game needs JavaScript: a map to tap or a clock that runs. The others also work without it: Country Draft, GeoWordle, Higher or Lower, Stat Guesser, Flag Mixer, Size Up and Blind Pick.' },
+  de: { result: score => `Dein Ergebnis: ${score}`, place: (rank, players) => `Heute bisher Platz ${rank} von ${players}.`, first: 'Dein Ergebnis ist heute das erste.', noPlace: 'Heute ohne Platz: Das Ergebnis steht am Ende der Liste.', named: name => `Du stehst als ${name} auf der Bestenliste.`,
+    name: 'Dein Name', publish: 'Auf die Bestenliste', rename: 'Namen ändern', next: title => `Nächstes Spiel: ${title}`, board: 'Zur Bestenliste', practice: 'Ein Übungsergebnis. Es zählt nicht für heute.', needs: 'Dieses Spiel braucht JavaScript: eine Karte zum Tippen oder eine laufende Uhr. Die anderen gehen auch ohne: Country Draft, GeoWordle, Higher or Lower, Stat Guesser, Flag Mixer, Size Up und Blind Pick.' },
+};
+
+const STYLE = '.cv-js-game{display:none !important}.no-script-controls{display:flex;flex-direction:column;gap:12px;max-width:640px;margin-inline:auto;padding:24px 20px}.no-script-controls form{display:flex;flex-direction:column;gap:16px}.no-script-controls select,.no-script-controls input{min-height:48px;width:100%;padding:8px;background:var(--color-card);border-radius:var(--radius-ctl)}.no-script-controls button{min-height:48px;padding:12px 16px;background:var(--color-ink);color:var(--color-paper);border-radius:var(--radius-ctl)}.no-script-controls label{display:block}.no-script-controls .no-script-note{padding:12px 16px;background:var(--color-card);border-radius:var(--radius-ctl)}.no-script-controls .no-script-ways{display:flex;flex-direction:column}.no-script-controls .no-script-ways a{display:flex;align-items:center;min-height:48px;text-decoration:underline}';
+
+/** These two run on a map to tap and on a clock, so a page without scripts never offers them next. */
+const NEED_SCRIPTS: ReadonlySet<string> = new Set(['pinpoint', 'flag-quiz']);
+
+/** The sanitized board of the game being played; a game that needs scripts passes none. */
+export interface NoScriptBoards {
+  draft?: DraftView;
+  geo?: GeoWordleView;
+  quick?: QuickView;
+  blind?: BlindPickState;
+  mixer?: MixerView;
+  size?: SizeUpView;
+}
+
+interface NoScriptProps extends NoScriptBoards {
+  slug: string;
+  locale: Locale;
+  token: string;
+  revision: number;
+  run?: ServerGameRun;
+  /** Why the last move did not count, or that the name was taken. */
+  note?: string;
+  /** The name on this result, as stored. */
+  name?: string | null;
+  /** Today, for the place of this result and the way on. Without it the result stands alone. */
+  today?: Pick<HostProps, 'dailies' | 'shotToday' | 'day'>;
+  /** The board stands on a page with a headline of its own (the home, a quiz page): the name of the game is a second-level heading there. */
+  embedded?: boolean;
+}
+
+/** Where the result stands today, the name on it, and the way on. */
+function DailyResult({ slug, locale, run, name, today }: { slug: string; locale: Locale; run: ServerGameRun; name: string | null; today: NoScriptProps['today'] }) {
+  const t = TEXT[locale], line: GameLine | undefined = today?.day?.games[slug];
+  const next = today && nextDailyAfter(today.dailies.filter(daily => daily.slug === slug || !NEED_SCRIPTS.has(daily.slug)), new Set([...today.shotToday, slug]), slug);
+  return <>
+    {line?.you ? <p className="t-body num">{line.you.rank === null ? t.noPlace : line.players === 1 ? t.first : t.place(line.you.rank, line.players)}</p> : null}
+    {name ? <p className="t-body">{t.named(name)}</p> : null}
+    <form action={noScriptPublish.bind(null, run.id, slug, locale)}><label>{t.name}<input name="name" required minLength={2} maxLength={20} autoComplete="nickname" defaultValue={name ?? undefined} /></label><button>{name ? t.rename : t.publish}</button></form>
+    <p className="no-script-ways">
+      {next ? <a href={localePath(locale, gameHref(next.slug))}>{t.next(gamePresentation(next.slug, locale)?.title ?? next.slug)}</a> : null}
+      <a href={localePath(locale, `/games/${slug}/leaderboard`)}>{t.board}</a>
+    </p>
+  </>;
+}
+
+/**
+ * The game for a browser without scripts: the page hides the board that needs them and shows this one. The
+ * name of the game is its first-level heading in every state, because the one in the bar is hidden with the bar.
+ * On the home and on a quiz page the page has its own headline in other words, and a reader of the raw HTML
+ * (a crawler that runs no script) would count two: there the name is a second-level heading.
+ * While the game runs, a game's part stands in the one form that commits its move; afterwards it is a review.
+ */
+export function NoScriptGame({ slug, locale, token, revision, draft, geo, quick, blind, mixer, size, run, note, name, today, embedded }: NoScriptProps) {
+  const t = TEXT[locale], over = Boolean(run), Name = embedded ? 'h2' : 'h1';
   // The Flag Quiz sprint runs on a live clock, so it explains its JavaScript need like Pinpoint.
-  const play=quick&&!isFlagSprint(quick)?quick:undefined;
-  // Practice Higher or Lower is a streak: its calls carry no points, so the recap names none (as the scripted recap).
-  const scored=!(quick?.kind==='higher-or-lower'&&quick.mode==='practice');
-  // The play page's first-level heading is the game's name in the bar, which this block brings back: the result is a second-level one.
-  return <noscript><style>{`.cv-js-game {display:none !important}.play-root>.pb {display:flex !important}.no-script-controls {padding-top:24px}.no-script-controls form {display:flex;flex-direction:column;gap:16px}.no-script-controls select,.no-script-controls input {min-height:48px;width:100%;padding:8px;background:var(--color-card);border-radius:var(--radius-ctl)}.no-script-controls button {min-height:48px;padding:12px 16px;background:var(--color-ink);color:var(--color-paper);border-radius:var(--radius-ctl)}.no-script-controls label {display:block}`}</style><div className="no-script-controls">
-    {run ? <><h2 className="t-h2">Your result: {run.scoreDisplay}</h2>{run.mode==='daily'?<form action={noScriptPublish.bind(null,run.id,slug)}><label>Your name<input name="name" required minLength={2} maxLength={20} autoComplete="nickname" /></label><button>Put me on the leaderboard</button></form>:<p className="t-body">Practice result. It never goes on the daily leaderboard.</p>}</> : null}
-    {draft && run ? <DraftResultDetails state={draft} /> : null}
-    {quick && run ? <details><summary className="t-body">How it went</summary>{quick.history.map((row,i)=><p className="t-body" key={i}>{row.label}. Your guess: {row.guess}. Answer: {row.answer}.{scored?` Points: ${row.points}.`:null}</p>)}</details> : null}
-    {draft && !run ? <><h1 className="t-h2">Country Draft</h1><p className="t-body">{DRAFT_GUIDE.goal}. {DRAFT_POINTS_RULE} {DRAFT_GUIDE.example}</p><p className="t-body">Round {draft.round+1} of 5. Points {draft.score}.</p>{draft.phase==='country'?<form action={action}><input type="hidden" name="move" value="open" /><label>Choose a country<select name="country">{draft.countries.map((country,i)=><option value={i} key={country.iso3}>{country.name}</option>)}</select></label><p className="t-meta text-mute">Opening the country commits your choice for this round.</p><button>Open country</button></form>:draft.phase==='people'?<form action={action}><input type="hidden" name="move" value="appoint" /><div>{draft.people.map((person)=><div className="flex items-center gap-4 py-3" key={person.slug}><Portrait slug={person.slug} name={person.name} has={person.portrait} /><span>{person.name}</span></div>)}</div><label>Choose a person<select name="person">{draft.people.map((person,i)=><option key={person.slug} value={i}>{person.name}</option>)}</select></label><label>Choose a free job<select name="seat">{draft.seats.map((seat,i)=>seat?null:<option value={i} key={i}>{SEAT_NAMES[i]}</option>)}</select></label><button>Seat this person</button></form>:<><p className="t-body">{draft.seats[draft.lastSeat??0]?.why}</p><form action={action}><button name="move" value="next">{draft.round===4?'See result':'Next country'}</button></form></>}</>:null}
-    {geo && !run ? <><h1 className="t-h2">GeoWordle</h1>{geo.guesses.map((guess)=><p className="t-body" key={guess.iso3}>{guess.name}: {guess.distanceKm} km</p>)}{geo.phase==='playing'?<form action={action}><label>Guess a country<input name="country" list="country-options" autoComplete="off" required /></label><datalist id="country-options">{guessableCountries().filter((c)=>!geo.guesses.some((g)=>g.iso3===c.iso3)).map((c)=><option key={c.iso3} value={c.displayName} />)}</datalist><button>Guess</button></form>:<p className="t-body">The answer is {geo.answer?.name}.</p>}</>:null}
-    {play && !run ? <><h1 className="t-h2">{play.kind==='flag-quiz'?'Flag Quiz':play.kind==='higher-or-lower'?'Higher or Lower':'Stat Guesser'}</h1><p className="t-body">Round {play.round+1} of {play.total}. {play.score}.</p>{play.phase==='reveal'?<><p className="t-body">{play.kind === "flag-quiz" ? play.options[play.correctIndex ?? 0] : play.kind === "higher-or-lower" ? play.comparison : play.actualValue?.toLocaleString("en-US")}</p><form action={action}><button name="move" value="next">Next</button></form></>:play.kind==='higher-or-lower'?<><p className="t-body">{play.stat}</p><p className="t-h3">{play.left.name}: {play.left.value}</p><p className="t-body">Is {play.right.name} higher or lower?</p><form action={action}><button name="choice" value="higher">Higher</button><button name="choice" value="lower">Lower</button></form></>:play.kind==='flag-quiz'?<><img src={play.flagSrc} alt="Flag to identify" width={280} height={210} /><form action={action}>{play.options.map((name,i)=><button name="choice" value={i} key={name}>{name}</button>)}</form></>:<><p className="t-h3">{play.country.name}: {play.stat}</p><div>{play.refs.map((ref)=><p className="t-body" key={ref.name}><Flag iso2={ref.iso2} size="xs" alt="" /> {ref.name}: {ref.value.toLocaleString('en-US')}</p>)}</div><form action={action}><label>Your guess<select name="index">{play.ruler.steps.map((value,i)=><option value={i} key={i}>{value.toLocaleString('en-US')}</option>)}</select></label><button>Lock it</button></form></>}</>:null}
-    {blind && !run ? <><h1 className="t-h2">Blind Pick</h1><p className="t-body">{blind.g.placements.length} of {blind.g.config.countries.length} placed. Use each country once for the lowest total world rank.</p><p className="t-meta">{WORLD_RANK_LABEL}. {WORLD_RANK_EXPLANATION}</p>{blind.g.placements.length<blind.g.config.countries.length?<form action={action}><p className="t-h3">{blind.g.config.countries[blind.g.placements.length]?.displayName}</p><label>Place this country<select name="slot">{blind.g.config.categories.map((category,i)=>blind.g.placements.includes(i)?null:<option key={category.slug} value={i}>{statWording(category.slug)}: {statDefinition(category.slug)}</option>)}</select></label><button>Place country</button></form>:<form action={action}><button name="move" value="seen">See result</button></form>}{!blind.seen && canUndo(blind.g)?<form action={action}><button name="move" value="undo">Undo last placement · once</button></form>:null}</>:null}
-    {mixer && !run ? <form action={action}><MixerNoScript view={mixer} /></form> : null}
-    {mixer && run ? <MixerNoScript view={mixer} /> : null}
-    {size && !run ? <form action={action}><SizeNoScript view={size} /></form> : null}
-    {size && run ? <SizeNoScript view={size} /> : null}
-    {!draft&&!geo&&!play&&!blind&&!mixer&&!size&&!run?<p className="t-body">This interactive map or timed game needs JavaScript. You can still play Country Draft, GeoWordle, Higher or Lower, Stat Guesser, Flag Mixer, Size Up and Blind Pick.</p>:null}
+  const plain = quick && !isFlagSprint(quick) ? quick : undefined;
+  const part: ReactNode = draft ? <DraftNoScript view={draft} locale={locale} done={over} />
+    : geo ? <GeoNoScript view={geo} locale={locale} />
+    : plain ? plain.kind === 'higher-or-lower' ? <HigherNoScript view={plain} locale={locale} done={over} />
+      : plain.kind === 'flag-quiz' ? <FlagNoScript view={plain} locale={locale} done={over} />
+      : <StatNoScript view={plain} locale={locale} done={over} />
+    : blind ? <BlindNoScript view={blind} locale={locale} done={over} />
+    : mixer ? <MixerNoScript view={mixer} locale={locale} />
+    : size ? <SizeNoScript view={size} locale={locale} />
+    : null;
+  return <noscript><style>{STYLE}</style><div className="no-script-controls">
+    <Name className="t-h2">{gamePresentation(slug, locale)?.title ?? slug}</Name>
+    {note ? <p className="t-body no-script-note" role="status">{note}</p> : null}
+    {run ? <><h2 className="t-h3">{t.result(fullResult(slug, run.scoreDisplay, locale))}</h2>{run.mode === 'daily'
+      ? <DailyResult slug={slug} locale={locale} run={run} name={isChosenName(name) ? name : null} today={today} />
+      : <p className="t-body">{t.practice}</p>}</> : null}
+    {!part ? run ? null : <p className="t-body">{t.needs}</p>
+      : run ? part : <form action={noScriptMove.bind(null, token, revision, locale)}>{part}</form>}
   </div></noscript>;
 }

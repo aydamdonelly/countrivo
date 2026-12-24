@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-export interface EditorialHeadProps {
+interface EditorialHeadProps {
   title: ReactNode;
   lead?: ReactNode;
   fact?: ReactNode;

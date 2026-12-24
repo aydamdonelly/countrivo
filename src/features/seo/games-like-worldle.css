@@ -1,5 +1,6 @@
 @layer components {
   .worldle-alts { max-width: 960px; margin: 24px auto 0; }
+  @media (min-width: 1024px) { .worldle-alts { margin-inline: 0; } }
   .worldle-alts-head { display: grid; gap: 12px; margin-bottom: 8px; }
   .worldle-alts-answer { max-width: 66ch; line-height: 1.6; }
   .worldle-alts-section { border-top: 1px solid var(--color-line); padding-top: 24px; margin-top: 24px; }

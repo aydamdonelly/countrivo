@@ -10,7 +10,8 @@
 //   (Android only; iOS Safari ignores it). In the native iOS shell (Phase 2)
 //   the Capacitor bootstrap calls `registerHapticDriver()` to route these to
 //   real Taptic Engine feedback — no call site here changes.
-// • Sound respects a persisted mute toggle (default: ON but quiet). Haptics
+// • Sound respects a persisted mute toggle. It is OFF until somebody turns it on
+//   (page You, 24 December 2026): a site that makes noise unasked is closed. Haptics
 //   follow the OS Taptic setting natively, so they are not gated here.
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
@@ -70,7 +71,8 @@ let muted: boolean | null = null; // null = not yet read from storage
 const muteListeners = new Set<() => void>();
 
 function isMuted(): boolean {
-  if (muted === null) muted = getStorageItem<boolean>(MUTE_KEY, false) === true;
+  // Only a stored `false` means somebody chose sound; nothing stored is silence.
+  if (muted === null) muted = getStorageItem<boolean>(MUTE_KEY, true) !== false;
   return muted;
 }
 
@@ -98,8 +100,8 @@ function subscribeMute(cb: () => void): () => void {
   };
 }
 
-// Stable server snapshot (sound on) — hoisted so it isn't re-created per render.
-const getMutedServerSnapshot = (): boolean => false;
+// Stable server snapshot (sound off) — hoisted so it isn't re-created per render.
+const getMutedServerSnapshot = (): boolean => true;
 
 // ─── Web Audio engine (lazy, gesture-initialized) ────────────────────────────
 const MASTER = 0.12; // intentionally quiet — "on but unobtrusive"
@@ -235,7 +237,7 @@ export const juice = {
   haptic,
 } as const;
 
-export interface Juice {
+interface Juice {
   tap: () => void;
   select: () => void;
   correct: () => void;

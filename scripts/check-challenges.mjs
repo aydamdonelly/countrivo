@@ -18,7 +18,7 @@ stub('@supabase/supabase-js',{createClient:()=>{
       assert.equal(table,'countrivo_runs');
       const filters=[];
       return {select(){return this;},eq(key,value){filters.push([key,value]);return this;},
-        async maybeSingle(){return {data:detailRow&&filters.every(([key,value])=>detailRow[key]===value)?detailRow:null,error:null};}};
+        abortSignal(){return this;},async maybeSingle(){return {data:detailRow&&filters.every(([key,value])=>detailRow[key]===value)?detailRow:null,error:null};}};
     },
     rpc:(name,args)=>{
       if(name==='countrivo_blocked_names'){
@@ -33,7 +33,8 @@ stub('@supabase/supabase-js',{createClient:()=>{
   };
 }});
 let editionReads=0,archiveReads=0;
-stub('next/headers',{cookies:async()=>({get:name=>cookieValues.has(name)?{value:cookieValues.get(name)}:undefined})});
+// No header of the proxy here: a page it does not pass reads the device from its cookie (src/server/visitor.ts).
+stub('next/headers',{headers:async()=>new Map(),cookies:async()=>({get:name=>cookieValues.has(name)?{value:cookieValues.get(name)}:undefined})});
 stub('../src/server/edition.ts',{getEdition:async()=>{editionReads++;return 'test-edition';}});
 stub('../src/server/board-snapshots.ts',{getArchivedBoard:async(slug,date)=>{archiveReads++;return snapshots.get(`${slug}|${date}`)??null;}});
 process.env.COUNTRIVO_GAME_SECRET='isolated-challenge-check-key-not-production';
@@ -117,7 +118,11 @@ detailRow={...row,moderation_hidden:false,display_name:null,device_id:randomUUID
 assert.equal(await anonymousRunDetail(1),null,'an unpublished result stays private even through its direct URL');
 detailRow={...row,moderation_hidden:false,display_name:null};
 const unnamedOwner=await anonymousRunDetail(1);
-assert.ok(unnamedOwner);assert.equal(unnamedOwner.displayName,'Anonymous');
+assert.ok(unnamedOwner);assert.equal(unnamedOwner.displayName,'','without a name the reply carries none; the page says Guest');
+// The name a guest's row has in the table is made from the browser's identity: it would tie the days of one browser together.
+detailRow={...row,moderation_hidden:false,display_name:'guest-0a1b2c3d',device_id:randomUUID()};
+const guestRun=await anonymousRunDetail(1);
+assert.ok(guestRun);assert.equal(guestRun.displayName,'');assert.equal(guestRun.username,'');assert.ok(!JSON.stringify(guestRun).includes('0a1b2c3d'),'nothing in the reply holds the made-up name');
 detailRow={...row,moderation_hidden:false,device_id:randomUUID()};
 const publishedGuest=await anonymousRunDetail(1);
 assert.ok(publishedGuest);assert.equal(publishedGuest.isOwn,false);assert.equal(publishedGuest.resultJson,null,'public current-day results never reveal answers');assert.equal(publishedGuest.seed,null);

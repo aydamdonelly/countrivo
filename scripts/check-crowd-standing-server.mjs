@@ -138,7 +138,7 @@ check(warnings.length === 2, 'and the read that works again logs nothing');
 
 // The budget of the result. While it runs, a failed read is this module's line to write. Once it has run out the
 // result has gone out without the standing and src/server/anonymous-runs.ts has said so at that moment
-// (scripts/check-leaderboard-preview.mjs), so nothing that happens to the late read adds a second line.
+// (scripts/check-run-projection.mjs), so nothing that happens to the late read adds a second line.
 warnings.length = 0;
 const inTime = await crowdStandingForRun(own('country-draft', 195, 142), { active: () => true });
 check(inTime.total === 1430 && warnings.length === 0, 'a read inside the budget is a standing and no log line');
@@ -178,13 +178,15 @@ let ticket, stored;
 const sessions = { from() {
   let write;
   const q = { insert(value) { write = value; return q; }, update(value) { write = value; return q; }, select() { return q; }, eq() { return q; },
+    abortSignal() { return q; },
     async maybeSingle() { if (write) stored = { ...stored, ...write }; return { data: stored, error: null }; } };
   return q;
 } };
 sessionOnly.stubs = [
   [/^next\/headers$/, { cookies: async () => ({ get: () => ({ value: JSON.stringify({ days: [today], current: 1, best: 1, played: 1 }) }), set() {} }) }],
   [/(?:^|\/)anonymous-identity(?:\.ts)?$/, { readRunTicket: () => ticket, encodeRunTicket: () => 'signed-check-ticket', ensureDeviceId: async () => device, readDeviceId: async () => device, gameDatabase: () => sessions }],
-  [/(?:^|\/)anonymous-runs(?:\.ts)?$/, { mapAnonymousRun: async row => ({ id: row.id }), invalidateAnonymousLeaderboards() {} }],
+  [/(?:^|\/)anonymous-runs(?:\.ts)?$/, { mapAnonymousRun: async row => ({ id: row.id }) }],
+  [/(?:^|\/)leaderboard-cache(?:\.ts)?$/, { invalidateAnonymousLeaderboards() {} }],
   [/(?:^|\/)edition(?:\.ts)?$/, { getEdition: async () => 'check-edition' }],
   [/(?:^|\/)daily-board-state(?:\.ts)?$/, { resolveDailyBoard: async game => ({ state: game.create() }) }],
   [/(?:^|\/)board-snapshots(?:\.ts)?$/, {}],
@@ -218,17 +220,18 @@ check(practiceMoves.every(result => result.warmed === 0) && practiceMoves[2].fin
 check((await move('speed-flags', 'daily', 0)).warmed === 0, 'a game without a crowd format schedules nothing');
 check(warnings.length === 0, 'the commit path logs nothing');
 
-// The name actions. A name does not move a run among all runs, so publishing one, refreshing the place today and
+// The name actions. A name does not move a run among all runs, so publishing one and
 // taking the name back answer without the standing: no second population read, and the card keeps the one it shows
-// (keepCrowdStanding in scripts/check-crowd-standing.ts). The real actions run here on a stand-in row.
+// (the `named` callback of use-session.ts, pinned in scripts/check-crowd-standing.ts). The real actions run here on a stand-in row.
 const named = { id: 7, game_slug: 'country-draft', mode: 'daily', status: 'complete', date_key: today, display_name: 'Ada' };
-const nameTable = { rpc: () => ({ returns: async () => ({ data: [named], error: null }) }),
-  from() { const q = { select: () => q, update: () => q, eq: () => q, abortSignal: () => q, maybeSingle: async () => ({ data: named, error: null }) }; return q; } };
+const nameTable = { rpc: () => { const call = { abortSignal: () => call, returns: async () => ({ data: [named], error: null }) }; return call; },
+  from() { const q = { select: () => q, update: () => q, eq: () => q, match: () => q, gte: () => q, neq: () => q, abortSignal: () => q, maybeSingle: async () => ({ data: named, error: null }) }; return q; } };
 const projected = [];
 sessionOnly.stubs = [
   [/^next\/headers$/, { cookies: async () => ({ get: () => undefined, set() {} }) }],
-  [/(?:^|\/)anonymous-identity(?:\.ts)?$/, { readDeviceId: async () => device, ensureDeviceId: async () => device, gameDatabase: () => nameTable }],
-  [/(?:^|\/)anonymous-runs(?:\.ts)?$/, { mapAnonymousRun: async (row, options) => { projected.push(options); return { id: row.id }; }, invalidateAnonymousLeaderboards() {}, anonymousLeaderboard: async () => null }],
+  [/(?:^|\/)anonymous-identity(?:\.ts)?$/, { readDeviceId: async () => device, ensureDeviceId: async () => device, guestNameOf: () => 'guest-check', gameDatabase: () => nameTable }],
+  [/(?:^|\/)anonymous-runs(?:\.ts)?$/, { mapAnonymousRun: async (row, options) => { projected.push(options); return { id: row.id }; } }],
+  [/(?:^|\/)leaderboard-cache(?:\.ts)?$/, { invalidateAnonymousLeaderboards() {} }],
   [/(?:^|\/)edition(?:\.ts)?$/, { getEdition: async () => 'check-edition' }],
   [/(?:^|\/)abuse-identity(?:\.ts)?$/, { dailyNetworkHash: async () => 'check-network' }],
   [/(?:^|\/)replay-submission(?:\.ts)?$/, { replaySubmission: () => null }],
@@ -239,11 +242,9 @@ sessionOnly.on = false;
 queries.length = 0;
 const publishedName = await nameActions.publishAnonymousRun(7, 'Ada');
 check(publishedName.success && publishedName.run.id === 7 && projected.length === 1 && projected[0]?.includeCrowd === false, 'publishing a name answers without reading the standing again');
-const refreshedPlace = await nameActions.refreshResultStanding(7);
-check(refreshedPlace?.id === 7 && projected.length === 2 && projected[1]?.includeCrowd === false, 'refreshing the place today answers without reading the standing again');
 const withdrawnName = await nameActions.withdrawLeaderboardName(7);
-check(withdrawnName.success && withdrawnName.run.id === 7 && projected.length === 3 && projected[2]?.includeCrowd === false, 'taking the name back answers without reading the standing again');
-check(queries.length === 0 && warnings.length === 0, 'none of the three touched the population or the log');
+check(withdrawnName.success && withdrawnName.run.id === 7 && projected.length === 2 && projected[1]?.includeCrowd === false, 'taking the name back answers without reading the standing again');
+check(queries.length === 0 && warnings.length === 0, 'neither touched the population or the log');
 Module._load = load;
 console.warn = realWarn;
 console.log(`${checks} crowd standing server checks passed: query shape, format isolation, first day, paging, the 900 ms deadline, failures and their one log line, warming, the commit path, the name actions. In-memory rows only, no writes.`);

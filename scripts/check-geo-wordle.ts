@@ -77,7 +77,10 @@ function fresh(answerIso3 = "FRA"): GeoWordleState {
 function guess(state: GeoWordleState, input: string): GeoWordleState {
   const country = resolveGuess(input);
   assert(country, `test country is guessable: ${input}`);
-  return submitGuess(state, country);
+  // The field resolves a name to a brief (what the browser holds); the engine measures with the whole record.
+  const whole = guessableCountries().find(c => c.iso3 === country.iso3);
+  assert(whole, `the brief of ${input} is a country of the pool`);
+  return submitGuess(state, whole);
 }
 
 const initial = fresh();
@@ -129,6 +132,25 @@ assert(guess(fresh("DEU"), "Poland").guesses[0].proximityPct > guess(fresh("DEU"
   for (const iso3 of ["DEU", "BRA", "ISL", "GUY", "SGP", "MNG"]) assert(hidden.has(iso3), `${iso3} can be the hidden country`);
   assert(hidden.size >= 150, `answer pool stays broad: ${hidden.size}`);
   for (let seed = 0; seed < 400; seed++) assert(hidden.has(createGeoWordle(mulberry32(seed)).answerIso3), "every daily draw comes from the answer pool");
+}
+// The table redesign (23 December 2026): German names, the search frame, the story.
+for (const [input, iso3] of [["Deutschland", "DEU"], ["österreich", "AUT"], ["Oesterreich", "AUT"], ["Elfenbeinküste", "CIV"], ["Vereinigte Staaten", "USA"], ["Holland", "NLD"], ["Weißrussland", "BLR"], ["Südkorea", "KOR"]] as const)
+  assert.equal(resolveGuess(input)?.iso3, iso3, `a German or common name is a guess: ${input}`);
+assert.deepEqual(suggestCountries("öst", new Set(), 6, "de").map(c => c.iso3).slice(0, 1), ["AUT"], "German suggestions know umlauts");
+{
+  const offered = suggestCountries("s", new Set(), 40, "de").map(c => c.iso3);
+  assert(offered.includes("CHE") && offered.includes("ESP") && offered.includes("SWE"), "a German letter offers Schweiz, Spanien and Schweden");
+  let board = submitGuess(fresh("MAR"), countries.find(c => c.iso3 === "FRA")!);
+  const open = geoWordleView(board, "de");
+  assert.equal(open.answer, null, "a running board carries no answer"); assert.equal(open.answerPath, null, "nor its outline");
+  assert.equal(open.guesses[0].name, "Frankreich", "a German view names its guesses in German");
+  assert(open.near && open.near.maxX - open.near.minX < 60 && open.near.minX > 330, "the search is framed around mainland France, not French Guiana");
+  assert(!JSON.stringify({ ...open, guessPaths: null }).includes("MAR"), "nothing in a running view names the answer");
+  board = submitGuess(board, countries.find(c => c.iso3 === "MAR")!);
+  const done = geoWordleView(board, "de");
+  assert.equal(done.near, null, "a finished board frames no search");
+  assert.equal(done.answer?.name, "Marokko"); assert(done.answer?.story && done.answer.story.text.length > 40 && done.answer.story.url.startsWith("http"), "the finished view carries the story with its source");
+  assert.notEqual(done.answer?.story?.text, geoWordleView(board, "en").answer?.story?.text, "the story is told in the reader's language");
 }
 console.log(`check-geo-wordle: ${pool.length} countries, ${aliases.length} aliases, search, seeds, replay, six-guess outcomes and bearings passed`);
 

@@ -1,11 +1,13 @@
 'use server';
 
-import { namesLateSlug, needsShareAttributionSchema, validateUsageBatch, type UsageEvent } from '@/lib/usage';
+import { namesLateSlug, needsRebuildSchema, needsShareAttributionSchema, validateUsageBatch, type UsageEvent } from '@/lib/usage';
 import { ensureDeviceId, gameDatabase } from '@/server/anonymous-identity';
 
 export async function recordUsageBatch(input: unknown): Promise<boolean> {
-  const events = validateUsageBatch(input);
-  if (!events) return false;
+  const valid = validateUsageBatch(input);
+  if (!valid) return false;
+  const events = valid.filter(event => !needsRebuildSchema(event));
+  const rebuild = valid.filter(needsRebuildSchema);
   try {
     const device = await ensureDeviceId();
     const record = async (batch: UsageEvent[]) => {
@@ -27,6 +29,8 @@ export async function recordUsageBatch(input: unknown): Promise<boolean> {
     const latePlain = late.filter(event => !needsShareAttributionSchema(event));
     if (latePlain.length) await record(latePlain).catch(() => false);
     if (lateShare.length) await record(lateShare).catch(() => false);
+    // The pages and actions of the rebuild wait for their own migration, whichever game they name.
+    if (rebuild.length) await record(rebuild).catch(() => false);
     return saved;
   } catch { return false; }
 }

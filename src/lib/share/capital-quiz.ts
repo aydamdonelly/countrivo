@@ -7,24 +7,27 @@
  *   🟩🟩🟥🟩🟩🟩🟥🟩🟩🟩
  *   https://countrivo.com/games/capital-quiz?via=share
  *
- * The link sits alone on the last line like every other share, so it auto-links.
+ * A German share says it in German and links to the German page. The link sits alone on the last line like
+ * every other share, so it auto-links.
  */
-import { gameShareUrl } from "./share-utils";
+import { localePath, type Locale } from "@/i18n/locale";
+import { withShareSource } from "@/lib/share-source";
 
-export interface CapitalQuizShareInput {
+interface CapitalQuizShareInput {
   score: number;
   total: number;
   /** Right or wrong per country, in board order. */
   hits: readonly boolean[];
-  /** The continent filter's name, or null for the whole world. */
+  /** The continent filter's name in the language of the share, or null for the whole world. */
   scope: string | null;
 }
 
-export function buildCapitalQuizShare(input: CapitalQuizShareInput): string {
+export function buildCapitalQuizShare(input: CapitalQuizShareInput, locale: Locale = "en"): string {
+  const german = locale === "de";
   return [
-    `Countrivo Capital Quiz practice${input.scope ? `, ${input.scope}` : ""}`,
-    `${input.score} of ${input.total}`,
+    `Countrivo Capital Quiz${german ? ", Übung" : " practice"}${input.scope ? `, ${input.scope}` : ""}`,
+    `${input.score} ${german ? "von" : "of"} ${input.total}`,
     input.hits.map((ok) => (ok ? "🟩" : "🟥")).join(""),
-    gameShareUrl("capital-quiz"),
+    withShareSource(`https://countrivo.com${localePath(locale, "/games/capital-quiz")}`, "share"),
   ].join("\n");
 }

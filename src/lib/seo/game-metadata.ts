@@ -1,256 +1,252 @@
 import type { Metadata } from "next";
 import { getGameBySlug } from "@/lib/data/registry";
 import { dateModifiedFor } from "@/lib/seo/last-modified";
+import { languageAlternates, openGraphPlace } from "@/lib/seo/page-metadata";
+import type { Locale, Localized } from "@/i18n/locale";
 
 /**
- * Per-game SEO copy. Titles are kept keyword-rich but human and always end with
- * "| Countrivo". Descriptions are written for search intent (~155 chars) and
- * draw on the registry for factual game framing. `genre`/`playMode` feed the
- * VideoGame structured data; `rules` feed the FAQPage structured data.
+ * What a search result says about a game, in both languages. A title is the game's name plus what
+ * it is in the words people type (Search Console, 24 November to 21 December 2026: "geo wordle",
+ * "wordle geo", "195-0", "guess the stat" bring impressions and few clicks) and ends with
+ * "| Countrivo"; with the brand it stays under 65 characters, the width a result shows. A
+ * description answers the search in its first sentence and stays within 158 characters. German
+ * titles keep the English name of the game and say in German what it is. Every fact comes from
+ * the game definitions: no invented numbers.
  *
- * NOTE: facts (country counts, stat categories) come from the game definitions
- * themselves: no invented statistics.
+ * Capital Quiz is the exception to "the words people type": the page for the search "world capitals
+ * quiz" is /quiz/capital-cities, which holds the same board and the full list of answers. The game's
+ * own page speaks of the game by its name and links there, so the two do not answer one search.
+ * Country Draft keeps "Can You Go 195-0?" in its English title until the owner decides otherwise.
  */
-interface GameSeo {
+interface GameSeoText {
   /** Full <title>, ends with "| Countrivo". */
   title: string;
-  /** Meta description tuned for search snippets. */
+  /** Meta description, the search snippet. */
   description: string;
-  /** schema.org VideoGame genre. */
-  genre: string;
-  /** schema.org playMode (SinglePlayer / MultiPlayer). */
-  playMode: string;
-  /** FAQPage / how-to steps. Falls back to none if omitted. */
-  rules: string[];
 }
 
-const GAME_SEO: Record<string, GameSeo> = {
+interface GameSeoEntry {
+  /** schema.org VideoGame genre. */
+  genre: string;
+  /** schema.org playMode. */
+  playMode: string;
+  text: Localized<GameSeoText>;
+}
+
+interface GameSeo extends GameSeoText {
+  genre: string;
+  playMode: string;
+}
+
+const GAME_SEO: Record<string, GameSeoEntry> = {
   "geo-wordle": {
-    title: "GeoWordle: Guess the Country, Daily & Unlimited | Countrivo",
-    description:
-      "Guess the hidden country in six tries using a map, distance and direction clues. Free daily GeoWordle and unlimited practice. No account or download.",
     genre: "Geography Puzzle",
     playMode: "SinglePlayer",
-    rules: [
-      "A mystery country is hidden each day",
-      "Type a country to guess it",
-      "Each guess shows the distance and a direction arrow to the answer",
-      "Use the clues to narrow down the country",
-      "Solve it in six guesses or fewer",
-    ],
+    text: {
+      en: {
+        title: "GeoWordle: Guess the Country in 6 Tries, Daily | Countrivo",
+        description: "Geo Wordle, the Wordle of geography: guess the hidden country in six tries with distance and direction clues. New country every day, unlimited practice, free.",
+      },
+      de: {
+        title: "GeoWordle auf Deutsch: Land erraten in 6 Versuchen | Countrivo",
+        description: "GeoWordle auf Deutsch: Errate das gesuchte Land in sechs Versuchen, mit Entfernung und Richtung als Hinweis. Jeden Tag ein neues Land, kostenlos, ohne Konto.",
+      },
+    },
   },
   "country-draft": {
-    title: "Country Draft: World Draft Game, Conquer 195 Countries | Countrivo",
-    description:
-      "A free world draft game: draft 5 people and conquer the world. Choose countries, fill five cabinet jobs and score out of 195. New daily board, no account.",
     genre: "Geography Strategy",
     playMode: "SinglePlayer",
-    rules: [
-      "Choose one of three countries each round",
-      "Open the country and choose one of its three people",
-      "Give the person an open job and confirm to reveal their points",
-      "Fill five jobs and earn up to 195 points with cabinet bonuses",
-    ],
+    text: {
+      en: {
+        title: "Country Draft: World Draft Game, Can You Go 195-0? | Countrivo",
+        description: "A daily world draft in the 195-0 style: draft five famous people into cabinet jobs and see how much of the world they win, out of 195. Free, no account.",
+      },
+      de: {
+        title: "Country Draft: fünf Berühmte wählen, die Welt erobern | Countrivo",
+        description: "Das Draft-Spiel im Stil von 195-0: Wähle fünf berühmte Menschen, gib jedem ein Amt und sieh, wie viel von der Welt sie holen. Täglich neu, kostenlos.",
+      },
+    },
   },
   "blind-pick": {
-    title: "Blind Pick: Eight Countries, One Best Board | Countrivo",
-    description:
-      "Eight countries, eight categories and one undo. Find the best assignment of the whole board. New daily challenge and unlimited practice.",
     genre: "Geography Strategy",
     playMode: "SinglePlayer",
-    rules: [
-      "8 categories are shown up front",
-      "Countries arrive one at a time",
-      "Use each category once, with one chance to undo your last choice",
-      "Your score is how far you finish over the perfect board",
-    ],
+    text: {
+      en: {
+        title: "Blind Pick: Eight Countries, Eight World Rankings | Countrivo",
+        description: "Eight countries arrive one at a time. Put each on the world ranking where it stands highest, with one undo. New board every day and unlimited practice, free.",
+      },
+      de: {
+        title: "Blind Pick: acht Länder, acht Ranglisten | Countrivo",
+        description: "Acht Länder kommen einzeln. Setz jedes auf die Rangliste, in der es am weitesten oben steht, mit einem Zug zurück. Jeden Tag eine neue Runde, kostenlos.",
+      },
+    },
   },
   "flag-quiz": {
-    title: "Flag Quiz: Guess the Flag in 20 Seconds, Free Daily Game | Countrivo",
-    description:
-      "Guess the flag: how many can you name in 20 seconds? Four names per flag, a wrong answer costs 2 seconds. Same flags for everyone each day, plus unlimited practice. No account.",
     genre: "Geography Quiz",
     playMode: "SinglePlayer",
-    rules: [
-      "A flag is shown on screen with 4 country names",
-      "Name as many flags as you can in 20 seconds",
-      "A wrong answer takes 2 seconds off the clock",
-      "Your score is the number of flags you named",
-    ],
+    text: {
+      en: {
+        title: "Flag Quiz: Guess the Flag in 20 Seconds, Daily | Countrivo",
+        description: "Guess the flag: how many can you name in 20 seconds? Four names per flag, a wrong answer costs 2 seconds. Same flags for everyone each day. Free, no account.",
+      },
+      de: {
+        title: "Flag Quiz: Flaggen-Quiz gegen die Uhr, täglich neu | Countrivo",
+        description: "Flaggen-Quiz in 20 Sekunden: Wie viele erkennst du? Vier Länder zur Wahl, ein Fehler kostet 2 Sekunden. Jeden Tag dieselben Flaggen für alle, kostenlos.",
+      },
+    },
   },
   "higher-or-lower": {
-    title: "Higher or Lower Geography Game: Which Ranks Higher? | Countrivo",
-    description:
-      "Is the next country higher or lower? Ten calls a day on one stat, from population to area and GDP. A wrong call doesn't end it. Free daily geography game, no signup.",
     genre: "Geography Ranking",
     playMode: "SinglePlayer",
-    rules: [
-      "One stat a day and eleven countries in a chain",
-      "The left country's value is shown; call whether the right one is higher or lower",
-      "The right country becomes the next left card, whether you were right or wrong",
-      "Calls 1 to 7 score 1 point and calls 8 to 10 score 2: 13 is perfect, par is 9",
-    ],
+    text: {
+      en: {
+        title: "Higher or Lower: the Daily Geography Game | Countrivo",
+        description: "Is the next country higher or lower? Ten calls a day on one number, from population to area and GDP. A wrong call does not end it. Free, no account.",
+      },
+      de: {
+        title: "Higher or Lower: Mehr oder weniger? Ländervergleich | Countrivo",
+        description: "Hat das nächste Land mehr oder weniger? Zehn Vergleiche am Tag zu einer Zahl, von Einwohnern bis Fläche. Ein Fehler beendet nichts. Kostenlos, ohne Anmeldung.",
+      },
+    },
   },
   "stat-guesser": {
-    title: "Stat Guesser: Guess Country Statistics, Daily Trivia | Countrivo",
-    description:
-      "What is the population of Brazil or the GDP of Norway? Slide a pin to your guess across 5 rounds: closer scores more. Free daily geography trivia.",
     genre: "Geography Trivia",
     playMode: "SinglePlayer",
-    rules: [
-      "A country and a stat are shown, with two well-known countries marked on the ruler for scale",
-      "Slide the pin to your guess and lock it",
-      "Each round scores up to 100 points, more the closer you land",
-      "Play 5 rounds: the last counts double, 600 is the maximum and par is 300",
-    ],
+    text: {
+      en: {
+        title: "Stat Guesser: Guess the Stat of a Country, Daily | Countrivo",
+        description: "Guess the stat: how many people live in Brazil, how much forest covers Finland? Slide to your guess, closer scores more. Five numbers a day, free.",
+      },
+      de: {
+        title: "Stat Guesser: Zahlen über Länder schätzen, täglich | Countrivo",
+        description: "Schätz die Zahl: Wie viele Menschen leben in Brasilien, wie viel Wald hat Finnland? Je näher, desto mehr Punkte. Fünf Zahlen am Tag, kostenlos, ohne Konto.",
+      },
+    },
   },
   "speed-flags": {
-    title: "Speed Flags: Name as Many Flags as You Can in 30 Seconds | Countrivo",
-    description:
-      "Thirty seconds on the clock and two names per flag: how many can you get right? A wrong answer costs three seconds. Free, no signup.",
     genre: "Geography Speed",
     playMode: "SinglePlayer",
-    rules: [
-      "A flag is shown with 2 country names",
-      "Pick the right one as fast as you can",
-      "A 30-second countdown runs the whole round",
-      "A wrong answer takes 3 seconds off the clock",
-      "Score equals the number of flags you get right",
-    ],
+    text: {
+      en: {
+        title: "Speed Flags: Name Flags Against a 30-Second Clock | Countrivo",
+        description: "Thirty seconds and two names per flag: how many do you get right? A wrong answer costs three seconds. Play as often as you like. Free, no account.",
+      },
+      de: {
+        title: "Speed Flags: Flaggen erraten in 30 Sekunden | Countrivo",
+        description: "Dreißig Sekunden, zwei Länder pro Flagge: Wie viele Flaggen errätst du? Ein Fehler kostet drei Sekunden. So oft du willst, kostenlos und ohne Anmeldung.",
+      },
+    },
   },
   "size-up": {
-    title: "Size Up: Compare Country Sizes at True Scale | Countrivo",
-    description:
-      "How big is Algeria next to Germany? Size a country by eye beside a well-known one, then see its true outline. Five new countries a day, free, no signup.",
     genre: "Geography Quiz",
     playMode: "SinglePlayer",
-    rules: [
-      "A well-known country is shown at its true size",
-      "A second country starts at the same size beside it. Slide to its real size",
-      "Lock in to see the true outline over yours",
-      "Up to 100 points a round; twice or half the area scores 70",
-      "Five rounds, the last counts double, maximum 600 points",
-    ],
+    text: {
+      en: {
+        title: "Size Up: Compare Country Sizes at True Scale | Countrivo",
+        description: "How big is Algeria next to Germany? Size a country by eye beside a well-known one, then see its true outline. Five countries a day, free, no account.",
+      },
+      de: {
+        title: "Size Up: Größe von Ländern vergleichen und schätzen | Countrivo",
+        description: "Wie groß ist Algerien neben Deutschland? Zieh ein Land auf seine wahre Größe und sieh dann den echten Umriss. Fünf Länder am Tag, kostenlos, ohne Anmeldung.",
+      },
+    },
   },
   "capital-quiz": {
-    title: "Capital Quiz: World Capitals and Capital Cities Quiz | Countrivo",
-    description:
-      "A free world capitals quiz: a country is named, pick its capital from four nearby cities and see the answer after each pick. World or one continent, no signup.",
     genre: "Geography Quiz",
     playMode: "SinglePlayer",
-    rules: [
-      "A country is named with four cities to choose from",
-      "Pick the capital; the right answer is shown after every pick",
-      "The wrong cities are capitals of nearby countries",
-      "Ten countries make a round, one point each",
-      "Play the whole world or one continent",
-    ],
+    text: {
+      en: {
+        title: "Capital Quiz: Ten Countries, Four Cities Each | Countrivo",
+        description: "Capital Quiz is a practice game: a country is named, you pick its capital from four nearby cities. Ten countries a round, the world or one continent. Free.",
+      },
+      de: {
+        title: "Capital Quiz: zehn Länder, je vier Städte zur Wahl | Countrivo",
+        description: "Capital Quiz ist ein Übungsspiel: Ein Land wird genannt, du findest seine Hauptstadt unter vier Städten. Zehn Länder pro Runde, die Welt oder ein Kontinent.",
+      },
+    },
   },
   "flag-mixer": {
-    title: "Flag Mixer: Mix the Flag Colour by Eye | Countrivo",
-    description:
-      "A free daily flag colour game: one colour of a flag is wrong. Mix it back with three sliders and see how close your shade was. Five flags a day, no signup.",
     genre: "Geography Puzzle",
     playMode: "SinglePlayer",
-    rules: [
-      "A flag is shown with one of its colours swapped for a wrong one",
-      "Mix the colour back with three sliders and lock in",
-      "Your flag is shown beside the one in our flag set after every lock",
-      "Up to 100 points a flag by how close the shade looks",
-      "Five flags make a board; the last counts double, maximum 600",
-    ],
+    text: {
+      en: {
+        title: "Flag Mixer: Mix the Flag Colour by Eye | Countrivo",
+        description: "A daily flag colour game: one colour of a flag is wrong. Mix it back with three sliders and see how close your shade was. Five flags a day, free.",
+      },
+      de: {
+        title: "Flag Mixer: Flaggenfarben mischen, täglich neu | Countrivo",
+        description: "Eine Farbe der Flagge stimmt nicht. Misch sie mit drei Reglern aus dem Gedächtnis zurück und sieh, wie nah du warst. Fünf Flaggen am Tag, kostenlos.",
+      },
+    },
   },
   "pinpoint": {
-    title: "Pinpoint: Daily Map Game, Place Five Countries | Countrivo",
-    description: "Place five countries on a world map. Closer pins score more and the last round counts double. Free daily geography game and unlimited practice.",
     genre: "Geography Map Game",
     playMode: "SinglePlayer",
-    rules: ["Find the named country on the map", "Place a pin and confirm it", "Closer pins earn more points", "The fifth round counts double, maximum 1200 points"],
+    text: {
+      en: {
+        title: "Pinpoint: Daily Map Game, Find 5 Countries on a Map | Countrivo",
+        description: "Find five countries on a blank world map. The closer your pin, the more points, and the last one counts double. New every day, free, plus unlimited practice.",
+      },
+      de: {
+        title: "Pinpoint: Länder auf der Weltkarte finden, täglich | Countrivo",
+        description: "Finde fünf Länder auf einer leeren Weltkarte. Je näher dein Pin, desto mehr Punkte, das letzte Land zählt doppelt. Jeden Tag neu, kostenlos, ohne Anmeldung.",
+      },
+    },
   },
 };
 
-const SITE_URL = "https://countrivo.com";
+function getGameSeo(slug: string, locale: Locale = "en"): GameSeo {
+  const seo = GAME_SEO[slug];
+  if (seo) return { genre: seo.genre, playMode: seo.playMode, ...seo.text[locale] };
+  // Defensive fallback for an unseeded slug: uses the registry copy directly.
+  const game = getGameBySlug(slug);
+  const title = game?.title ?? slug;
+  return { title: `${title} | Countrivo`, description: game?.description ?? game?.shortDescription ?? title, genre: "Geography Game", playMode: "SinglePlayer" };
+}
+
+/** Every title and description of both languages, for the fingerprint of a game page and the metadata check. */
+export function gameSeoTexts(slug: string): Localized<GameSeoText> | null {
+  return GAME_SEO[slug]?.text ?? null;
+}
 
 /**
- * Structured-data props for <GameJsonLd>, derived from the same source as the
- * page metadata so the two never drift apart.
+ * Page metadata of a game's address: its title and description, the canonical of its language and
+ * the language pair. Open Graph and Twitter carry the search title, so a shared link and a search
+ * result describe the page in the same words.
  */
+export function buildGameMetadata(slug: string, locale: Locale = "en"): Metadata {
+  const seo = getGameSeo(slug, locale);
+  const path = `/games/${slug}`;
+  return {
+    // seo.title already includes "| Countrivo"; `absolute` keeps the layout from adding the brand again.
+    title: { absolute: seo.title },
+    description: seo.description,
+    alternates: languageAlternates(path, locale),
+    openGraph: { type: "website", siteName: "Countrivo", ...openGraphPlace(path, locale), title: seo.title, description: seo.description },
+    twitter: { card: "summary_large_image", title: seo.title, description: seo.description },
+  };
+}
+
+/** What the VideoGame node of a game page says, from the same source as the metadata. */
 export interface GameJsonLdData {
   name: string;
-  title: string;
   description: string;
-  url: string;
+  /** Path without a language, `/games/{slug}`. */
+  path: string;
   genre: string;
   playMode: string;
-  rules: string[];
   /** Same instant as the sitemap <lastmod> for /games/{slug}. */
   dateModified: string;
 }
 
-export function getGameSeo(slug: string): GameSeo {
-  const seo = GAME_SEO[slug];
-  if (seo) return seo;
-  // Defensive fallback for an unseeded slug: uses the registry copy directly.
-  const game = getGameBySlug(slug);
-  const title = game?.title ?? slug;
+export function buildGameJsonLd(slug: string, locale: Locale = "en"): GameJsonLdData {
+  const seo = getGameSeo(slug, locale);
   return {
-    title: `${title} | Countrivo`,
-    description: game?.description ?? game?.shortDescription ?? title,
-    genre: "Geography Game",
-    playMode: "SinglePlayer",
-    rules: [],
-  };
-}
-
-/**
- * Build Next.js page Metadata for a single game landing page. Pulls the human
- * title from the registry, layers on keyword-rich SEO copy, sets the canonical
- * to /games/{slug} and mirrors title/description into Open Graph and Twitter.
- */
-export function buildGameMetadata(slug: string): Metadata {
-  const seo = getGameSeo(slug);
-  const path = `/games/${slug}`;
-  // Open Graph and Twitter share the search title, so a shared link and a search result
-  // describe the page in the same words (for Country Draft: "world draft").
-  const ogTitle = seo.title;
-
-  return {
-    // seo.title already includes "| Countrivo"; use `absolute` so the layout's
-    // "%s | Countrivo" template doesn't append the brand a second time.
-    title: { absolute: seo.title },
+    name: getGameBySlug(slug)?.title ?? slug,
     description: seo.description,
-    alternates: { canonical: path },
-    openGraph: {
-      type: "website",
-      siteName: "Countrivo",
-      url: `${SITE_URL}${path}`,
-      title: ogTitle,
-      description: seo.description,
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: ogTitle,
-      description: seo.description,
-    },
-  };
-}
-
-/**
- * Build the props for <GameJsonLd> (BreadcrumbList + VideoGame + FAQPage) for a
- * single game, sourced from the registry + the same SEO copy as the metadata.
- */
-export function buildGameJsonLd(slug: string): GameJsonLdData {
-  const game = getGameBySlug(slug);
-  const seo = getGameSeo(slug);
-  const title = game?.title ?? slug;
-  return {
-    name: title,
-    title,
-    description: seo.description,
-    url: `/games/${slug}`,
+    path: `/games/${slug}`,
     genre: seo.genre,
     playMode: seo.playMode,
-    rules: seo.rules,
     dateModified: dateModifiedFor(`game:${slug}`),
   };
 }

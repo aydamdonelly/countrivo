@@ -76,8 +76,6 @@ export const RUN_DETAILS: Record<PlayableSlug, ComponentType<RunDetailProps>> = 
   "flag-mixer": FlagMixerDetail,
 };
 
-export const PLAYABLE_SLUGS = Object.keys(HOSTS) as PlayableSlug[];
-
 export function isPlayable(slug: string): slug is PlayableSlug {
   return Object.prototype.hasOwnProperty.call(HOSTS, slug);
 }

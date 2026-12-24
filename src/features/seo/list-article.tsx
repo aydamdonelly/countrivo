@@ -1,13 +1,14 @@
 import { getCategoryBySlug } from "@/lib/data/categories";
-import Link from 'next/link';
+import { Link } from '@/ui/link';
 import { getCountriesByContinent, getCountryByIso3 } from "@/lib/data/countries";
 import { getStatValue } from "@/lib/data/ranks";
 import { listedIso3 } from "@/lib/data/loader";
 import { DiscoveryList } from "./discovery-list";
 import { continentListData, statListData } from "./list-data";
 import { NameThemAll } from "./name-them-all";
+import { keepUnits } from "@/i18n/format";
 import { formatStat } from "@/lib/utils";
-import { getList, LISTS, type ListContent, type ListFact } from "@/content/lists";
+import { LISTS, type ListContent, type ListFact } from "@/content/lists";
 import { EditorialHead } from "@/ui/editorial-head";
 import { FactRow, type Fact } from "@/ui/fact-row";
 import { GameRow } from "@/ui/game-row";
@@ -16,6 +17,7 @@ import { PageTitle } from "@/ui/page-title";
 import { QaList } from "@/ui/qa-list";
 import { RankTable, type RankRow } from "@/ui/rank-table";
 import { SectionHead } from "@/ui/section-head";
+import { PageMain } from "@/ui/page-main";
 import { SiteFoot } from "@/ui/site-foot";
 import { StatIcon } from "@/ui/icons/stat";
 import { type GameSlug } from "@/ui/types";
@@ -33,7 +35,7 @@ const STAT_PLAY_ROWS: readonly PlayRow[] = [
   { slug: "blind-pick", title: "Blind Pick", meta: "put eight countries on their best stat" },
   { slug: "higher-or-lower", title: "Higher or Lower", meta: "call which country ranks higher" },
   { slug: "stat-guesser", title: "Stat Guesser", meta: "guess the number, closest wins" },
-  { slug: "country-draft", title: "Country Draft", meta: "five seats, five people, one map" },
+  { slug: "country-draft", title: "Country Draft", meta: "five jobs, five people, one map" },
 ];
 
 /** A continent list is about where countries are and what they look like: map, flags, distance. */
@@ -255,7 +257,7 @@ export function ListArticle({ list }: { list: ListContent }) {
   ]);
 
   return (
-    <>
+    <><PageMain>
       <script {...jsonLdProps(jsonLd)} />
       <ListItemJsonLd
         name={list.listName}
@@ -281,7 +283,7 @@ export function ListArticle({ list }: { list: ListContent }) {
 
           {answer ? <div data-o="2" className="intro list-answer">
             <div className="prose t-prose">
-              <p>{answer} <Link href="/sources#countries">Which countries count</Link></p>
+              <p>{keepUnits(answer)} <Link href="/sources#countries">Which countries count</Link></p>
             </div>
           </div> : null}
 
@@ -291,7 +293,7 @@ export function ListArticle({ list }: { list: ListContent }) {
           <div data-o="3" className="intro">
             <div className="prose t-prose">
               {intro.map((p) => (
-                <p key={p.slice(0, 40)}>{p}</p>
+                <p key={p.slice(0, 40)}>{keepUnits(p)}</p>
               ))}
             </div>
           </div>
@@ -349,11 +351,7 @@ export function ListArticle({ list }: { list: ListContent }) {
         </div>
       </div>
 
-      <SiteFoot />
+      </PageMain><SiteFoot />
     </>
   );
-}
-
-export function getListBySlug(slug: string): ListContent | null {
-  return getList(slug);
 }

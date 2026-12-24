@@ -11,7 +11,7 @@
  * that reads the data is engine.ts, which only the server imports
  * (scripts/check-estimate-graph.ts enforces it).
  */
-import { chromaOf, distance, hslToRgb, hueOf, isHsl, oklab, pointsFor, unpackRgb, type Hsl, type MixFamily, type Rgb } from "./colour";
+import { chromaOf, distance, hslToRgb, hueOf, isHsl, oklab, pointsFor, unpackRgb, type Hsl, type HueWord, type MixFamily, type Rgb } from "./colour";
 
 export const ROUNDS = 5;
 /** Round 5 counts double. */
@@ -124,7 +124,7 @@ export function totalOf(points: readonly (number | null)[]): number {
 // --- the difference in words ---------------------------------------------------
 
 /** The two neighbours of a colour family on the hue circle: towards a smaller and a larger hue angle. */
-const TOWARD: Readonly<Record<MixFamily, readonly [string, string]>> = {
+const TOWARD: Readonly<Record<MixFamily, readonly [HueWord, HueWord]>> = {
   red: ["pink", "orange"],
   orange: ["red", "yellow"],
   yellow: ["orange", "green"],
@@ -133,7 +133,6 @@ const TOWARD: Readonly<Record<MixFamily, readonly [string, string]>> = {
 };
 /** Where a difference in one direction starts to be named, and how strongly. */
 const STEPS: readonly number[] = [0.015, 0.035, 0.07, 0.15];
-const AMOUNT: readonly string[] = ["", "a touch ", "a little ", "", "much "];
 /** A mix far round the hue circle is "a different colour" only under these points. */
 const DIFFERENT_BELOW = 30;
 
@@ -142,11 +141,25 @@ function sizeOf(delta: number): number {
   return STEPS.filter((step) => v >= step).length;
 }
 
+/** One way a mix is off: how strongly (1 a touch, 2 a little, 3 plainly, 4 much) and in which direction. */
+export interface MixPart {
+  amount: 1 | 2 | 3 | 4;
+  way: "lighter" | "darker" | "vivid" | "dull" | HueWord;
+}
+
 /**
- * One factual sentence about how a mix differs from the target: lighter or darker, more vivid or
- * duller, and which way the hue is off. At most the two largest differences are named.
+ * How a mix differs from the target, as data: the sentences of both languages are written from it
+ * (words.ts). `parts` holds at most the two largest differences, the largest first.
  */
-export function differenceOf(guess: Rgb, target: Rgb, family: MixFamily, points: number): string {
+export type MixDifference =
+  | { kind: "different" }
+  /** Nothing to name: `exact` when the mix scored 100. */
+  | { kind: "same"; exact: boolean }
+  | { kind: "parts"; parts: readonly MixPart[] };
+
+const amountOf = (size: number): MixPart["amount"] => (size >= 4 ? 4 : size === 3 ? 3 : size === 2 ? 2 : 1);
+
+export function differenceParts(guess: Rgb, target: Rgb, family: MixFamily, points: number): MixDifference {
   const g = oklab(guess);
   const t = oklab(target);
   const chroma = chromaOf(g);
@@ -156,13 +169,13 @@ export function differenceOf(guess: Rgb, target: Rgb, family: MixFamily, points:
   const turn = ((hueOf(g) - hueOf(t) + 540) % 360) - 180;
   // Only a mix that also scores little is called another colour: a very dark mix can turn far
   // round the hue circle and still look like the shade.
-  if (chroma >= 0.04 && Math.abs(turn) >= 60 && points < DIFFERENT_BELOW) return "Your mix is a different colour.";
-  const parts: { size: number; text: string }[] = [];
-  if (sizeOf(dL) > 0) parts.push({ size: Math.abs(dL), text: `${AMOUNT[sizeOf(dL)]}${dL > 0 ? "lighter" : "darker"}` });
+  if (chroma >= 0.04 && Math.abs(turn) >= 60 && points < DIFFERENT_BELOW) return { kind: "different" };
+  const parts: { size: number; part: MixPart }[] = [];
+  if (sizeOf(dL) > 0) parts.push({ size: Math.abs(dL), part: { amount: amountOf(sizeOf(dL)), way: dL > 0 ? "lighter" : "darker" } });
   // A grey mix has no hue to be off.
-  if (chroma >= 0.02 && sizeOf(dH) > 0) parts.push({ size: dH, text: `${AMOUNT[sizeOf(dH)]}more ${TOWARD[family][turn < 0 ? 0 : 1]}` });
-  if (sizeOf(dC) > 0) parts.push({ size: Math.abs(dC), text: `${AMOUNT[sizeOf(dC)]}${dC > 0 ? "more vivid" : "duller"}` });
-  if (parts.length === 0) return points === 100 ? "No visible difference." : "Almost the same shade.";
+  if (chroma >= 0.02 && sizeOf(dH) > 0) parts.push({ size: dH, part: { amount: amountOf(sizeOf(dH)), way: TOWARD[family][turn < 0 ? 0 : 1] } });
+  if (sizeOf(dC) > 0) parts.push({ size: Math.abs(dC), part: { amount: amountOf(sizeOf(dC)), way: dC > 0 ? "vivid" : "dull" } });
+  if (parts.length === 0) return { kind: "same", exact: points === 100 };
   parts.sort((a, b) => b.size - a.size);
-  return `Your mix is ${parts.slice(0, 2).map((part) => part.text).join(" and ")}.`;
+  return { kind: "parts", parts: parts.slice(0, 2).map((entry) => entry.part) };
 }

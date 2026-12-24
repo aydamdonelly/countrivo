@@ -35,7 +35,6 @@ export interface SizeUpShape {
 
 /** The index the dealer deals from: every playable country with its area. Server only, like the outlines. */
 export const sizeUpEntries: readonly SizeUpEntry[] = sizeUpData.countries;
-export const SIZE_UP_SOURCE = { outlines: sizeUpData.source, areas: sizeUpData.areaSource } as const;
 
 const SHAPES: Readonly<Record<string, SizeUpShape>> = shapesData;
 

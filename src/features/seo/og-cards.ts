@@ -1,9 +1,10 @@
 import type { ListContent } from "@/content/lists";
-import type { QuizTopic } from "@/content/quiz-topics";
+import { HOME_TOPICS, quizWords, type QuizTopic } from "@/content/quiz-topics";
+import type { Locale } from "@/i18n/locale";
 import { getCategoryBySlug } from "@/lib/data/categories";
 import { getCountryByIso3 } from "@/lib/data/countries";
 import { listedIso3 } from "@/lib/data/loader";
-import { quizCount, scopeCountries } from "@/lib/data/quiz";
+import { quizCount } from "@/lib/data/quiz";
 import { getStatValue } from "@/lib/data/ranks";
 import type { FactOgProps, OgArt, OgFact } from "@/lib/seo/og-fit";
 import { formatStat, ordinal } from "@/lib/utils";
@@ -78,54 +79,53 @@ export function listCard(list: ListContent): FactOgProps {
   };
 }
 
-export function quizCard(topic: QuizTopic): FactOgProps {
+const QUIZ_CARD = {
+  en: { kicker: "Free quiz · no account", flags: "flags", countries: "countries", rounds: "Unlimited rounds", cta: "Play", key: "Every answer is in the list on the page", map: "Ten countries a round, a second try for the missed" },
+  de: { kicker: "Kostenloses Quiz · ohne Konto", flags: "Flaggen", countries: "Länder", rounds: "Beliebig viele Runden", cta: "Spielen", key: "Alle Antworten stehen als Liste auf der Seite", map: "Zehn Länder pro Runde, Verpasstes kommt noch einmal" },
+} as const;
+
+/** The card of a quiz page in the language of the page. */
+export function quizCard(topic: QuizTopic, locale: Locale = "en"): FactOgProps {
   const flags = topic.kind === "flags";
+  const words = quizWords(topic, locale), t = QUIZ_CARD[locale];
   return {
-    kicker: "Free quiz · no account",
-    title: topic.name,
-    lead: topic.lead,
+    kicker: t.kicker,
+    title: words.name,
+    lead: words.lead,
     // Countries, not capitals, on a capital quiz: the key lists one row per state, and a state
     // can have two capitals, a disputed one, or a name that gives its capital away.
-    chips: [`${quizCount(topic)} ${flags ? "flags" : "countries"}`, "Unlimited rounds"],
-    cta: "Play",
-    footer: "Every answer is in the key on the page",
-    art: { kind: "clay", object: flags ? "flag-quiz" : "globe" },
+    chips: [`${quizCount(topic)} ${flags ? t.flags : t.countries}`, t.rounds],
+    cta: t.cta,
+    footer: topic.kind === "map" ? t.map : t.key,
+    art: { kind: "clay", object: flags ? "flag-quiz" : topic.kind === "map" ? "pinpoint" : "globe" },
   };
 }
 
-export function worldMapQuizCard(): FactOgProps {
-  return {
-    kicker: "Free map quiz · no account",
-    title: "World Map Quiz",
-    lead: "See a country name, pin it on a blank map and score by how close you land.",
-    chips: ["Five countries a round", "Unlimited rounds"],
-    cta: "Play",
-    footer: "Played on Pinpoint, the daily map game",
-    art: { kind: "clay", object: "pinpoint" },
-  };
+const homeTopic = (slug: string): QuizTopic => {
+  const topic = HOME_TOPICS.find((item) => item.slug === slug);
+  if (!topic) throw new Error(`No quiz topic ${slug}`);
+  return topic;
+};
+
+/** The card of /world-map-quiz: the world's map quiz is a quiz topic with an address of its own. */
+export function worldMapQuizCard(locale: Locale = "en"): FactOgProps {
+  return quizCard(homeTopic("world-map-quiz"), locale);
 }
 
 export function gamesLikeWorldleCard(): FactOgProps {
   return {
-    kicker: "Seven geography games compared",
+    kicker: "Daily geography games compared",
     title: "Games like Worldle",
-    lead: "Globle, Travle and Seterra next to GeoWordle, Pinpoint and Country Draft.",
+    lead: "Globle, Travle and Seterra next to GeoWordle, Pinpoint and Size Up.",
     chips: ["Daily or unlimited", "Account and platform"],
     footer: "Checked on each game’s own site",
     art: { kind: "clay", object: "geo-wordle" },
   };
 }
 
-export function europeFlagsCard(): FactOgProps {
-  return {
-    kicker: "Free practice · no account",
-    title: "Flags of Europe",
-    lead: "Ten flags. Four names each. All from Europe.",
-    chips: [`${scopeCountries("europe").length} flags`, "Unlimited rounds"],
-    cta: "Play",
-    footer: "New rounds whenever you like",
-    art: { kind: "clay", object: "flag-quiz" },
-  };
+/** The card of /practice/europe-flags: the flags of Europe are a quiz topic with an address of their own. */
+export function europeFlagsCard(locale: Locale = "en"): FactOgProps {
+  return quizCard(homeTopic("europe-flags"), locale);
 }
 
 export function urbanGeographyCard(): FactOgProps {

@@ -13,9 +13,10 @@ function stub(name, exports) {
   require.cache[id] = { id, filename: id, loaded: true, exports };
 }
 const cookieValues = new Map();
-stub('next/headers', { cookies: async () => ({ get: name => cookieValues.has(name) ? { value: cookieValues.get(name) } : undefined,
+stub('next/headers', { headers: async () => new Map(), cookies: async () => ({ get: name => cookieValues.has(name) ? { value: cookieValues.get(name) } : undefined,
   set: (name, value) => cookieValues.set(name, value) }) });
 stub('next/server', { after: () => {} });
+stub('next/cache', { revalidatePath: () => {}, revalidateTag: () => {}, updateTag: () => {}, unstable_cache: read => read });
 process.env.COUNTRIVO_GAME_SECRET = 'isolated-fast-path-check-secret-not-production';
 process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
 process.env.COUNTRIVO_SUPABASE_SERVICE_KEY = 'isolated-test';
@@ -77,7 +78,6 @@ stub('../src/server/daily-board-state.ts', { resolveDailyBoard: async (module, _
 } });
 stub('../src/server/board-snapshots.ts', { archivedState: async () => preservedState, frozenBoardState: async () => preservedState,
   frozenBoardSnapshot: async () => preservedState ? {seed:4321,solution:preservedState} : null });
-stub('../src/server/leaderboard-bots.ts', { seedRivalsForGame: async () => {} });
 const { encodeRunTicket, readRunTicket, signValue } = require('../src/server/anonymous-identity.ts');
 const { commitGameSession, prepareGameSession } = require('../src/server/game-sessions.ts');
 const { getTodayDateKey } = require('../src/lib/daily-seed.ts');
@@ -132,8 +132,8 @@ const concurrent = await Promise.all([
 ]);
 check(concurrent.every(response => response.revision === 6) && rows.get(ticket.id).revision === 6, 'concurrent same revision advances exactly once');
 cookieValues.set('cv_device', signValue(randomUUID()));
-const stolen = await move(concurrent[0].sessionToken, 6, { t: 'answer', i: 0 }, ['SELECT', 'INSERT']);
-check(!stolen.success && rows.get(ticket.id).revision === 6 && stolen.view.correctIndex === null, 'another device cannot reuse the cursor or reveal a move');
+const stolen = await move(concurrent[0].sessionToken, 6, { t: 'answer', i: 0 }, []);
+check(!stolen.success && stolen.lost === true && stolen.revision === 0 && rows.get(ticket.id).revision === 6 && stolen.view.correctIndex === null, 'another device cannot reuse the cursor or reveal a move');
 cookieValues.set('cv_device', signValue(deviceId));
 const corrupt = concurrent[0].sessionToken.slice(0, -5) + 'AAAAA';
 check(readRunTicket(corrupt) === null, 'tampered authenticated ticket is rejected');

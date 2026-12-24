@@ -7,7 +7,7 @@ export function BpFlag({ iso2, w, h, alt, className }: { iso2: string; w: number
   return (
     <span className={className ? `flag ${className}` : "flag"} data-compact={w <= 32 || undefined} style={{ width: w, height: h }}>
       {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized local material renders */}
-      <img src={`/clay-flags/${iso2.toLowerCase()}.webp`} srcSet={`/clay-flags/${iso2.toLowerCase()}.96.webp 96w, /clay-flags/${iso2.toLowerCase()}.240.webp 240w, /clay-flags/${iso2.toLowerCase()}.webp 640w`} sizes={`${w}px`} width={w} height={h} alt={alt} loading="eager" decoding="async" />
+      <img src={`/clay-flags/${iso2.toLowerCase()}.webp`} srcSet={`/clay-flags/${iso2.toLowerCase()}.96.webp 96w, /clay-flags/${iso2.toLowerCase()}.240.webp 240w, /clay-flags/${iso2.toLowerCase()}.384.webp 384w, /clay-flags/${iso2.toLowerCase()}.webp 640w`} sizes={`${w}px`} width={w} height={h} alt={alt} loading="eager" decoding="async" />
     </span>
   );
 }

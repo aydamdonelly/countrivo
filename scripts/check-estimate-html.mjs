@@ -5,9 +5,10 @@
  * GET only. The check sends no POST, makes no move and reads no file of the server. On a
  * guarded local server the daily GET stores the day's board as a local shadow board.
  *
- * Per page:
- *   1. status 200; the HTML holds the whole board (the question, the flag, the controls, the
- *      action button, the progress row) and nothing that reads as a loading state,
+ * Per page, in English and in German (/de):
+ *   1. status 200; the HTML holds the whole table of the frame (the bar with its five marks,
+ *      the question, the drawing, the controls, the dock with its hint and no button yet) in
+ *      the page's language and nothing that reads as a loading state,
  *   2. a <noscript> block with a form, the game's own control and a submit button,
  *   3. the view the page serialises for its host passes the open-phase allow-list of
  *      scripts/estimate-allow-lists.ts. A key that is not on the list fails, and that is what
@@ -48,8 +49,13 @@ import { createRequire } from 'node:module';
 // TypeScript sources are CommonJS to Node here: required, not imported, so their named exports arrive.
 const load = createRequire(import.meta.url);
 const { assertMixerView, assertSizeUpView, fileReferences, flagDirectories, namesFlagFile, referencedPaths } = load('./estimate-allow-lists.ts');
-const { cssHex, cssRgb, hslToRgb, rgbToHsl, unpackRgb } = load('../src/lib/game-logic/flag-mixer/colour.ts');
-const { SLIDER_STEPS, START_STEP, areaForStep, formatArea, formatGuess, guessLine, heldName, sentenceStart, stageLayout, unitKm } = load('../src/lib/game-logic/size-up/rules.ts');
+const { cssHex, cssRgb, hslToRgb, hueName, rgbToHsl, unpackRgb } = load('../src/lib/game-logic/flag-mixer/colour.ts');
+const { SLIDER_STEPS, START_STEP, formatArea, stageLayout, unitKm } = load('../src/lib/game-logic/size-up/rules.ts');
+// The words of both games in both languages: what a page prints is compared with the language's own sentence, and with
+// the literal anchors of LIT below, so a page in the wrong language fails twice.
+const { SIZE_WORDS, areaText, sizeAnswer, sizeLine, startOf } = load('../src/lib/game-logic/size-up/words.ts');
+const { MIX_WORDS, familyNoun, familyWord, hueWord, lightWord, ownerText, vividWord } = load('../src/lib/game-logic/flag-mixer/words.ts');
+const { countryName } = load('../src/i18n/countries.ts');
 // The answers, for the search only: this check reads them from the data files by the name a page shows.
 const { sizeUpPool } = load('../src/lib/game-logic/size-up/engine.ts');
 const { sizeUpEntries, sizeUpShape } = load('../src/lib/data/size-up.ts');
@@ -68,7 +74,25 @@ const check = (value, label) => { assert.ok(value, label); checks++; };
 const registry = JSON.parse(readFileSync(new URL('../src/data/game-registry.json', import.meta.url), 'utf8'));
 const flagData = JSON.parse(readFileSync(new URL('../src/data/flag-mixer.json', import.meta.url), 'utf8'));
 const flags = Array.isArray(flagData) ? flagData : flagData.flags;
-const flagByName = new Map(flags.map((flag) => [flag.name, flag]));
+/** The flags by the name a page of a language prints. */
+const flagByName = Object.fromEntries(['en', 'de'].map((locale) => [locale, new Map(flags.map((flag) => [locale === 'en' ? flag.name : countryName(locale, flag.iso3, flag.name), flag]))]));
+/** A text without the spaces and joiners that only hold a line together. */
+const plain = (text) => text.replace(/\u2060/g, '').replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').trim();
+/** The sentence an element holds: its text as it reads, with no space where a tag stood. */
+const sentence = (markup) => plain(unescapeHtml(markup.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, '')));
+/** What a page says, written out here and not read from the words module. */
+const LIT = {
+  en: {
+    mix: /^Mix the (red|orange|yellow|green|blue) in the flag (of|of the) /, labels: ['Hue', 'Vividness', 'Lightness'], mixHint: 'The striped part is yours. Hue first.', lock: 'Lock in', colourFor: /^Your colour for the (red|orange|yellow|green|blue) part$/,
+    size: /^How big is .+ next to .+\?$/, smaller: 'Smaller', larger: 'Larger', sizeHint: 'Slide until the size looks right', trueSize: 'true size', yours: 'yours', same: 'about the same size', choose: 'Choose a size',
+    drawn: /^.+ is [\d.,]+ (million )?km² and drawn at its true size\. .+ is drawn at the same area\.$/, unit: { 'flag-mixer': 'Flag', 'size-up': 'Pair' }, of: 'of 600', practice: 'Practice',
+  },
+  de: {
+    mix: /^Misch das (Rot|Orange|Gelb|Grün|Blau) in der Flagge \S/, labels: ['Farbton', 'Leuchtkraft', 'Helligkeit'], mixHint: 'Gestreift ist dein Teil. Zuerst der Farbton.', lock: 'Festlegen', colourFor: /^Deine Farbe für (das Rot|das Orange|das Gelb|das Grün|das Blau|den \S+ Teil)/,
+    size: /^Wie groß (ist|sind) .+ neben .+\?$/, smaller: 'Kleiner', larger: 'Größer', sizeHint: 'Schieb, bis die Größe stimmt', trueSize: 'wahre Größe', yours: 'deine Größe', same: 'etwa gleich groß', choose: 'Größe wählen',
+    drawn: /^.+ (ist|sind) [\d.,]+ (Millionen |Mio\. )?km² groß und in wahrer Größe gezeichnet\. .+ (ist|sind) gleich groß gezeichnet\.$/, unit: { 'flag-mixer': 'Flagge', 'size-up': 'Paar' }, of: 'von 600', practice: 'Übung',
+  },
+};
 
 // ── reading a page ───────────────────────────────────────────────────────────────────────
 async function get(path) {
@@ -201,11 +225,18 @@ function holders(value, key, path = '', out = []) {
 }
 
 /**
- * The props an estimate host gets from the play page (src/app/(play)/games/[slug]/play/page.tsx), with what each
+ * The props an estimate host gets from the play page (src/app/(en)/(play)/games/[slug]/play/page.tsx), with what each
  * holds for a browser without cookies on a fresh board. `undefined` travels as "$undefined". A prop that is not on
  * this list fails, whatever it holds: the seed under another name, a table of every palette or of every area would
  * each be one more key. A new prop is added here together with the reason it says nothing about an answer.
  */
+const DAY_KEYS = new Set(['available', 'best', 'board', 'climb', 'dateKey', 'display', 'gain', 'games', 'goals', 'iso2', 'lastAt', 'name', 'of', 'players', 'points', 'rank', 'rows', 'slug', 'sort', 'yesterday', 'you', 'before', 'after', 'gained', 'from', 'passed', 'passedCount', 'boards']);
+/** Every key of a tree. */
+const keysOf = (value, out = []) => {
+  if (Array.isArray(value)) value.forEach((item) => keysOf(item, out));
+  else if (value && typeof value === 'object') for (const [key, item] of Object.entries(value)) { out.push(key); keysOf(item, out); }
+  return out;
+};
 const HOST_PROPS = {
   slug: (value, page) => value === page.slug,
   title: (value, page) => value === page.title,
@@ -231,6 +262,17 @@ const HOST_PROPS = {
   friendScores: (value) => Array.isArray(value) && value.length === 0,
   shots: (value) => value === null,
   practiceBest: (value) => value === null,
+  // The day's table (src/types/day.ts): who finished which daily with how many points. Scores of players, key by key
+  // from the list below, and a text under any of them is a name, a flag code, a slug, a date or a printed score.
+  day: (value, page) => value && typeof value === 'object' && value.available === true && /^\d{4}-\d{2}-\d{2}$/.test(value.dateKey)
+    && keysOf(value).every((key) => DAY_KEYS.has(key) || page.dailies.some((daily) => daily.slug === key))
+    && leavesOf(value).every((leaf) => typeof leaf.value !== 'string' || leaf.value.length <= 40) && JSON.stringify(value).length < 40_000,
+  embedded: (value) => value === '$undefined',
+  intro: (value) => value === '$undefined',
+  // What else runs today, under the board of the home: a game's own page hands over nothing.
+  aside: (value) => value === '$undefined',
+  archived: (value) => value === false,
+  note: (value) => value === '$undefined',
   log: (value) => value === '',
   // The sealed ticket: check-estimate-sessions.ts proves that nothing of the board is readable in it.
   sessionToken: (value) => typeof value === 'string' && /^v1\.[\w-]+\.[\w-]+\.[\w-]+$/.test(value) && value.length <= 2000,
@@ -286,8 +328,8 @@ function checkPayload({ flight, game, page, what }) {
     // The value is not printed: a prop that fails may be the thing that must not be shown.
     check(holds(props[key], page), `${what}: the host prop "${key}" holds what a fresh board of a browser without cookies holds (${typeof props[key]}, ${JSON.stringify(props[key] ?? null).length} characters)`);
   }
-  const rest = Object.fromEntries(Object.entries(props).filter(([key]) => key !== game.prop && key !== 'sessionToken'));
-  check(JSON.stringify(rest).length < 2000, `${what}: the host props beside the view and the ticket are small (${JSON.stringify(rest).length} characters)`);
+  const rest = Object.fromEntries(Object.entries(props).filter(([key]) => key !== game.prop && key !== 'sessionToken' && key !== 'day'));
+  check(JSON.stringify(rest).length < 2000, `${what}: the host props beside the view, the ticket and the day's table are small (${JSON.stringify(rest).length} characters)`);
 
   // Integers of six digits or more, anywhere in the tree: the two timestamps and the public numbers of the view, and nothing else.
   // A seed is such a number (below 100,000 in 1 of 21,000 boards), and so is a packed colour or an area.
@@ -331,8 +373,6 @@ const unescapeHtml = (text) => text.replace(/&quot;/g, '"').replace(/&#x27;/g, "
 const markupOf = (html) => html.replace(/<script\b[\s\S]*?<\/script>/g, '').replace(/<style\b[\s\S]*?<\/style>/g, '');
 /** What a reader sees: the markup without tags and React's comment markers. */
 const textOf = (markup) => unescapeHtml(markup.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ');
-/** A text the page should hold, spaced as `textOf` spaces what it reads: a no-break space is one space. */
-const spaced = (text) => text.replace(/\s+/g, ' ');
 
 /** Every element that opens with `open` (a regular expression source for its start tag), with nested elements of the same tag balanced. */
 function elements(markup, tag, open) {
@@ -359,39 +399,62 @@ function noLoadingState(markup, what) {
 }
 
 // ── Flag Mixer ───────────────────────────────────────────────────────────────────────────
-function checkFlagMixer({ html, markup, flight, view, what }) {
-  const round = view.round;
-  const flag = flagByName.get(round.name);
-  check(flag, `${what}: the view names a flag of the data file`);
-  const board = elements(markup, 'div', '<div class="fm" data-phase="mixing">');
-  check(board.length === 1, `${what}: one board in its mixing phase`);
+function checkFlagMixer({ html, markup, flight, view, payload, what, locale }) {
+  const round = view.round, words = MIX_WORDS[locale], lit = LIT[locale];
+  const flag = flagByName[locale].get(round.name);
+  check(flag, `${what}: the view names a flag of the data file in its language`);
+  // The board is the table of the frame: the bar, the stage with the game in it, and the dock.
+  const board = elements(markup, 'section', '<section class="play-table">');
+  check(board.length === 1 && new RegExp(`<div class="play" data-game="flag-mixer"[^>]*data-phase="live"`).test(markup), `${what}: one table, and the game is live on it`);
+  // What the game itself draws: the stage of the frame. The bar above it holds the game's own clay picture.
+  const stage = elements(board[0], 'div', '<div class="play-stage[ "]')[0] ?? '';
+  check(stage.length > 500, `${what}: the stage holds the game`);
   const text = textOf(board[0]);
-  check(new RegExp(`<p class="fm-lead[^"]*">Mix the <b>${round.family}</b> in the flag of</p>`).test(board[0]), `${what}: the prompt holds the colour word in bold`);
-  check(new RegExp(`<h2 class="fm-country[^"]*">${round.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</h2>`).test(unescapeHtml(board[0])), `${what}: the board names the country of the view`);
-  check(count(board[0], 'type="range"') === 3 && ['Hue', 'Vividness', 'Lightness'].every((label) => text.includes(label)), `${what}: three labelled sliders`);
-  const button = board[0].match(/<button\b[^>]*\bfm-cta\b[^>]*>([^<]*)<\/button>/);
-  check(button && button[1] === 'Mix the colour first' && /aria-disabled="true"/.test(button[0]) && !/\sdisabled(=""|\s|>)/.test(button[0]), `${what}: the action button reads "Mix the colour first" and can be pressed`);
+  const title = /<h2 class="fm-title[^"]*">([\s\S]*?)<\/h2>/.exec(board[0]);
+  const asked = sentence(title?.[1] ?? '');
+  check(title && asked === plain(words.taskLine(round.family, ownerText(round.owner))) && lit.mix.test(asked), `${what}: one sentence asks for the colour in the flag of the view's country ("${asked}")`);
+  const bold = [...(title?.[1] ?? '').matchAll(/<b>([^<]*)<\/b>/g)].map((match) => plain(unescapeHtml(match[1])));
+  check(bold.length === 2 && bold[0] === familyWord(round.family, locale) && asked.endsWith(bold[1]) && bold[1].endsWith(plain(round.owner.name)), `${what}: the colour and the country stand in bold (${bold.join(' | ')})`);
+  const rows = [...board[0].matchAll(/<div class="fm-row (fm-hue|fm-fine)"><div class="fm-cap[^"]*"><label for="([^"]+)">([^<]*)<\/label><span aria-hidden="true">([^<]*)<\/span><\/div>/g)].map(([, kind, id, label, word]) => ({ kind, id, label, word }));
+  check(count(board[0], 'type="range"') === 3 && JSON.stringify(rows.map((row) => row.label)) === JSON.stringify(lit.labels) && JSON.stringify(rows.map((row) => row.kind)) === '["fm-hue","fm-fine","fm-fine"]', `${what}: three labelled sliders, the hue first and the two others as refinements`);
+  // Words, not numbers: what each slider stands on is said in the language, and no percentage is printed.
+  check(JSON.stringify(rows.map((row) => row.word)) === JSON.stringify([hueWord(hueName(round.start.h), locale), vividWord(round.start.s, locale), lightWord(round.start.l, locale)]) && !/\d\s?%/.test(text), `${what}: each slider says in words where it stands (${rows.map((row) => row.word).join(', ')})`);
+  check(/<div class="fm-controls" role="group" aria-label="[^"]+" data-quiet="">/.test(board[0]), `${what}: until the hue has moved the two refinements stay quiet`);
+  // Nothing has been mixed: the dock offers no button yet and says what to do.
+  const dock = elements(board[0], 'div', '<div class="play-dock">');
+  check(dock.length === 1 && !/<button\b/.test(dock[0]) && new RegExp(`<p class="play-hint"><span class="key-hint"><span>${escapeRegExp(lit.mixHint)}</span><small aria-hidden="true">[^<]+</small></span></p>`).test(unescapeHtml(dock[0])) && words.hint === lit.mixHint, `${what}: the dock holds no button before a mix and says "${lit.mixHint}"`);
   check(/class="fm-stage" data-hatch="on"/.test(board[0]) && /<svg class="fm-art-box fm-art-hatch"[^>]*\saria-hidden="true"/.test(board[0]), `${what}: the part to mix is striped, and the stripes are hidden from assistive technology`);
-  check(text.includes('The striped part is yours.'), `${what}: the stripes are explained`);
 
   const form = elements(markup, 'noscript', '<noscript>').find((block) => block.includes('no-script-controls'));
   check(form, `${what}: a <noscript> block with the game's controls`);
   check(/<form\b[^>]*>/.test(form) && /<input type="color" name="mix" value="#[0-9a-f]{6}"\/>/.test(form), `${what}: the form without JavaScript holds the colour picker`);
-  check(/<button value="lock" name="move">Lock in<\/button>/.test(form) && !/<button[^>]*type="button"/.test(form), `${what}: and a submit button`);
-  check(textOf(form).includes(`Mix the ${round.family} in the flag of ${round.name}`) && textOf(form).includes(`Your colour for the ${round.family} part`), `${what}: the form says what the colour is for`);
+  check(new RegExp(`<button value="lock" name="move">${lit.lock}</button>`).test(form) && !/<button[^>]*type="button"/.test(form), `${what}: and a submit button`);
+  const formTitle = sentence(/<h2\b[^>]*>([\s\S]*?)<\/h2>/.exec(form)?.[1] ?? '');
+  const label = plain(textOf(/<label>([\s\S]*?)<input/.exec(form)?.[1] ?? ''));
+  check(formTitle === asked && lit.colourFor.test(label) && label.includes(familyWord(round.family, locale)) && plain(textOf(form)).includes(`${lit.unit['flag-mixer']} 1 ${locale === 'de' ? 'von' : 'of'} 5. 0 ${lit.of}.`), `${what}: the form asks what the board asks and says what the colour is for ("${label}")`);
+  check(plain(familyNoun(round.family, locale)).endsWith(familyWord(round.family, locale)), `${what}: the colour word is the language's`);
 
   // A picture of this flag is the answer. The board and the form are drawn from the view alone and name no file of any
   // kind; and nothing on the page, markup or payload, names a file of this country under a directory of flag pictures.
-  for (const [where, piece] of [['the board', board[0]], ['the form', form]]) {
+  for (const [where, piece] of [['the stage', stage], ['the form', form]]) {
     const files = foreignFiles(piece, []);
     check(files.length === 0, `${what}, ${where}: no image, no source set and no url() names a file (${files.slice(0, 3).join(' ')})`);
   }
   check(flagDirs.includes('clay-flags') && flagDirs.includes('flags'), `${what}: the directories of flag pictures were found on disk (${flagDirs.join(', ')})`);
-  check(!namesFlagFile(html, flag.iso2, flagDirs) && !namesFlagFile(flight, flag.iso2, flagDirs), `${what}: no flag file of the country on screen is named anywhere`);
+  // The day's board beside the table shows each player with the flag that player chose. Those are the only flag pictures of
+  // the page, each is the flag of a player the day's table of the host names, and none is drawn from the round: so the
+  // search for the flag on screen covers the page without that board, and the whole payload.
+  const aside = elements(html, 'aside', '<aside class="play-board"');
+  check(aside.length === 1, `${what}: one day's board beside the table`);
+  const beside = html.replace(aside[0], '');
+  const playerFlags = new Set(leavesOf(payload.props.day).filter((leaf) => /(^|\.)iso2$/.test(leaf.path) && typeof leaf.value === 'string').map((leaf) => leaf.value.toLowerCase()));
+  const boardFlags = [...new Set([...aside[0].matchAll(/\/(?:clay-flags|flags)\/([a-z]{2})\./g)].map((match) => match[1]))];
+  check(boardFlags.every((code) => playerFlags.has(code)), `${what}: every flag on the day's board is the flag of a player of the day's table (${boardFlags.filter((code) => !playerFlags.has(code)).join(' ')})`);
+  check(!namesFlagFile(beside, flag.iso2, flagDirs) && !namesFlagFile(flight, flag.iso2, flagDirs), `${what}: no flag file of the country on screen is named anywhere but, by chance, as a player's flag on the day's board`);
   check(!/\/quiz-flags\//.test(html) && !/\/quiz-flags\//.test(flight), `${what}: and no file of the keyed flag pictures, which cannot be told apart by name`);
   // The control: the site's own picture of this flag, as its component renders it, fails each of these searches.
   const picture = flagPicture(flag.iso2);
-  check(foreignFiles(board[0] + picture, []).length >= 2 && namesFlagFile(html + picture, flag.iso2, flagDirs) && !namesFlagFile(picture, flag.iso2 === 'de' ? 'fr' : 'de', flagDirs),
+  check(foreignFiles(stage + picture, []).length >= 2 && namesFlagFile(beside + picture, flag.iso2, flagDirs) && !namesFlagFile(picture, flag.iso2 === 'de' ? 'fr' : 'de', flagDirs),
     `${what}: the control: with the site's flag picture of this country set beside the board, both searches find it`);
 
   // The answer itself, read from the data file by the name on screen: in no spelling anywhere in the document.
@@ -435,23 +498,36 @@ function checkFlagMixer({ html, markup, flight, view, what }) {
 // ── Size Up ──────────────────────────────────────────────────────────────────────────────
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-function checkSizeUp({ html, markup, flight, view, payload, what }) {
-  const round = view.round;
+function checkSizeUp({ html, markup, flight, view, payload, what, locale }) {
+  const round = view.round, words = SIZE_WORDS[locale], lit = LIT[locale];
   const { reference, target } = round;
-  const board = elements(markup, 'div', '<div class="su" data-phase="sizing">');
-  check(board.length === 1, `${what}: one board in its sizing phase`);
+  const board = elements(markup, 'section', '<section class="play-table">');
+  check(board.length === 1 && new RegExp(`<div class="play" data-game="size-up"[^>]*data-phase="live"`).test(markup), `${what}: one table, and the game is live on it`);
   const own = unescapeHtml(board[0]).replace(/<!-- -->/g, '');
-  const text = textOf(board[0]);
-  // "next to" and each article with the word after it are held by no-break spaces: no line of the question ends with "next" or "the".
-  check(new RegExp(`<h2 class="su-title[^"]*">How big is <b>${escapeRegExp(heldName(target.called))}</b> next\u00a0to <b>${escapeRegExp(heldName(reference.called))}</b>\\?`).test(own), `${what}: the prompt holds both countries in bold`);
-  check(own.includes(`<b>${reference.name}</b>`) && own.includes(`<b>${target.name}</b>`) && text.includes(spaced(`${formatArea(reference.area)} true size`)), `${what}: both countries are named above the stage, the first with its area`);
-  // The size the board states for the second country is the first country's: every round opens at equal area.
-  check(text.includes(spaced(`about ${formatGuess(areaForStep(reference.area, START_STEP))}`)) && text.includes(guessLine(reference.called, START_STEP)), `${what}: the second country is stated at the first country's size`);
+  // What the game itself draws: the stage of the frame. The bar above it holds the game's own clay picture.
+  const stage = elements(board[0], 'div', '<div class="play-stage[ "]')[0] ?? '';
+  check(stage.length > 500, `${what}: the stage holds the game`);
+  const text = plain(textOf(board[0]));
+  const title = /<h2 class="su-title[^"]*">([\s\S]*?)<\/h2>/.exec(own);
+  const asked = sentence(title?.[1] ?? '');
+  check(title && asked === plain(words.question(target, reference)) && lit.size.test(asked), `${what}: the question names both countries in the language's own forms ("${asked}")`);
+  const bold = [...(title?.[1] ?? '').matchAll(/<b(?: class="su-whole")?>([^<]*)<\/b>/g)].map((match) => plain(match[1]));
+  check(bold.length === 2 && bold[0].endsWith(plain(target.called)) && bold[1] === plain(reference.beside), `${what}: both countries stand in bold (${bold.join(' | ')})`);
+  // A line of the question never ends with "next" or with an article: no-break spaces hold them.
+  check(locale !== 'en' || / next\u00a0to /.test(title[1]), `${what}: "next to" is held together`);
+  const names = [...own.matchAll(/<p class="su-name[^"]*"><span class="su-name-line">[\s\S]*?<b>([^<]*)<\/b><\/span><span class="su-tag[^"]*">([^<]*)<\/span><\/p>/g)].map(([, name, tag]) => [name, plain(tag)]);
+  check(JSON.stringify(names) === JSON.stringify([[reference.name, lit.trueSize], [target.name, lit.yours]]), `${what}: under the drawing the first country stands at its true size and the second is the player's (${JSON.stringify(names)})`);
+  // Every round opens at equal area, and says so in one short line. No area in km² is printed on the board before the reveal.
+  const live = /<p class="su-live"[^>]*>([^<]*)<\/p>/.exec(own)?.[1];
+  check(live !== undefined && plain(live) === lit.same && plain(sizeAnswer(START_STEP, locale)) === lit.same, `${what}: the live line opens on "${lit.same}"`);
+  check(!/km²/.test(text), `${what}: no area is printed on the board before the reveal`);
   const sliders = [...own.matchAll(/<input\b[^>]*\btype="range"[^>]*>/g)].map((match) => match[0]);
   check(sliders.length === 1 && sliders[0].includes(` min="${-SLIDER_STEPS}"`) && sliders[0].includes(` max="${SLIDER_STEPS}"`) && new RegExp(`\\svalue="${START_STEP}"`).test(sliders[0]) && !/\sdisabled(=""|\s|\/?>)/.test(sliders[0]), `${what}: one slider from ${-SLIDER_STEPS} to ${SLIDER_STEPS}, at the opening, enabled`);
-  check(/<button\b[^>]*\bsu-step\b[^>]*>Smaller<\/button>/.test(own) && /<button\b[^>]*\bsu-step\b[^>]*>Larger<\/button>/.test(own), `${what}: a button for a small step either way`);
-  const button = own.match(/<button\b[^>]*\bsu-cta\b[^>]*>([^<]*)<\/button>/);
-  check(button && button[1] === 'Resize it first' && /aria-disabled="true"/.test(button[0]) && !/\sdisabled(=""|\s|>)/.test(button[0]), `${what}: the action button reads "Resize it first" and can be pressed`);
+  check(plain(/aria-valuetext="([^"]*)"/.exec(sliders[0])?.[1] ?? '') === plain(sizeLine(reference, START_STEP, locale)) && plain(/aria-label="([^"]*)"/.exec(sliders[0])?.[1] ?? '') === plain(words.sliderLabel(target, reference)), `${what}: the slider says its size with the country, for a screen reader`);
+  check(new RegExp(`<button\\b[^>]*\\bsu-step\\b[^>]*>${lit.smaller}</button>`).test(own) && new RegExp(`<button\\b[^>]*\\bsu-step\\b[^>]*>${lit.larger}</button>`).test(own), `${what}: a button for a small step either way`);
+  // Nothing has been set: the dock offers no button yet and says what to do.
+  const dock = elements(own, 'div', '<div class="play-dock">');
+  check(dock.length === 1 && !/<button\b/.test(dock[0]) && new RegExp(`<p class="play-hint"><span class="key-hint"><span>${escapeRegExp(lit.sizeHint)}</span><small aria-hidden="true">[^<]+</small></span></p>`).test(unescapeHtml(dock[0])) && words.hint === lit.sizeHint, `${what}: the dock holds no button before a size is set and says "${lit.sizeHint}"`);
 
   const form = elements(markup, 'noscript', '<noscript>').find((block) => block.includes('no-script-controls'));
   check(form, `${what}: a <noscript> block with the game's controls`);
@@ -461,15 +537,20 @@ function checkSizeUp({ html, markup, flight, view, payload, what }) {
   const values = options.map((option) => Number(/\svalue="(-?\d+)"/.exec(option)?.[1]));
   const sizes = (2 * SLIDER_STEPS) / 10 + 1;
   check(sizes === 41 && options.length === sizes && values.every((value, i) => value === i * 10 - SLIDER_STEPS), `${what}: with ${sizes} sizes, ten steps apart (${values.join(' ')})`);
+  // Each size reads as the slider would say it there, in the language, and no two read the same.
+  const optionTexts = [...select[0].matchAll(/<option\b[^>]*\svalue="(-?\d+)"[^>]*>([^<]*)<\/option>/g)].map(([, value, label]) => [Number(value), plain(unescapeHtml(label))]);
+  check(optionTexts.length === sizes && optionTexts.every(([value, label]) => label === plain(sizeLine(reference, value, locale))) && new Set(optionTexts.map(([, label]) => label)).size === sizes, `${what}: every size is said in words, as the slider says it, and no two alike`);
   // The board waits for a size to be set, and so does the form: it opens on none and is sent with one only.
   const chosen = [none, ...options].filter((option) => /\sselected(=""|[\s>])/.test(option));
-  check(chosen.length === 1 && chosen[0] === none && /\svalue=""/.test(none) && /<select\b[^>]*\srequired(=""|[\s>])/.test(select[0]) && select[0].includes('>Choose a size</option>'), `${what}: standing on none of them, and asking for one`);
-  check(/<button value="lock" name="move">Lock in<\/button>/.test(form) && !/<button[^>]*type="button"/.test(form), `${what}: and a submit button`);
-  check(textOf(form).includes(`How big is ${target.called} next to ${reference.called}?`) && textOf(form).includes(spaced(`${sentenceStart(reference.called)} is ${formatArea(reference.area)} and drawn at its true size. ${sentenceStart(target.called)} is drawn at the same area.`)), `${what}: the form says what is asked and what is given`);
+  check(chosen.length === 1 && chosen[0] === none && /\svalue=""/.test(none) && /<select\b[^>]*\srequired(=""|[\s>])/.test(select[0]) && select[0].includes(`>${lit.choose}</option>`), `${what}: standing on none of them, and asking for one`);
+  check(new RegExp(`<button value="lock" name="move">${lit.lock}</button>`).test(form) && !/<button[^>]*type="button"/.test(form), `${what}: and a submit button`);
+  const formTitle = sentence(/<h2\b[^>]*>([\s\S]*?)<\/h2>/.exec(form)?.[1] ?? '');
+  const given = [...form.matchAll(/<p class="t-body">([\s\S]*?)<\/p>/g)].map((match) => plain(textOf(match[1])));
+  check(formTitle === asked && given.some((line) => lit.drawn.test(line) && line.startsWith(`${plain(startOf(reference.called))} `) && line.includes(plain(areaText(reference.area, locale)))) && given.includes(`${lit.unit['size-up']} 1 ${locale === 'de' ? 'von' : 'of'} 5. 0 ${lit.of}.`), `${what}: the form says what is asked and what is given (${given.join(' / ')})`);
 
   // The drawing: two stages (the board's and the form's), each with the two outlines of the view at one factor, and nothing of a reveal.
   const equal = `scale(${Number((stageLayout(reference.area, reference.outline, target.outline, START_STEP).scale * unitKm(reference.area)).toFixed(5))})`;
-  for (const [where, piece] of [['the board', board[0]], ['the form', form]]) {
+  for (const [where, piece] of [['the stage', stage], ['the form', form]]) {
     const stages = elements(piece, 'svg', '<svg\\b[^>]*class="su-stage"');
     check(stages.length === 1, `${what}, ${where}: one stage`);
     const paths = [...stages[0].matchAll(/<path\b[^>]*\sd="([^"]*)"/g)].map((match) => match[1]);
@@ -481,25 +562,35 @@ function checkSizeUp({ html, markup, flight, view, payload, what }) {
 
   // The flags of the two countries on screen say what their names say. No other file is named by the board or the form.
   const ownFlags = [reference.iso2, target.iso2].map((code) => `/clay-flags/${code.toLowerCase()}.`);
-  for (const [where, piece] of [['the board', board[0]], ['the form', form]]) {
+  for (const [where, piece] of [['the stage', stage], ['the form', form]]) {
     const files = foreignFiles(piece, ownFlags);
     check(files.length === 0, `${what}, ${where}: no file is named but the flags of the two countries on screen (${files.slice(0, 3).join(' ')})`);
   }
   const third = ['de', 'fr', 'jp'].find((code) => !ownFlags.includes(`/clay-flags/${code}.`));
-  check(foreignFiles(board[0] + flagPicture(third), ownFlags).length >= 1 && foreignFiles(board[0] + flagPicture(reference.iso2), ownFlags).length === 0, `${what}: the control: the flag picture of a third country is found, the first country's own is not`);
+  check(foreignFiles(stage + flagPicture(third), ownFlags).length >= 1 && foreignFiles(stage + flagPicture(reference.iso2), ownFlags).length === 0, `${what}: the control: the flag picture of a third country is found, the first country's own is not`);
 
   // The answer itself, read from the data files by the name on screen: the area in every spelling, what would turn the
   // outline back into km (its unit and its box), the page slug and the code of three letters. Nowhere in the document.
-  const answer = pool.get(target.name);
+  const answer = pool[locale].get(target.name);
   check(answer && answer.entry && answer.shape && answer.country.area !== reference.area, `${what}: the data files have the country to size, and its area is not the first country's`);
   const { country, entry, shape } = answer;
+  if (locale !== 'en') {
+    // A page in another language carries that language's country names for every page of the site, by code: every
+    // country of the world once, in the order of the alphabet, so the code of the one to size is there with all the
+    // others and says nothing. It stands there exactly once, as a key before its name, and nowhere else.
+    const codes = [...flight.matchAll(/"([A-Z]{3})":"/g)].map((match) => match[1]);
+    const own = count(flight, `"${country.iso3}"`);
+    check(new Set(codes).size >= 190 && codes.filter((code) => code === country.iso3).length === 1 && own === 1 && count(html, `&quot;${country.iso3}&quot;`) === 0 && [reference.name, target.name].every((name) => flight.includes(`":"${name}"`)),
+      `${what}: the code of the country to size stands once, in the names of all ${new Set(codes).size} countries, and nowhere else (${own})`);
+    check(JSON.stringify(codes) === JSON.stringify([...codes].sort()), `${what}: and those names stand in the order of their codes, not of a board`);
+  }
   const grouped = (separator) => String(country.area).replace(/\B(?=(\d{3})+(?!\d))/g, separator);
-  const areaTexts = [...new Set([String(country.area), grouped(','), grouped('.'), grouped(' '), grouped('\u00a0'), grouped('\u202f'), formatArea(country.area), formatArea(country.area).replace(/\u00a0/g, ' ')])];
-  const publicTexts = [formatArea(reference.area), formatArea(reference.area).replace(/\u00a0/g, ' ')];
+  const areaTexts = [...new Set([String(country.area), grouped(','), grouped('.'), grouped(' '), grouped('\u00a0'), grouped('\u202f'), ...['en', 'de'].flatMap((language) => [formatArea(country.area), areaText(country.area, language)]).flatMap((written) => [written, written.replace(/[\u00a0\u202f]/g, ' ')])])];
+  const publicTexts = [formatArea(reference.area), areaText(reference.area, locale)].flatMap((written) => [written, written.replace(/[\u00a0\u202f]/g, ' ')]);
   const coincidences = searchDocument({ html, flight, markup, what }, [
     ...areaTexts.map((text) => ({ text, whole: true, why: 'the area of the country to size, in one of its spellings,' })),
     { text: `/countries/${country.slug}`, why: 'the page of the country to size' },
-    { text: `"${country.iso3}"`, why: 'the three-letter code of the country to size' },
+    ...(locale === 'en' ? [{ text: `"${country.iso3}"`, why: 'the three-letter code of the country to size' }] : []),
     { text: `"slug":"${country.slug}"`, why: 'the page slug of the country to size' },
   ], publicTexts);
   // Numbers that only count where they stand as numbers: the unit of the outline, and the km box as a pair.
@@ -514,7 +605,7 @@ function checkSizeUp({ html, markup, flight, view, payload, what }) {
   check(boxAt.length === 0 && !new RegExp(`(?<![\\d.])${entry.w}\\D{1,8}${entry.h}(?![\\d.])`).test(beyondView), `${what}: the km box of the outline to size is nowhere in the payload beyond the view (${boxAt.join(', ')})`);
   check(coincidences <= 2, `${what}: at most the printed area of the first country reads like the answer (${coincidences})`);
   // The control: the same search finds the first country's area, which the page does print.
-  check(wholeToken(unescapeHtml(markup), formatArea(reference.area)) && wholeNumber(flight, reference.area), `${what}: the control: the area the page does state is found by the same search`);
+  check(wholeToken(unescapeHtml(markup), areaText(reference.area, locale)) && wholeNumber(flight, reference.area), `${what}: the control: the area the page does state is found by the same search`);
 
   // The payload: one area, which is the first country's; no unit of an outline; nothing that names an outline file.
   const areas = [...flight.matchAll(/"area":(-?[\d.eE+]+)/g)].map((match) => Number(match[1]));
@@ -527,14 +618,14 @@ function checkSizeUp({ html, markup, flight, view, payload, what }) {
 }
 
 /** The pool of Size Up by display name, with the index entry (the km box) and the shape (the unit) of each country. */
-const pool = new Map(sizeUpPool().map((country) => [country.name, { country, entry: sizeUpEntries.find((entry) => entry.iso3 === country.iso3), shape: sizeUpShape(country.iso3) }]));
+const pool = Object.fromEntries(['en', 'de'].map((locale) => [locale, new Map(sizeUpPool().map((country) => [locale === 'en' ? country.name : countryName(locale, country.iso3, country.name), { country, entry: sizeUpEntries.find((entry) => entry.iso3 === country.iso3), shape: sizeUpShape(country.iso3) }]))]));
 
 /** Picker pictures already fetched: one GET for each file, however many pages name it. */
 const pictures = new Map();
 const GAMES = [
   // `publicNumber`: where a view holds an integer of six digits or more by its own rules (a colour the flag shows; the first country's area).
-  { slug: 'flag-mixer', title: 'Flag Mixer', par: '400 / 600', prop: 'flagMixerView', assertView: assertMixerView, page: checkFlagMixer, publicNumber: (path) => /^round\.palette\[\d+\]$/.test(path) },
-  { slug: 'size-up', title: 'Size Up', par: '420 / 600', prop: 'sizeUpView', assertView: assertSizeUpView, page: checkSizeUp, publicNumber: (path) => path === 'round.reference.area' },
+  { slug: 'flag-mixer', title: 'Flag Mixer', unit: 'Flag', par: '400 / 600', prop: 'flagMixerView', assertView: assertMixerView, page: checkFlagMixer, publicNumber: (path) => /^round\.palette\[\d+\]$/.test(path) },
+  { slug: 'size-up', title: 'Size Up', unit: 'Pair', par: '420 / 600', prop: 'sizeUpView', assertView: assertSizeUpView, page: checkSizeUp, publicNumber: (path) => path === 'round.reference.area' },
 ];
 /** The dailies as every host is told them: the main games of the registry that have a daily board, in its order. */
 const dailyList = registry.filter((item) => item.tier === 'main' && item.availableModes?.includes('daily')).map((item) => ({ slug: item.slug, title: item.title }));
@@ -546,20 +637,34 @@ for (const game of GAMES) {
   const entry = registry.find((item) => item.slug === game.slug);
   check(entry, `${game.slug} is in the registry`);
   const daily = entry.availableModes.includes('daily');
-  const pages = [{ mode: 'practice', path: `/games/${game.slug}/play?mode=practice` }, ...(daily ? [{ mode: 'daily', path: `/games/${game.slug}/play` }] : [])];
+  // Both languages: the German page is the same board in German words, and it is held to the same lists.
+  const pages = ['en', 'de'].flatMap((locale) => { const prefix = locale === 'de' ? '/de' : ''; return [{ locale, mode: 'practice', path: `${prefix}/games/${game.slug}/play?mode=practice` }, ...(daily ? [{ locale, mode: 'daily', path: `${prefix}/games/${game.slug}` }] : [])]; });
   for (const page of pages) {
-    const what = `${game.slug} ${page.mode}`;
+    const what = `${game.slug} ${page.mode} ${page.locale}`, lit = LIT[page.locale];
     const { status, html } = await get(page.path);
     check(status === 200, `${what}: status ${status}`);
     const markup = markupOf(html);
     noLoadingState(markup, what);
-    check(/<div class="prog[^"]*"><div class="pips" role="img" aria-label="0 of 5">/.test(markup) && />of 600</.test(markup), `${what}: the progress row with five pips and the maximum`);
-    // One heading of the first level a page: the game's name in the bar. The form without JavaScript is part of the same
-    // document (a screen reader's heading list holds it when scripts are off), so what it asks is a second-level heading.
-    const firsts = [...markup.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map((match) => textOf(match[1]).trim());
-    check(firsts.length === 1 && firsts[0] === game.title, `${what}: one first-level heading, the game's name (${JSON.stringify(firsts)})`);
+    const marks = /<span class="round-marks" role="img" aria-label="([^"]*)">((?:<i[^>]*><\/i>)*)<\/span><p class="play-score num"><b>0<\/b><small>(?:of|von) 600<\/small><\/p>/.exec(markup);
+    check(marks && marks[1] === `${lit.unit[game.slug]} 1 ${page.locale === 'de' ? 'von' : 'of'} 5` && count(marks[2], '<i') === 5 && count(marks[2], 'data-state="now"') === 1 && /<i data-doubled="true"><\/i>$/.test(marks[2]), `${what}: the bar holds five marks, the first one current and the last one double, and 0 of 600`);
+    // One heading of the first level whichever way the page is read. With scripts the document holds the frame, and its
+    // bar names the game; the block for a browser without scripts is then text, not elements. Without scripts that block
+    // hides the frame (`.cv-js-game{display:none}`) and brings the one heading itself: the game's name.
+    const script = /<noscript>([\s\S]*?)<\/noscript>/.exec(html)?.[1] ?? '';
+    const frame = markupOf(html.replace(/<noscript>[\s\S]*?<\/noscript>/g, ''));
+    const headings = (part) => [...part.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map((match) => textOf(match[1]).trim());
+    const firsts = headings(frame), plain = headings(markupOf(script));
+    // 24 December 2026: in practice a comma only a screen reader gets stands between the name and "Practice" (it read
+    // "Flag MixerPractice" as one word), and a German page marks the English name as English.
+    const spoken = firsts.map((heading) => heading.replace(/\s+/g, ' ').replace(/ ,/g, ','));
+    check(firsts.length === 1 && spoken[0] === (page.mode === 'practice' ? `${game.title}, ${lit.practice}` : game.title), `${what}: with scripts one first-level heading, the game's name in the bar (${JSON.stringify(firsts)})`);
+    const bar = /<h1 class="play-title">([\s\S]*?)<\/h1>/.exec(frame)?.[1] ?? '';
+    check(page.locale === 'de' ? bar.startsWith(`<span lang="en">${game.title}</span>`) : bar.startsWith(game.title), `${what}: the name in the bar is marked as English on a German page only (${bar.slice(0, 80)})`);
+    if (page.mode === 'practice') check(bar.includes('<span class="sr-only">, </span><small>'), `${what}: a spoken comma parts the name from "${lit.practice}"`);
+    check(plain.length === 1 && plain[0] === game.title, `${what}: without scripts one first-level heading, the game's name (${JSON.stringify(plain)})`);
+    check(/\.cv-js-game\{display:none !important\}/.test(script) && /<div class="cv-js-game">[\s\S]*<h1 class="play-title"/.test(frame.split('<h1 class="play-title"')[0] + '<h1 class="play-title"'), `${what}: without scripts the frame, its heading included, is hidden`);
     const fallback = elements(markup, 'noscript', '<noscript>').find((block) => block.includes('no-script-controls')) ?? '';
-    check(count(fallback, '<h1') === 0 && count(fallback, '<h2') === 1, `${what}: the form without JavaScript asks in one second-level heading (${count(fallback, '<h1')} first-level, ${count(fallback, '<h2')} second-level)`);
+    check(count(fallback, '<h1') === 1 && count(fallback, '<h2') === 1 && fallback.indexOf('<h1') < fallback.indexOf('<h2'), `${what}: the form without JavaScript names the game once and asks in one second-level heading under it (${count(fallback, '<h1')} first-level, ${count(fallback, '<h2')} second-level)`);
 
     const flight = flightOf(html);
     check(flight.length > 1000, `${what}: the page carries its payload`);
@@ -567,7 +672,7 @@ for (const game of GAMES) {
     const sent = objectAfter(flight, game.prop);
     check(sent && typeof sent === 'object', `${what}: the serialised view is an object`);
     const view = resolved(sent, textRows(flight));
-    game.assertView(view, 'open', `${what}, the serialised view`);
+    game.assertView(view, 'open', `${what}, the serialised view`, false, page.locale);
     checks++;
     check(view.round.index === 0 && view.total === 0 && view.history.length === 0, `${what}: a fresh board starts at its first round`);
 
@@ -578,7 +683,7 @@ for (const game of GAMES) {
     check(new RegExp(`"slug":"${game.slug}"[^{}]*"mode":"${page.mode}"`).test(flight), `${what}: the host is in ${page.mode} mode`);
 
     const payload = checkPayload({ flight, game, page: { slug: game.slug, title: game.title, mode: page.mode, dailies: dailyList }, what });
-    game.page({ html, markup, flight, view, payload, what });
+    game.page({ html, markup, flight, view, payload, what, locale: page.locale });
     lines.push(what);
   }
   // The leaderboard page belongs to a daily. Until the registry lists the game as one, there is none.
@@ -587,13 +692,16 @@ for (const game of GAMES) {
     check(board.status === 200, `${game.slug}: the leaderboard page answers 200 (${board.status})`);
     // The status alone proves little: an error page can arrive with 200 once a shell was streamed. The target
     // line is printed from a table keyed by slug, and it is the line a daily without its entry would lose.
-    const target = /Daily target \(Par\)\s*(?:<!-- -->)?\s*<b[^>]*>([^<]*)<\/b>/.exec(board.html)?.[1];
-    check(target === game.par, `${game.slug}: the leaderboard page prints "Daily target (Par) ${game.par}" (${target ?? 'no target line'})`);
+    // 23 December 2026: the rebuilt page calls the line "Daily target"; the value and its source are the same.
+    const target = /Daily target\s*(?:<!-- -->)?\s*<b[^>]*>([^<]*)<\/b>/.exec(board.html)?.[1];
+    check(target === game.par, `${game.slug}: the leaderboard page prints "Daily target ${game.par}" (${target ?? 'no target line'})`);
     check(new RegExp(`<h1[^>]*>[^<]*${game.title}`).test(board.html) && !/Application error|could not be loaded|This page could not be found/i.test(board.html), `${game.slug}: the leaderboard page is the game's own page, not an error page`);
     // The game picker: one tile per daily and "All games", each with a picture the server really has.
-    const picker = /<nav class="lb-games"[^>]*>(.*?)<\/nav>/s.exec(board.html)?.[1] ?? '';
+    // On the rebuilt page the picker is `nav.lbp-picker`: "All nine" wears the number nine, every game its clay.
+    // A disc is 40 px wide, so the picture it loads is the 128 px candidate of the clay's srcset: that one is held.
+    const picker = /<nav class="lbp-picker"[^>]*>(.*?)<\/nav>/s.exec(board.html)?.[1] ?? '';
     // A game tile keeps the day that is on screen (`?date=<day>`), so the board's own path is compared.
-    const tiles = [...picker.matchAll(/<a [^>]*href="([^"]+)"[^>]*>\s*<img [^>]*src="([^"]+)"[^>]*>\s*<span>([^<]*)<\/span>/g)].map(([, href, src, label]) => ({ href, path: href.replace(/\?.*$/, ''), query: href.includes('?') ? href.slice(href.indexOf('?')) : '', src, label }));
+    const tiles = [...picker.matchAll(/<a [^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/gs)].map(([, href, inner]) => ({ href, path: href.replace(/\?.*$/, ''), query: href.includes('?') ? href.slice(href.indexOf('?')) : '', src: /<img [^>]*srcset="(?:[^"]*,\s*)?([^",\s]+) 128w/i.exec(inner)?.[1] ?? /<img [^>]*src="([^"]+)"/.exec(inner)?.[1] ?? '', label: (/<span class="lbp-pick-name"><b>(.*?)<\/b>/s.exec(inner)?.[1] ?? '').replace(/<[^>]*>/g, '') }));
     const dailies = registry.filter((entry) => entry.tier === 'main' && entry.availableModes?.includes('daily'));
     check(tiles.length === dailies.length + 1 && tiles[0].href === '/leaderboard', `${game.slug}: the picker holds "All games" and one tile per daily (${tiles.length} tiles)`);
     check(JSON.stringify(tiles.slice(1).map((tile) => tile.path)) === JSON.stringify(dailies.map((entry) => `/games/${entry.slug}/leaderboard`)), `${game.slug}: the picker's tiles follow the table order (${tiles.slice(1).map((tile) => tile.path.split('/')[2]).join(', ')})`);

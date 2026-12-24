@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { ART_HEIGHT, ART_WIDTH, paintArt, paintMask } from "@/lib/game-logic/flag-mixer/art";
 import { cn } from "@/lib/utils";
 
-export interface FlagArtProps {
+interface FlagArtProps {
   /** The flag template and its palette, as the view carries them (the mixed slot may be -1). */
   art: string;
   palette: readonly number[];

@@ -1,118 +1,275 @@
-import { NavigationLink as Link } from "@/ui/navigation-link";
+import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
-import { getGameBySlug } from "@/lib/data/games";
-import { getCountryByIso3 } from "@/lib/data/countries";
-import { getTodayDateKey } from "@/lib/daily-seed";
-import { anonymousBoard, blockedLeaderboardRuns, deviceDailyRows, mapAnonymousRun } from "@/server/anonymous-runs";
-import { getArchivedBoard, type ArchivedBoard } from "@/server/board-snapshots";
+import { gamePresentation } from "@/content/table";
+import { boardResult, fullResult, isChosenName, playerName } from "@/features/play/shell/board-words";
+import { groupedCount, ordinal, playTime, shortBoardDate, boardDate, stripScore } from "@/ui/result-format";
+import { DATE_TAG, type Locale } from "@/i18n/locale";
+import { dateOffset } from "@/lib/daily-activity";
+import { getDailyGames } from "@/lib/data/games";
+import { BLIND_PICK_PAR } from "@/lib/game-logic/blind-pick/scoring";
+import { cutRows, dayView, LONELY_BOARD } from "@/lib/day-table";
+import { isDailyGame } from "@/lib/game-href";
+import { validDay } from "@/lib/you-stats";
+import { anonymousBoard, deviceDailyRows, mapAnonymousRun, type AnonymousBoard, type AnonymousRunRow } from "@/server/anonymous-runs";
+import { getClock } from "@/server/clock";
 import { getEdition } from "@/server/edition";
 import { flagFormat } from "@/server/quick-sessions";
-import { LeaderboardEntryForm } from "@/features/play/leaderboard-entry";
-import { Flag } from "@/ui/flag";
+import { blockedLeaderboardRuns } from "@/server/leaderboard-cache";
+import { dayEditions, tableOfDay, weekBoard, type WeekBoard } from "@/server/overall-board";
+import { boardDays } from "@/server/you";
+import type { Cut, DayPlayer, DayTable, DayView } from "@/types/day";
+import type { LeaderboardEntry, ServerGameRun } from "@/types/server";
+import { Clay, gameClayFrame } from "@/ui/clay";
+import { ChevronLeftIcon } from "@/ui/icons/chevron-left";
+import { ChevronRightIcon } from "@/ui/icons/chevron-right";
+import { NavigationLink } from "@/ui/navigation-link";
 import { PlayerFlag } from "@/ui/player-flag";
 import { RankMarker } from "@/ui/rank-marker";
-import { BLIND_PICK_PAR } from "@/lib/game-logic/blind-pick/scoring";
-import { Button } from "@/ui/button";
-import { Clay, gameClayFrame } from "@/ui/clay";
-import { gamePresentation } from "@/content/table";
-import { boardDate } from "@/ui/result-format";
-import { ChevronLeftIcon, ChevronRightIcon } from "@/ui/icons";
+import { boardWords, type BoardWords } from "./leaderboard-words";
+import { NextStep } from "./next-step";
+import { PointsNote } from "./points-note";
+import { OwnNameChange, OwnNameRow } from "./own-name";
 import { BlockedPlayersSettings, LeaderboardRetry, ReportName } from "./report-name";
-import { LeaderboardGamePicker } from "./overall-leaderboard";
 import "./leaderboard.css";
+import { PageMain } from "@/ui/page-main";
+import { GameName } from "@/ui/game-name";
 
-export interface LeaderboardPageProps { slug: string; date?: string; tab?: string }
-export function shortDate(dateKey: string): string { return new Date(`${dateKey}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }); }
-export function shiftDateKey(dateKey: string, days: number): string { const day = new Date(`${dateKey}T12:00:00Z`); day.setUTCDate(day.getUTCDate() + days); return day.toISOString().slice(0, 10); }
-const PAR: Record<string, { label: string; score: number }> = {
-  "blind-pick": { label: `+${BLIND_PICK_PAR} over best fit`, score: BLIND_PICK_PAR },
-  "country-draft": { label: "140 / 195", score: 140 }, "geo-wordle": { label: "4 guesses", score: 4 },
-  pinpoint: { label: "720 / 1,200", score: 720 }, "flag-quiz": { label: "8 flags", score: 8 },
-  "higher-or-lower": { label: "9 / 13", score: 9 }, "stat-guesser": { label: "300 / 600", score: 300 },
-  "size-up": { label: "420 / 600", score: 420 }, "flag-mixer": { label: "400 / 600", score: 400 },
+interface LeaderboardPageProps {
+  /** The board of one game; left out for the day across all nine. */
+  slug?: string | null;
+  date?: string;
+  locale: Locale;
+}
+
+/**
+ * The daily target of each game, as its board prints it. A daily without an entry loses that one line, never
+ * the page; check-contracts holds every daily to an entry and the two estimation games to their numbers.
+ */
+const PAR: Record<string, { label: string; de: string; score: number }> = {
+  "blind-pick": { label: `+${BLIND_PICK_PAR} over best fit`, de: `+${BLIND_PICK_PAR} über dem Optimum`, score: BLIND_PICK_PAR },
+  "country-draft": { label: "140 / 195", de: "140 / 195", score: 140 }, "geo-wordle": { label: "4 guesses", de: "4 Versuche", score: 4 },
+  pinpoint: { label: "720 / 1,200", de: "720 / 1.200", score: 720 }, "flag-quiz": { label: "8 flags", de: "8 Flaggen", score: 8 },
+  "higher-or-lower": { label: "9 / 13", de: "9 / 13", score: 9 }, "stat-guesser": { label: "300 / 600", de: "300 / 600", score: 300 },
+  "size-up": { label: "420 / 600", de: "420 / 600", score: 420 }, "flag-mixer": { label: "400 / 600", de: "400 / 600", score: 400 },
 };
 
-export async function LeaderboardPage({ slug, date, tab }: LeaderboardPageProps) {
-  const game = getGameBySlug(slug);
-  if (!game || !game.availableModes.includes("daily")) notFound();
-  const today = getTodayDateKey();
-  const validDate = date && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(`${date}T12:00:00Z`))
-    && new Date(`${date}T12:00:00Z`).toISOString().slice(0, 10) === date;
-  const day = validDate && date <= today ? date : today;
-  // A closed day's board that cannot be read is not a day without a board: the page then says that the board
-  // could not be opened, with its retry, and not that the game had none.
-  let past: ArchivedBoard | null = null, unread = false;
-  if (day < today) {
-    try { past = await getArchivedBoard(slug, day); }
-    catch { unread = true; }
-  }
-  // A day before a game's first daily has no board: say so instead of showing an empty, closed one.
-  const noBoard = day < today && !past && !unread;
-  const edition = day === today ? await getEdition() : past?.edition ?? "";
-  const [read, owned, blocked] = await Promise.all([
-    anonymousBoard(slug, day, { edition }), deviceDailyRows(day, edition), blockedLeaderboardRuns(slug, day, edition),
-  ]);
-  const board = unread ? { ...read, available: false } : read;
-  const mine = owned.find(row => row.game_slug === slug);
-  const ownRun = mine ? await mapAnonymousRun(mine, { includeCrowd: false }) : null;
-  const showOwn = day === today && !!mine && !!ownRun;
-  const top = board.entries.slice(0, 50).filter(row => !blocked.ids.includes(row.runId) && !(showOwn && row.runId === mine?.id));
-  const countriesTab = tab === "countries";
-  // A Flag Quiz day frozen under the ten-flag quiz keeps its points par.
-  // A daily without an entry in PAR loses this one line, never the page (check-contracts holds every daily to an entry).
-  const target: { label: string; score: number } | undefined = slug === "flag-quiz" && await flagFormat("daily", day, edition) === "quiz" ? { label: "9 / 13", score: 9 } : PAR[slug];
-  const href = (dateKey: string, choice = tab) => `/games/${slug}/leaderboard?date=${dateKey}${choice === "countries" ? "&tab=countries" : ""}`;
-  const privatePreview = showOwn && !mine?.display_name && !!ownRun?.rankPreview;
-  const hasNamedMine = mine?.display_name && !mine.moderation_hidden;
+/** Rows a board lists before it cuts to the leaders and the rows around your own. */
+const WHOLE = 100, TOP = 50, AROUND = 2;
+const YESTERDAY_ROWS = 5;
 
-  const presentation = gamePresentation(slug);
-  const clayFrame = presentation ? gameClayFrame(presentation.clay, presentation.done) : undefined;
-  return <div className="new-leaderboard">
-    <div className="lb-title">
-      <span className="lb-plate" data-game={slug} aria-hidden="true">{clayFrame && presentation ? <Clay object={presentation.clay} state={clayFrame.state} tone={clayFrame.tone} sizes="44px" loading="eager" /> : null}</span><div><p className="t-meta text-mute">Leaderboard</p><h1 className="t-h1">{game.title}</h1></div>
-    </div>
-    <LeaderboardGamePicker current={slug} day={day} />
-    <div className="lb-board">
-      <nav className="lb-date" aria-label="Pick a day"><Link href={href(shiftDateKey(day, -1))} aria-label="Previous day" pendingLabel={<><span aria-hidden="true">…</span><span className="sr-only">Opening…</span></>}><ChevronLeftIcon size={20} /></Link>
-        <div><h2 className="t-h3">{boardDate(day)}</h2><p className="t-meta text-mute">{!board.available ? "Daily board" : noBoard ? "No daily board" : `${board.playerCount.toLocaleString("en-US")} published ${board.playerCount === 1 ? "player" : "players"}`}</p></div>
-        {day < today ? <Link href={href(shiftDateKey(day, 1))} aria-label="Next day" pendingLabel={<><span aria-hidden="true">…</span><span className="sr-only">Opening…</span></>}><ChevronRightIcon size={20} /></Link> : <span aria-hidden="true" />}
-      </nav>
-      <nav className="lb-period" aria-label="Recent boards"><Link href={href(today)} aria-current={day === today ? "page" : undefined}>Today</Link><Link href={href(shiftDateKey(today, -1))} aria-current={day === shiftDateKey(today, -1) ? "page" : undefined}>Yesterday</Link>{past ? <Link href={`/games/${slug}/play?mode=practice&date=${day}`}>Play this board</Link> : null}</nav>
-      {day === today && !mine ? <div className="lb-play-prompt"><p className="t-body">Play today to add your score.</p><Button href={`/games/${slug}/play?mode=daily`}>Play {game.title}</Button></div> : null}
-      <nav className="lb-view-tabs" aria-label="Leaderboard view"><Link href={href(day, "names")} aria-current={!countriesTab ? "page" : undefined}>Players</Link><Link href={href(day, "countries")} aria-current={countriesTab ? "page" : undefined}>Countries</Link></nav>
-      {!board.available ? <div className="lb-empty"><p className="t-body">The board couldn’t be opened. Your saved result is safe.</p><LeaderboardRetry /></div> : noBoard ? <div className="lb-empty"><p className="t-body">{game.title} had no daily board on this day.</p></div> : countriesTab ? <>
-        <p className="t-meta text-mute lb-caption">Average score · 10 published players needed per country</p>
-        {board.countries.length ? <ol aria-label="Country averages">{board.countries.map(country => {
-          const info = getCountryByIso3(country.code);
-          return <li className="lb-row lb-country-row" key={country.code}><span className="rank">{country.rank}</span><div className="lb-person"><div className="lb-player-name">{info ? <Flag iso2={info.iso2} size="s" alt="" /> : null}<b>{info?.displayName ?? country.code}</b></div><span className="t-meta text-mute">{country.count} players</span></div><span className="score">{Number(country.average).toLocaleString("en-US", { maximumFractionDigits: 1 })}<small>{slug === "geo-wordle" ? "guesses" : slug === "blind-pick" ? "over best fit" : "points"}</small></span></li>;
-        })}</ol> : <div className="lb-empty"><p className="t-body">No country has 10 published players yet.</p><p className="t-meta text-mute">Add your flag when you publish a result.</p></div>}
-      </> : <>
-        {privatePreview ? <p className="t-meta text-mute lb-caption">Preview includes your private score. Join to publish.</p> : null}
-        <div className="lb-column-head t-meta text-mute"><span>Place</span><span>Player</span><span>Score</span><span className="sr-only">Player options</span></div>
-        {top.length || showOwn ? <ol aria-label="Published player scores">{(() => {
-          const own = showOwn && ownRun ? <li key="own-score" className="lb-result-entry" id="leaderboard-your-score"><LeaderboardEntryForm run={ownRun} publishedName={mine?.display_name} onBoard /></li> : null;
-          let inserted = false;
-          const rows = top.flatMap(row => {
-            const shownRank = row.rankDaily + (privatePreview && ownRun && row.scoreSortValue < ownRun.scoreSortValue ? 1 : 0);
-            const insert = own && !inserted && ownRun && row.scoreSortValue <= ownRun.scoreSortValue;
-            if (insert) inserted = true;
-            const item = <li className={`lb-row${mine?.id === row.runId ? " mine" : ""}`} key={row.runId} id={!showOwn && mine?.id === row.runId ? "leaderboard-your-score" : undefined} aria-label={`${row.displayName}, place ${shownRank}, ${row.scoreDisplay}${mine?.id === row.runId ? ", you" : ""}`}>
-              <RankMarker className="rank" rank={shownRank} /><div className="lb-person"><div className="lb-player-name lb-player-grid"><PlayerFlag iso2={row.countryCode} /><span className="lb-name-text"><b>{row.displayName}</b>{mine?.id === row.runId ? <span className="lb-you">You</span> : null}</span></div></div><span className="score">{row.scoreDisplay}</span>{mine?.id !== row.runId ? <ReportName runId={row.runId} name={row.displayName} /> : <span aria-hidden="true" />}
-            </li>;
-            return insert ? [own, item] : [item];
-          });
-          if (own && !inserted) {
-            if (board.playerCount > 50) rows.push(<li key="gap" className="lb-gap t-meta">Other places omitted</li>);
-            rows.push(own);
-          }
-          return rows;
-        })()}</ol> : <div className="lb-empty"><p className="t-body">{blocked.ids.length ? "These players are hidden on your browser." : day === today ? "Set the first score today." : "No scores were published on this board."}</p></div>}
-        {day !== today && hasNamedMine && ownRun?.rankDaily && !top.some(row => row.runId === mine.id) ? <><p className="lb-gap t-meta">Your place</p><div className="lb-row mine lb-country-row" id="leaderboard-your-score"><RankMarker className="rank" rank={ownRun.rankDaily} /><div className="lb-player-name"><PlayerFlag iso2={ownRun.placeCountry ? getCountryByIso3(ownRun.placeCountry)?.iso2 : null} /><b>{mine.display_name}</b><span className="lb-you">You</span></div><span className="score">{ownRun.scoreDisplay}</span></div></> : null}
-        {board.playerCount > 50 ? <p className="t-meta text-mute lb-caption">Top 50 of {board.playerCount.toLocaleString("en-US")} published players. Equal scores share a place.</p> : null}
-      </>}
-      {blocked.enabled ? <BlockedPlayersSettings /> : null}
-      <p className="t-meta text-mute lb-caption">{slug === "geo-wordle" ? "Fewer guesses wins." : slug === "blind-pick" ? "Fewer extra rank points wins." : "More points wins."} Equal scores share a place.{day < today && !noBoard ? " This board is closed." : ""}</p>
-      {target ? <p className="t-meta text-mute lb-target">Daily target (Par) <b className="num">{target.label}</b></p> : null}
-    </div>
-  </div>;
+/** This device's name on today's boards, with the finished run a change is written through. */
+interface Own { run: ServerGameRun; name: string | null }
+
+/**
+ * The leaderboard: who played, how well, and your own row among them with the name field in it.
+ * One page for the day across all nine games and for the board of each game; any closed day by `?date=`.
+ */
+export async function LeaderboardPage({ slug: asked, date, locale }: LeaderboardPageProps): Promise<ReactNode> {
+  const slug = asked && asked !== "overall" ? asked : null;
+  if (slug && !isDailyGame(slug)) notFound();
+  const t = boardWords(locale);
+  const clock = await getClock(), today = clock.dateKey;
+  const day = validDay(date) && date <= today ? date : today;
+  const live = day === today;
+  const order = getDailyGames().map(game => game.slug);
+
+  const [table, todayElse, week, archive, ownToday] = await Promise.all([
+    tableOfDay(day), live ? null : tableOfDay(today), weekBoard(), boardDays(), todaysRows(today),
+  ]);
+  const todayTable = todayElse ?? table;
+  const played = new Set(ownToday.map(row => row.game_slug));
+  const nameRow = ownToday.find(row => row.game_slug === slug) ?? ownToday[0];
+  const own: Own | null = nameRow ? { run: await mapAnonymousRun(nameRow, { includeCrowd: false, includeLeaderboard: false, includeChallenge: false }), name: nameRow.display_name } : null;
+  const view = dayView(table, order, null);
+  const others = slug ? (table.boards[slug] ?? []).filter(row => !row.you).length : table.players.filter(player => !player.you).length;
+  const yesterday = live && table.available && others < LONELY_BOARD ? await tableOfDay(dateOffset(today, -1)) : null;
+  const earliest = archive.first ?? dateOffset(today, -30);
+  const href = (target: string | null, dateKey: string = day) => `${target ? `/games/${target}/leaderboard` : "/leaderboard"}${dateKey === today ? "" : `?date=${dateKey}`}`;
+  const game = slug ? gamePresentation(slug, locale) : undefined;
+  const frame = game ? gameClayFrame(game.clay, game.done) : undefined;
+
+  return <PageMain className="lbp" data-game={slug ?? undefined}>
+    <BoardPicker current={slug} view={view} locale={locale} t={t} href={target => href(target)} />
+    <section className="lbp-main">
+      <header className="lbp-head">
+        <div className="lbp-title">
+          {game && frame ? <span className="lbp-plate" data-game={game.slug} aria-hidden="true"><Clay object={game.clay} state={frame.state} tone={frame.tone} sizes="44px" loading="eager" /></span> : null}
+          <div><p className="lbp-kicker">{game ? t.title : t.allNineLong}</p><h1>{game ? game.title : t.title}</h1></div>
+        </div>
+        <nav className="lbp-days" aria-label={t.pickDay}>
+          {day > earliest ? <NavigationLink href={href(slug, dateOffset(day, -1))} aria-label={t.before}><ChevronLeftIcon size={20} /></NavigationLink> : <span aria-hidden="true" />}
+          <p><b>{live ? t.today : day === dateOffset(today, -1) ? t.yesterday : weekday(day, locale)}</b><small><span className="lbp-short">{shortBoardDate(day, locale)}</span><span className="lbp-long">{boardDate(day, locale)}</span></small></p>
+          {live ? <span aria-hidden="true" /> : <NavigationLink href={href(slug, dateOffset(day, 1))} aria-label={t.after}><ChevronRightIcon size={20} /></NavigationLink>}
+        </nav>
+      </header>
+      {slug && game
+        ? await GameBoard({ slug, title: game.title, day, today, locale, t, own: live ? own : null, mine: live ? ownToday.find(row => row.game_slug === slug) : undefined })
+        : <DayBoard table={table} view={view} live={live} locale={locale} t={t} own={live ? own : null} />}
+      {!live ? <p className="lbp-note">{t.closed} <NavigationLink href={href(slug, today)} className="lbp-link">{t.toToday}</NavigationLink></p> : null}
+      {yesterday?.available && (slug ? yesterday.boards[slug]?.length : yesterday.players.length) ? <section className="lbp-yesterday">
+        <h2>{t.yesterday}</h2>
+        <ol className="lb-rows">{slug
+          ? (yesterday.boards[slug] ?? []).slice(0, YESTERDAY_ROWS).map((row, index) => <li key={index} className="lb-row lb-game"><RankMarker rank={row.rank} locale={locale} spoken />
+            <span className="lb-name"><PlayerFlag iso2={row.iso2} /><b>{playerName(row.name, locale)}</b></span><ResultCell slug={slug} display={row.display} locale={locale} /></li>)
+          : yesterday.players.slice(0, YESTERDAY_ROWS).map((row, index) => <PlayerRow key={index} row={row} order={order} locale={locale} t={t} />)}</ol>
+        <NavigationLink href={href(slug, dateOffset(today, -1))} className="lbp-link">{boardDate(dateOffset(today, -1), locale)}<ChevronRightIcon size={16} /></NavigationLink>
+      </section> : null}
+      <PointsNote line={t.howLine} title={t.how} text={t.howText} />
+      <NextStep locale={locale} today={todayTable} order={order} played={played} slug={slug} resetAt={clock.resetAt} serverNow={clock.now} />
+    </section>
+    <WeekAside week={week} locale={locale} t={t} />
+  </PageMain>;
+}
+
+/** `Monday`, `Montag`. */
+function weekday(dateKey: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(DATE_TAG[locale], { weekday: "long", timeZone: "UTC" }).format(new Date(`${dateKey}T12:00:00Z`));
+}
+
+/** This device's finished dailies of today. A day whose edition cannot be read has none to show, not an error page. */
+async function todaysRows(today: string): Promise<AnonymousRunRow[]> {
+  try { return await deviceDailyRows(today, await getEdition()); }
+  catch { return []; }
+}
+
+/** The ten places to go: the day across all nine and each game's own board. Two rows of five on a phone, a list beside the board on a desktop. */
+function BoardPicker({ current, view, locale, t, href }: { current: string | null; view: DayView; locale: Locale; t: BoardWords; href: (slug: string | null) => string }) {
+  const you = view.you;
+  return <nav className="lbp-picker" aria-label={t.pick}>
+    <NavigationLink href={href(null)} aria-current={current === null ? "page" : undefined} className="lbp-pick">
+      <span className="lbp-disc lbp-disc-all" aria-hidden="true">9</span>
+      <span className="lbp-pick-name"><b><span className="lbp-short">{t.all}</span><span className="lbp-long">{t.allNine}</span></b>
+        <small>{you.rank ? t.placeOf(ordinal(you.rank, locale), you.of) : view.rows.length ? t.players(you.of - 1) : t.allNineLong}</small></span>
+      {you.rank ? <span className="lbp-pick-side num">{groupedCount(you.points, locale)}</span> : null}
+    </NavigationLink>
+    {Object.keys(view.games).map(slug => {
+      const game = gamePresentation(slug, locale), line = view.games[slug];
+      if (!game) return null;
+      const frame = gameClayFrame(game.clay, game.done);
+      return <NavigationLink key={slug} href={href(slug)} aria-current={current === slug ? "page" : undefined} className="lbp-pick">
+        <span className="lbp-disc" data-game={slug} aria-hidden="true"><Clay object={game.clay} state={frame.state} tone={frame.tone} sizes="40px" loading="eager" /></span>
+        <span className="lbp-pick-name"><b><GameName>{game.title}</GameName></b>
+          <small>{line.you?.rank ? t.placeOf(ordinal(line.you.rank, locale), line.players) : line.players ? t.players(line.players) : playTime(game.seconds, locale)}</small></span>
+        {line.you ? <span className="lbp-pick-side num">{line.you.display.startsWith("X") ? "–" : boardResult(slug, line.you.display, locale)}</span> : null}
+      </NavigationLink>;
+    })}
+  </nav>;
+}
+
+/** The day across all nine: every player's games as nine marks and the sum of the points. */
+function DayBoard({ table, view, live, locale, t, own }: { table: DayTable; view: DayView; live: boolean; locale: Locale; t: BoardWords; own: Own | null }) {
+  if (!table.available) return <div className="lbp-empty"><p>{t.unread}</p><LeaderboardRetry label={t.retry} /></div>;
+  const order = Object.keys(view.games), count = table.players.length, you = table.players.find(player => player.you);
+  const rows: Cut<DayPlayer>[] = count > WHOLE ? cutRows(table.players, TOP, AROUND) : table.players;
+  return <>
+    <p className="lbp-sum">
+      {count ? <span className="num">{live ? t.playersToday(count) : t.playersThatDay(count)}.</span> : null}
+      {you ? <a href="#leaderboard-your-score" className="lbp-own num">{you.points > 0 ? t.youAre(ordinal(you.rank, locale), groupedCount(you.points, locale)) : t.noPlace}</a> : live ? <span><b>{t.seat}</b> {t.seatLine}</span> : null}
+    </p>
+    {rows.length ? <ol className="lb-rows" aria-label={t.list}>{rows.map((row, index) => <PlayerRow key={index} row={row} order={order} locale={locale} t={t} own={row.you ? own : null} />)}</ol>
+      : <p className="lbp-empty">{live ? t.emptyToday : t.emptyPast}</p>}
+    {count > WHOLE ? <p className="lbp-note">{t.top(TOP, count)}</p> : null}
+    {own && isChosenName(own.name) ? <p className="lbp-change"><OwnNameChange run={own.run} name={own.name} label={t.change} /></p> : null}
+  </>;
+}
+
+function PlayerRow({ row, order, locale, t, own }: { row: Cut<DayPlayer>; order: readonly string[]; locale: Locale; t: BoardWords; own?: Own | null }) {
+  const named = isChosenName(row.name), name = row.you && !named ? t.you : playerName(row.name, locale);
+  // Without a point there is no place, as on the board beside a game.
+  const place = row.points > 0 ? row.rank : null;
+  return <>
+    {row.gap ? <li className="lb-gap">{t.more(row.gap)}</li> : null}
+    <li className="lb-row lb-day" data-you={row.you} id={row.you ? "leaderboard-your-score" : undefined}>
+      <RankMarker rank={place} locale={locale} spoken />
+      <span className="lb-name">{row.you && !named ? null : <PlayerFlag iso2={row.iso2} />}<b>{name}</b>{row.you && named ? <small>{t.you}</small> : null}</span>
+      <span className="game-pips" role="img" aria-label={t.ofNine(row.games.length)}>{order.map(slug => <i key={slug} data-game={slug} data-on={row.games.includes(slug) || undefined} />)}</span>
+      <b className="lb-score num">{groupedCount(row.points, locale)}</b>
+      {row.you && own && !named ? <div className="lb-join"><OwnNameRow run={own.run} name={own.name} /><small>{t.note}</small></div> : null}
+    </li>
+  </>;
+}
+
+/** A result in the words of its game: `found in 3`, `+38`, `412` with what it is out of. */
+function ResultCell({ slug, display, locale }: { slug: string; display: string; locale: Locale }) {
+  if (slug === "geo-wordle") return <b className="lb-score lb-words">{fullResult(slug, display, locale)}</b>;
+  const { value, unit } = stripScore(slug, display, locale);
+  return <b className="lb-score num">{value}{unit && slug !== "blind-pick" ? <small>{unit.startsWith("/") ? unit : ` ${unit}`}</small> : null}</b>;
+}
+
+type GameEntry = LeaderboardEntry & { you?: true };
+
+/** The board of one game on one day: results in the game's own words, each row a way to that run. */
+async function GameBoard({ slug, title, day, today, locale, t, own, mine: mineToday }: { slug: string; title: string; day: string; today: string; locale: Locale; t: BoardWords; own: Own | null; mine?: AnonymousRunRow }): Promise<ReactNode> {
+  const live = day === today;
+  let edition: string | undefined, board: AnonymousBoard | null = null, blocked: { ids: number[]; enabled: boolean } = { ids: [], enabled: false }, mine = mineToday, unread = false;
+  try {
+    edition = (await dayEditions(day))[slug];
+    if (edition) {
+      if (!live) mine = (await deviceDailyRows(day, edition)).find(row => row.game_slug === slug);
+      [board, blocked] = await Promise.all([anonymousBoard(slug, day, { edition, ownRunId: mine?.id }), blockedLeaderboardRuns(slug, day, edition)]);
+    }
+  } catch { unread = true; }
+  if (unread || board && !board.available) return <div className="lbp-empty"><p>{t.unread}</p><LeaderboardRetry label={t.retry} /></div>;
+  if (!edition || !board) return <p className="lbp-empty">{t.noBoard(title)}</p>;
+
+  const entries: GameEntry[] = board.entries.filter(entry => !blocked.ids.includes(entry.runId)).map(entry => entry.runId === mine?.id ? { ...entry, you: true as const } : entry);
+  const missed = (entry: GameEntry) => entry.scoreDisplay.startsWith("X");
+  const lost = entries.filter(entry => missed(entry) && !entry.you).length;
+  const listed = entries.filter(entry => !missed(entry) || entry.you);
+  const rows: Cut<GameEntry>[] = listed.length > WHOLE ? cutRows(listed, TOP, AROUND) : listed;
+  const you = entries.find(entry => entry.you), count = board.playerCount;
+  // A Flag Quiz day frozen under the ten-flag quiz keeps its points target.
+  const frozen = slug === "flag-quiz" && await flagFormat("daily", day, edition).catch(() => null) === "quiz";
+  const target = frozen ? "9 / 13" : locale === "de" ? PAR[slug]?.de : PAR[slug]?.label;
+  return <>
+    <p className="lbp-sum">
+      {count ? <span className="num">{live ? t.playersToday(count) : t.playersThatDay(count)}.</span> : null}
+      {you ? <a href="#leaderboard-your-score" className="lbp-own num">{you.rankDaily === null ? t.noPlace : t.youAre(ordinal(you.rankDaily, locale), null)}</a> : null}
+      {!live ? <NavigationLink href={`/games/${slug}/play?date=${day}`} className="lbp-link">{t.replay}<ChevronRightIcon size={16} /></NavigationLink> : null}
+    </p>
+    {rows.length || lost ? <ol className="lb-rows" aria-label={t.list}>
+      {rows.map(row => {
+        const named = isChosenName(row.displayName), name = row.you && !named ? t.you : playerName(row.displayName, locale);
+        return <li key={row.runId} className="lb-fragment">
+          {row.gap ? <p className="lb-gap">{t.more(row.gap)}</p> : null}
+          <div className="lb-row lb-game" data-you={row.you} id={row.you ? "leaderboard-your-score" : undefined}>
+            <RankMarker rank={row.rankDaily} locale={locale} spoken />
+            <span className="lb-name">{row.you && !named ? null : <PlayerFlag iso2={row.countryCode} />}
+              <NavigationLink href={`/games/${slug}/run/${row.runId}`} className="lb-run"><b>{name}</b></NavigationLink>
+              {row.you && named ? <small>{own?.run.moderationHidden ? t.review : t.you}</small> : null}</span>
+            <ResultCell slug={slug} display={row.scoreDisplay} locale={locale} />
+            {row.you ? <span aria-hidden="true" /> : <ReportName runId={row.runId} name={name} />}
+            {row.you && own && !named ? <div className="lb-join"><OwnNameRow run={own.run} name={own.name} /><small>{t.note}</small></div> : null}
+          </div>
+        </li>;
+      })}
+      {lost ? <li className="lb-gap">{t.missed(lost, listed.some(missed))}</li> : null}
+    </ol> : <p className="lbp-empty">{blocked.ids.length ? t.hidden : live ? t.emptyGame : t.emptyPast}</p>}
+    {listed.length > WHOLE ? <p className="lbp-note">{t.top(TOP, count)}</p> : null}
+    {slug === "blind-pick" ? <p className="lbp-note">{t.fewerWins}</p> : null}
+    {target ? <p className="lbp-note lb-target">{t.target} <b className="num">{target}</b></p> : null}
+    {blocked.enabled ? <BlockedPlayersSettings /> : null}
+    {own && isChosenName(own.name) && you ? <p className="lbp-change"><OwnNameChange run={own.run} name={own.name} label={t.change} /></p> : null}
+  </>;
+}
+
+/** The week so far: the first ten, your own place, and on which days each of them played. */
+function WeekAside({ week, locale, t }: { week: WeekBoard; locale: Locale; t: BoardWords }) {
+  return <aside className="lbp-week" aria-labelledby="lbp-week-title">
+    <header><h2 id="lbp-week-title">{t.week}</h2>{week.players ? <span className="num">{t.weekPlayers(week.players)}</span> : null}</header>
+    <p className="lbp-week-line">{t.weekLine}</p>
+    {!week.available ? <p className="lbp-empty">{t.unread}</p> : week.rows.length ? <ol className="lb-rows">{week.rows.map((row, index) => {
+      const named = isChosenName(row.name), name = row.you && !named ? t.you : playerName(row.name, locale);
+      return <li key={index} className="lb-fragment">
+        {row.gap ? <p className="lb-gap">{t.more(row.gap)}</p> : null}
+        <div className="lb-row lb-week" data-you={row.you}>
+          <RankMarker rank={row.rank} locale={locale} spoken />
+          <span className="lb-name">{row.you && !named ? null : <PlayerFlag iso2={row.iso2} />}<b>{name}</b></span>
+          <span className="week-days" role="img" aria-label={t.weekDays(row.days.filter(Boolean).length)}>{row.days.map((on, at) => <i key={at} data-on={on || undefined} />)}</span>
+          <b className="lb-score num">{groupedCount(row.points, locale)}</b>
+        </div>
+      </li>;
+    })}</ol> : <p className="lbp-empty">{t.weekEmpty}</p>}
+    {week.you ? <p className="lbp-week-you num">{t.weekYou(ordinal(week.you.rank, locale), week.players)}</p> : null}
+  </aside>;
 }

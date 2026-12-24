@@ -20,12 +20,28 @@
 - [Speed Flags](https://countrivo.com/games/speed-flags): thirty seconds, two names per flag, a wrong answer costs three seconds. Practice only.
 - [Flags of Europe](https://countrivo.com/practice/europe-flags): practise the flags of European countries.
 
+- [Capital Quiz](https://countrivo.com/games/capital-quiz): ten countries, four cities each, the world or one continent. Practice only.
+
+## Quizzes by continent
+
+- [Geography quizzes](https://countrivo.com/quiz): flag, capital and map quizzes for Europe, Africa, Asia, the Americas, Oceania and the world, each with its list of answers.
+- [World Capitals Quiz](https://countrivo.com/quiz/capital-cities): a country is named, pick its capital from four cities; the capitals stand below as a list.
+- [Flags of the World Quiz](https://countrivo.com/quiz/flags-of-the-world): twenty seconds, four names per flag.
+- [World Map Quiz](https://countrivo.com/world-map-quiz): a country is named, tap it on the world map. Ten countries a round.
+
+## With others
+
+- [Party rooms](https://countrivo.com/party): open a room, send its four-letter code and play flags, capitals or Higher or Lower with up to twelve players at the same time. No account.
+- [This week's place](https://countrivo.com/weekly): one place on Earth a week. Each day with a finished daily game opens a clue until Thursday; from Friday everyone has one guess on the map.
+
+## German
+
+- [Countrivo auf Deutsch](https://countrivo.com/de): the games, the quizzes, party rooms and the place of the week in German, under the same addresses with /de in front, such as https://countrivo.com/de/games/geo-wordle and https://countrivo.com/de/quiz. Country pages, lists and rankings are in English only.
+
 ## Guides and reference
 
 - [Games like Worldle](https://countrivo.com/games-like-worldle): how GeoWordle and other daily geography games compare.
-- [World Map Quiz](https://countrivo.com/world-map-quiz): find countries on a world map.
-- [Capital Quiz](https://countrivo.com/games/capital-quiz): a quiz on world capitals.
-- [Countries](https://countrivo.com/countries): a page for each of 243 countries and territories with population, area, capital and world rankings among the 195 sovereign states.
+- [Countries](https://countrivo.com/countries): a page for each of 196 countries and 47 territories and other places, with population, area, capital and world rankings among the 196 countries.
 - [Country lists](https://countrivo.com/lists): countries by continent and by statistic.
 - [Sources](https://countrivo.com/sources): where every statistic comes from, with source years and caveats.
 - [About and teachers](https://countrivo.com/about#teachers): how the daily boards work, and using Countrivo in class with no accounts.

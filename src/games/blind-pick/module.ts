@@ -167,7 +167,6 @@ export const gameModule: GameModule<BlindPickState, BlindPickAction> = {
     return map;
   },
 
-  keepBoardOnResult: false,
   submits: true,
 };
 

@@ -29,10 +29,7 @@ import {
   TIER_A,
   type GuessStat,
   type MagnitudeStat,
-  type PercentStat,
 } from "./anchors";
-
-export { GUESS_STATS, MAGNITUDE_STATS, PERCENT_STATS, type GuessStat } from "./anchors";
 
 const stats: Record<string, Record<string, number | null>> = statsData;
 const SOVEREIGN: readonly string[] = sovereignData;
@@ -42,22 +39,19 @@ export const ROUNDS = 5;
 /** Round 5 counts double. */
 export const ROUND_WEIGHTS: readonly number[] = [1, 1, 1, 1, 2];
 export const MAX_SCORE = 600;
-export const PAR = 300;
-/** No (country, stat) pair repeats inside this many days. */
-export const ROTATION_DAYS = 60;
 
-export type StatKind = "magnitude" | "percent";
+type StatKind = "magnitude" | "percent";
 type Tier = "A" | "B";
 
 /** A country on the ruler: the asked one, a reference or a context pin. */
-export interface SgPlace {
+interface SgPlace {
   iso3: string;
   iso2: string;
   name: string;
   value: number;
 }
 
-export interface StatGuesserRound {
+interface StatGuesserRound {
   country: { iso3: string; iso2: string; name: string };
   stat: GuessStat;
   actualValue: number;
@@ -77,7 +71,7 @@ export interface StatGuesserState {
   phase: "playing" | "reveal" | "results";
 }
 
-export interface BoardPlan {
+interface BoardPlan {
   mode: "daily" | "practice";
   /** Days since 1970-01-01 for the board's date key. */
   day: number;
@@ -87,20 +81,12 @@ export interface BoardPlan {
 
 // --- stat metadata ------------------------------------------------------------------------
 
-export function isMagnitude(stat: GuessStat): stat is MagnitudeStat {
+function isMagnitude(stat: GuessStat): stat is MagnitudeStat {
   return (MAGNITUDE_STATS as readonly string[]).includes(stat);
-}
-
-export function isPercent(stat: GuessStat): stat is PercentStat {
-  return (PERCENT_STATS as readonly string[]).includes(stat);
 }
 
 export function isGuessStat(slug: string): slug is GuessStat {
   return (GUESS_STATS as readonly string[]).includes(slug);
-}
-
-export function kindOf(stat: GuessStat): StatKind {
-  return isMagnitude(stat) ? "magnitude" : "percent";
 }
 
 /** The data year of a stat (`Population, 2023`). */
@@ -134,7 +120,7 @@ function sovereignWith(stat: GuessStat): string[] {
 
 // --- the ruler ----------------------------------------------------------------------------
 
-export interface Ruler {
+interface Ruler {
   kind: StatKind;
   /** The ruler's ends: the sovereign minimum and maximum, or 0 and 100. */
   min: number;
@@ -182,7 +168,7 @@ export function rulerFor(stat: GuessStat): Ruler {
 }
 
 /** Where a value sits on the ruler, 0 at the left end and 1 at the right. */
-export function positionOf(ruler: Ruler, value: number): number {
+function positionOf(ruler: Ruler, value: number): number {
   const t =
     ruler.kind === "magnitude"
       ? Math.log(Math.max(value, ruler.min) / ruler.min) / Math.log(ruler.max / ruler.min)
@@ -191,7 +177,7 @@ export function positionOf(ruler: Ruler, value: number): number {
 }
 
 /** The step index nearest a ruler position. */
-export function nearestStep(ruler: Ruler, t: number): number {
+function nearestStep(ruler: Ruler, t: number): number {
   let best = 0;
   let bestD = Infinity;
   for (let i = 0; i < ruler.steps.length; i++) {
@@ -207,13 +193,6 @@ export function nearestStep(ruler: Ruler, t: number): number {
 /** The step index holding exactly this value, or -1. */
 export function stepIndexOf(ruler: Ruler, value: number): number {
   return ruler.steps.findIndex((v) => Math.abs(v - value) <= Math.abs(v) * 1e-9);
-}
-
-/** The next coarse step to the right (dir 1) or left (dir -1) of index i. */
-export function coarseStep(ruler: Ruler, i: number, dir: 1 | -1): number {
-  if (dir > 0) return ruler.coarse.find((c) => c > i) ?? ruler.steps.length - 1;
-  for (let k = ruler.coarse.length - 1; k >= 0; k--) if (ruler.coarse[k] < i) return ruler.coarse[k];
-  return 0;
 }
 
 // --- scoring ------------------------------------------------------------------------------
@@ -238,7 +217,7 @@ export function totalOf(points: readonly (number | null)[]): number {
 // --- the board ----------------------------------------------------------------------------
 
 /** Days since 1970-01-01 for a `YYYY-MM-DD` key; 0 for anything else. */
-export function dayIndex(dateKey: string): number {
+function dayIndex(dateKey: string): number {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return 0;
   const ms = Date.parse(`${dateKey}T00:00:00Z`);
   return Number.isFinite(ms) ? Math.floor(ms / 86_400_000) : 0;
@@ -262,7 +241,7 @@ function hashString(s: string): number {
 
 /** The pool for a (stat, tier): sovereign, with data, in the tier, never a reference for the stat. */
 const pools = new Map<string, string[]>();
-export function poolFor(stat: GuessStat, tier: Tier): string[] {
+function poolFor(stat: GuessStat, tier: Tier): string[] {
   const key = `${stat}|${tier}`;
   let pool = pools.get(key);
   if (!pool) {
@@ -286,7 +265,7 @@ function rotationFor(stat: GuessStat, tier: Tier): string[] {
 }
 
 /** The country a (stat, tier) pair gives on a day. */
-export function dailyPick(stat: GuessStat, tier: Tier, day: number, shift: number): string {
+function dailyPick(stat: GuessStat, tier: Tier, day: number, shift: number): string {
   const order = rotationFor(stat, tier);
   const n = order.length;
   return order[(((day + shift) % n) + n) % n];

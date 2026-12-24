@@ -22,14 +22,14 @@ import { codec } from "./codec";
 /** `lock` carries the ruler step index the pin rests on. */
 export type GuesserAction = { t: "lock"; i: number } | { t: "next" };
 
-export type PointsTone = "good" | "neutral" | "bad";
+type PointsTone = "good" | "neutral" | "bad";
 
 /** The share-square bands, reused for the verdict juice and the result rows. */
 export function pointsTone(p: number): PointsTone {
   return p >= 80 ? "good" : p >= 50 ? "neutral" : "bad";
 }
 
-export function totalScore(s: StatGuesserState): number {
+function totalScore(s: StatGuesserState): number {
   return totalOf(s.points);
 }
 
@@ -93,7 +93,5 @@ export const gameModule: GameModule<StatGuesserState, GuesserAction> = {
   keys(s, dispatch): Record<string, () => void> {
     return s.phase === "reveal" ? { Enter: () => dispatch({ t: "next" }) } : {};
   },
-  keyHint: "Arrows move the pin, Shift for fine steps, Enter locks",
-  keepBoardOnResult: false,
   submits: true,
 };

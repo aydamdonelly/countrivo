@@ -22,7 +22,7 @@ export type ListFact =
   /** The continent's total on `stat`. */
   | { kind: "sum"; stat: string; label: string };
 
-export type ListSource =
+type ListSource =
   | { kind: "stat"; category: string }
   | { kind: "continent"; continent: string }
   | { kind: "editorial" };
@@ -575,7 +575,7 @@ const LIST_CONTENT: readonly ListContent[] = [
   },
   {
     slug: "highest-fertility-rate",
-    metaTitle: "Highest Fertility Rates by Country | Birth Rate Ranking",
+    metaTitle: "Fertility Rate by Country: Highest Birth Rates",
     description:
       "Countries ranked by fertility rate (births per woman). Sub-Saharan Africa leads while many developed nations are below replacement rate.",
     shortName: "Highest Fertility Rate",

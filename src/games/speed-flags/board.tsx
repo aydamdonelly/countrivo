@@ -1,35 +1,52 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type CSSProperties } from "react";
+import type { LocalBoardProps } from "@/features/play/game-host";
+import { PlayDock, PlayStage } from "@/features/play/shell/stage";
+import { useCountryName, useText } from "@/i18n/context";
+import type { Localized } from "@/i18n/locale";
 import type { SpeedFlagsState } from "@/lib/game-logic/speed-flags/engine";
-import { cn } from "@/lib/utils";
 import { Button } from "@/ui/button";
+import { Clay } from "@/ui/clay";
 import { CheckIcon } from "@/ui/icons/check";
 import { CloseIcon } from "@/ui/icons/close";
-import { Clay } from "@/ui/clay";
-import type { BoardProps } from "@/games/types";
-import { SPEED_SECONDS, TICK_MS, type SpeedAction } from "./module";
-import "./board.css";
+import { HOT_SECONDS, PENALTY_LABEL, SPEED_SECONDS, TICK_MS, type SpeedAction } from "./module";
+import "@/features/play/board.css";
 
 /** How many flags ahead the board warms the image cache: a flag lives for under half a second. */
 const PRELOAD_AHEAD = 3;
 
-function flagSrc(iso2: string): string {
-  return `/clay-flags/${iso2.toLowerCase()}.webp`;
+const flagSrc = (iso2: string): string => `/clay-flags/${iso2.toLowerCase()}.webp`;
+
+interface Words {
+  seconds: (count: number) => string;
+  rule: string;
+  best: (count: number) => string;
+  start: string;
+  which: string;
+  flag: string;
+  left: (count: number) => string;
 }
 
+const TEXT: Localized<Words> = {
+  en: {
+    seconds: count => `${count} seconds`, rule: "Two names per flag. A wrong answer costs 3 seconds.", best: count => `Your best: ${count}`,
+    start: "Start", which: "Which country is this?", flag: "Flag to identify", left: count => `${count} seconds left`,
+  },
+  de: {
+    seconds: count => `${count} Sekunden`, rule: "Zwei Namen pro Flagge. Ein Fehler kostet 3 Sekunden.", best: count => `Dein Bestwert: ${count}`,
+    start: "Los", which: "Welches Land ist das?", flag: "Flagge zum Benennen", left: count => `Noch ${count} Sekunden`,
+  },
+};
+
 /**
- * Speed Flags (concept 5.8, pane RF1): the count line, the flag in its 3:2 box, two name
- * rows. Thirty seconds on the wall clock; the header carries the seconds (ember from 5 s,
- * the penalty mark for 600 ms) through the module's progress.
- *
- * The board renders entirely from `state`, so the ready box and its Start button are in the
- * first HTML and nothing appears after hydration. The 300 ms reveal and the 150 ms input lock
- * are the module's feedback window and timed follow-up; while either is open the host holds
- * `busy` and the rows ignore input without changing their look. At time up the board keeps
- * only "Time." above the result.
+ * Speed Flags: thirty seconds on the wall clock, one flag, two names under the thumb. The board renders
+ * entirely from `state`, so the hourglass and its Start button are in the first HTML. The short reveal and
+ * the lock of a new flag are timed by the host; while either is open the names ignore input.
  */
-export function Board({ state, dispatch, busy }: BoardProps<SpeedFlagsState, SpeedAction>) {
+export function Board({ state, dispatch, busy, best, stage }: LocalBoardProps<SpeedFlagsState, SpeedAction>) {
+  const t = useText(TEXT);
+  const name = useCountryName();
   const playing = state.phase === "playing";
 
   useEffect(() => {
@@ -41,76 +58,53 @@ export function Board({ state, dispatch, busy }: BoardProps<SpeedFlagsState, Spe
   // Warm the next few flags so a new one is painted the frame it is dealt.
   const { queue, currentIdx } = state;
   useEffect(() => {
-    for (let k = 0; k <= PRELOAD_AHEAD; k++) {
-      const q = queue[currentIdx + k];
-      if (!q) break;
-      const img = new Image();
-      img.src = flagSrc(q.country.iso2);
+    for (let ahead = 0; ahead <= PRELOAD_AHEAD; ahead += 1) {
+      const next = queue[currentIdx + ahead];
+      if (!next) break;
+      new Image().src = flagSrc(next.country.iso2);
     }
   }, [queue, currentIdx]);
 
   if (state.phase === "results") return null;
 
-  const count = (
-    <p className="sf-count">
-      <b key={state.correct} className={cn("t-num num", state.correct > 0 && "num-pop")}>
-        {state.correct}
-      </b>
-      <span className="w t-meta">right</span>
-    </p>
-  );
-
   if (state.phase === "ready") {
-    return (
-      <div className="sf">
-        <div className="sf-stage">
-          <div className="sf-box ready">
-            <Clay object="cl-08" state="full" className="sf-hourglass" sizes="128px" loading="eager" />
-            <b className="t-h1 num">{SPEED_SECONDS}s</b>
-            <span className="sf-penalty t-meta">Wrong −3s</span>
-          </div>
+    return <>
+      <PlayStage ref={stage} className="sf" data-phase="ready">
+        <div className="sf-ready">
+          <Clay object="cl-08" state="full" className="sf-hourglass" sizes="128px" loading="eager" />
+          <p className="sf-big num">{t.seconds(SPEED_SECONDS)}</p>
+          <p className="sf-rule">{t.rule}</p>
+          {best !== null ? <p className="sf-best num">{t.best(best)}</p> : null}
         </div>
-        <div className="sf-opts">
-          <Button variant="primary" block className="sf-start" onClick={() => dispatch({ t: "start", now: Date.now() })}>
-            Start
-          </Button>
-        </div>
-      </div>
-    );
+      </PlayStage>
+      <PlayDock><Button block className="sf-start" onClick={() => dispatch({ t: "start", now: Date.now() })}>{t.start}</Button></PlayDock>
+    </>;
   }
 
-  const q = state.queue[state.currentIdx];
+  const question = queue[currentIdx];
   const reveal = state.reveal;
-  return (
-    <div className="sf">
-      <div className="sf-stage">
-        {count}
-        <div className="sf-box">
-          <span className="flag">
-            {/* eslint-disable-next-line @next/next/no-img-element -- pre-rendered clay flag */}
-            <img src={flagSrc(q.country.iso2)} alt="Flag to identify" decoding="sync" loading="eager" />
-          </span>
-        </div>
+  return <>
+    <PlayStage ref={stage} className="sf" data-phase="playing" data-hot={state.timeLeft <= HOT_SECONDS || undefined}>
+      <p className="sf-clock" role="timer" aria-label={t.left(state.timeLeft)}>
+        <span className="sf-bar" aria-hidden="true"><i style={{ "--left": state.timeLeft / SPEED_SECONDS } as CSSProperties} /></span>
+        <b className="num" aria-hidden="true">{state.timeLeft} s</b>
+        <em className="num" aria-hidden="true" data-on={state.penaltyUntil !== null || undefined}>{PENALTY_LABEL}</em>
+      </p>
+      <div className="sf-flag">
+        {/* eslint-disable-next-line @next/next/no-img-element -- pre-rendered clay flag, painted the frame it is dealt */}
+        <img key={question.country.iso3} src={flagSrc(question.country.iso2)} alt={t.flag} width={480} height={360} decoding="sync" loading="eager" />
       </div>
-      <div className={cn("sf-opts", busy && "busy")} role="group" aria-label="Which country is this?">
-        {q.options.map((c, i) => {
-          const st = reveal && reveal.chosen === i ? (reveal.right ? "right" : "wrong") : "idle";
-          return (
-            <button key={c.iso3} type="button" className="sf-opt opt" data-state={st} onClick={() => dispatch({ t: "answer", i, now: Date.now() })}>
-              <span className="lbl">{c.displayName}</span>
-              {st === "right" ? (
-                <span className="ic">
-                  <CheckIcon size={18} />
-                </span>
-              ) : st === "wrong" ? (
-                <span className="ic">
-                  <CloseIcon size={18} />
-                </span>
-              ) : null}
-            </button>
-          );
+    </PlayStage>
+    <PlayDock>
+      <div className="sf-opts play-dock-row" role="group" aria-label={t.which} data-busy={busy || undefined}>
+        {question.options.map((country, index) => {
+          const shown = reveal && reveal.chosen === index ? (reveal.right ? "right" : "wrong") : "idle";
+          return <button key={country.iso3} type="button" className="sf-opt" data-state={shown} onClick={() => dispatch({ t: "answer", i: index, now: Date.now() })}>
+            <span className="lbl">{name(country.iso3, country.displayName)}</span>
+            {shown === "right" ? <CheckIcon size={18} /> : shown === "wrong" ? <CloseIcon size={18} /> : <kbd aria-hidden="true">{index + 1}</kbd>}
+          </button>;
         })}
       </div>
-    </div>
-  );
+    </PlayDock>
+  </>;
 }

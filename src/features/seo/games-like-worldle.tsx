@@ -1,9 +1,11 @@
-import Link from 'next/link';
+import { Link } from '@/ui/link';
 import { GameRow } from '@/ui/game-row';
 import { QaList } from '@/ui/qa-list';
+import { PageMain } from '@/ui/page-main';
 import { SiteFoot } from '@/ui/site-foot';
 import { GlobeIcon } from '@/ui/icons/globe';
 import type { GameSlug } from '@/ui/types';
+import { numberWord } from '@/ui/result-format';
 import { dateModifiedFor } from '@/lib/seo/last-modified';
 import { breadcrumbList, faqPage, graph, jsonLdProps, SITE_URL, webPage } from './breadcrumbs';
 import './games-like-worldle.css';
@@ -75,6 +77,13 @@ const GAMES: readonly ComparedGame[] = [
     where: 'Web, iPhone and iPad app',
   },
   {
+    name: 'Size Up', maker: 'Countrivo', href: '/games/size-up', external: false,
+    what: 'Five pairs of country outlines. One stands at its true size; slide the other until it is as big as it really is. Up to 100 points a pair, the last counts double.',
+    when: 'Daily, unlimited practice and a free archive of past days.',
+    account: 'None. Countrivo has no accounts.',
+    where: 'Web, iPhone and iPad app',
+  },
+  {
     name: 'Country Draft', maker: 'Countrivo', href: '/games/country-draft', external: false,
     what: 'Five rounds: choose one of three countries, one of its famous people and a cabinet job for them. A perfect cabinet scores 195.',
     when: 'Daily, practice and a free archive of past days.',
@@ -82,6 +91,9 @@ const GAMES: readonly ComparedGame[] = [
     where: 'Web, iPhone and iPad app',
   },
 ];
+
+/** `eight`: how many games the table compares, for the titles that say so. */
+export const COMPARED_COUNT_WORD = numberWord(GAMES.length) ?? String(GAMES.length);
 
 const FAQ: readonly { q: string; a: string }[] = [
   { q: 'What is the best game like Worldle?', a: 'It depends on what you like about Worldle. For the same daily guess-the-country idea, try Globle or GeoWordle. For a route puzzle from the studio behind Worldle, try Travle. For map quizzes without a daily limit, try Seterra.' },
@@ -93,12 +105,13 @@ const FAQ: readonly { q: string; a: string }[] = [
 const PICKS: readonly { title: string; body: string }[] = [
   { title: 'The same idea, different clues', body: 'Globle colours each guess on a globe instead of giving a distance. GeoWordle keeps the six guesses, distance and direction, without the silhouette.' },
   { title: 'Many rounds in one sitting', body: 'Seterra’s quizzes have no daily limit. On Countrivo, GeoWordle practice and the World Map Quiz deal a new round whenever you finish one.' },
-  { title: 'A different daily puzzle', body: 'Travle turns countries into a route to find. Pinpoint asks where five countries are on a blank map, and Country Draft is a strategy game about people and their countries.' },
+  { title: 'A different daily puzzle', body: 'Travle turns countries into a route to find. Pinpoint asks where five countries are on a blank map, Size Up asks how big a country really is, and Country Draft is a strategy game about people and their countries.' },
 ];
 
 const PLAY_ON: readonly { slug: GameSlug; title: string; meta: string; href: string }[] = [
   { slug: 'geo-wordle', title: 'GeoWordle', meta: 'Six guesses, distance and direction', href: '/games/geo-wordle' },
   { slug: 'pinpoint', title: 'Pinpoint', meta: 'Five countries on a blank map', href: '/games/pinpoint' },
+  { slug: 'size-up', title: 'Size Up', meta: 'Size five countries by eye', href: '/games/size-up' },
   { slug: 'country-draft', title: 'Country Draft', meta: 'Draft five people, score up to 195', href: '/games/country-draft' },
   { slug: 'flag-quiz', title: 'Flag Quiz', meta: 'Name as many flags as you can, fast', href: '/games/flag-quiz' },
 ];
@@ -132,7 +145,7 @@ function GameName({ game }: { game: ComparedGame }) {
 }
 
 export function GamesLikeWorldle() {
-  return <>
+  return <><PageMain>
     <script {...jsonLdProps(jsonLd())} />
     <div className="worldle-alts">
       <header className="worldle-alts-head">
@@ -162,7 +175,7 @@ export function GamesLikeWorldle() {
       <section className="worldle-alts-section" aria-labelledby="pick">
         <h2 id="pick" className="t-h2">Which one to try next</h2>
         <div className="worldle-alts-picks">{PICKS.map(pick => <div key={pick.title}><h3 className="t-h3">{pick.title}</h3><p className="t-body">{pick.body}</p></div>)}</div>
-        <p className="t-body worldle-alts-note">More map practice: <Link href="/world-map-quiz">the World Map Quiz</Link> deals five countries a round on a blank map.</p>
+        <p className="t-body worldle-alts-note">More map practice: <Link href="/world-map-quiz">the World Map Quiz</Link> names ten countries a round to tap on the map.</p>
       </section>
 
       <section className="worldle-alts-section" aria-labelledby="method">
@@ -178,9 +191,9 @@ export function GamesLikeWorldle() {
       <section className="worldle-alts-section ls" aria-labelledby="play">
         <h2 id="play" className="t-h2">Play on Countrivo</h2>
         {PLAY_ON.map(game => <GameRow key={game.slug} slug={game.slug} title={game.title} meta={game.meta} href={game.href} />)}
-        <GameRow href="/world-map-quiz" title="World Map Quiz" meta="Unlimited rounds on a blank map" lead={<GlobeIcon size={24} />} />
+        <GameRow href="/world-map-quiz" title="World Map Quiz" meta="Ten countries a round, tap each on the map" lead={<GlobeIcon size={24} />} />
       </section>
     </div>
-    <SiteFoot />
+    </PageMain><SiteFoot />
   </>;
 }

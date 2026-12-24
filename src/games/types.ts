@@ -5,10 +5,9 @@ import type { ChallengeTarget } from "@/lib/challenges";
  * the reducer loop, the resume log, submission, the auth hand-off and the result surface.
  * Types are published by P3 and frozen afterwards; later changes are additive only.
  */
-import type { ComponentType } from "react";
+import type { ReactNode } from "react";
 import type { RunDetail, ServerGameRun } from "@/types/server";
 import type { GameSlug, Mode, Viewer } from "@/ui/types";
-import type { submitGameRun } from "@/app/actions/game-runs";
 import type { DraftView } from "@/lib/game-logic/country-draft/public-view";
 import type { GeoWordleView } from "@/lib/game-logic/geo-wordle/engine";
 import type { PinpointView } from "@/lib/game-logic/pinpoint/engine";
@@ -17,6 +16,9 @@ import type { SizeUpView } from "@/lib/game-logic/size-up/view";
 import type { QuickView } from "./quick-views";
 import type { BlindPickState } from "./blind-pick/module";
 import type { DailyActivity } from '@/lib/daily-activity';
+import type { DayView } from '@/types/day';
+import type { Locale } from '@/i18n/locale';
+import type { DrillRecord } from '@/types/drill';
 
 /** The slugs with a play route. Every game in the roster now has a board. */
 export type PlayableSlug = GameSlug;
@@ -32,8 +34,18 @@ export interface Action {
   ui?: boolean;
 }
 
-/** The exact input of the kept submitGameRun action (understand.json data). */
-export type SubmitGameRunInput = Parameters<typeof submitGameRun>[0];
+/** What a finished game hands to the server: the stored columns of a run. */
+export interface SubmitGameRunInput {
+  gameSlug: string;
+  mode: "daily" | "practice";
+  dateKey: string;
+  scoreRaw: number;
+  scoreMax: number;
+  scoreSortValue: number;
+  scoreDisplay: string;
+  resultJson: Record<string, unknown>;
+  startedAt: string;
+}
 
 /**
  * The resume log codec (blueprint 8.3). `enc` encodes the WHOLE persisted action list at
@@ -128,7 +140,7 @@ export interface GameModule<S, A extends Action> {
   feedback?: { ms: number; inWindow(state: S): boolean; advance: A };
   /** Any other timed follow-up for the current state (Supremacy's AI turn, the Draft's 60 s auto-seen). Re-evaluated on every state change. */
   after?(state: S): TimedAction<A> | null;
-  /** The submitGameRun payload (exact shapes from understand.json engines.games[*].submission). */
+  /** What is stored for a finished game: score columns and the result. */
   payload(state: S, ctx: PayloadContext): SubmitGameRunInput;
   /** The compact score for the result card and the done cookie: `612`, `4/6`, `1 280 pts`, `7 in a row`. */
   scoreLabel(state: S): string;
@@ -136,11 +148,7 @@ export interface GameModule<S, A extends Action> {
   share?(state: S, ctx: ShareContext): string;
   /** The key map while the board is live and not busy. Keys on editable targets are never intercepted. */
   keys?(state: S, dispatch: (a: A) => void): Record<string, () => void>;
-  /** `1 to 8 pick · Enter next`, shown on fine pointers only. */
-  keyHint?: string;
-  /** Country Draft and GeoWordle keep the finished board above the result panel. */
-  keepBoardOnResult: boolean;
-  /** false when a run is never sent to the server: submitGameRun is not called. */
+  /** false when a run is never sent to the server. */
   submits: boolean;
 }
 
@@ -159,16 +167,10 @@ export interface BoardProps<S, A extends Action> {
   seed: number;
 }
 
-export interface ResultProps<S> {
-  state: S;
-  mode: Mode;
-  /** The saved run, once submitGameRun settled. */
-  run: ServerGameRun | null;
-}
-
 /** The rows for /games/{slug}/run/{runId}; a server component. */
 export interface RunDetailProps {
   run: RunDetail;
+  locale: Locale;
 }
 
 /** A row of NextDailies: registry order, Country Draft first. */
@@ -204,7 +206,6 @@ export interface HostProps {
   sizeUpView?: SizeUpView;
   quickView?: QuickView;
   blindPickView?: BlindPickState;
-  showDraftRules?: boolean;
   savedRun?: ServerGameRun;
   publishedName?: string | null;
   viewer: PlayViewer;
@@ -227,13 +228,21 @@ export interface HostProps {
   shotToday: string[];
   /** This device's finished daily scores today by slug, as displayed, for the day share. */
   dayScores?: Record<string, string>;
+  /** Today's table and the board of this game as the page opened; a finished run brings a newer one. */
+  day?: DayView;
+  /** The game stands on a page with a headline of its own (the home): its name is a second-level heading there. */
+  embedded?: boolean;
+  /** The first lines of that page, above the chain of nine; without them the chain says how the day stands. */
+  intro?: { title: string; line: string };
+  /** Stands under today's board in the right column of a wide screen: what else runs today. Server-rendered. */
+  aside?: ReactNode;
+  /** A past day's board, played as practice; `dateKey` is that day. */
+  archived?: boolean;
+  /** A line above the board as the page opened: a practice that was dealt again, a filter that had to change. */
+  note?: string;
+  /** A practice drill (Speed Flags, Capital Quiz): this device's last runs and its best, in place of a board of the day. */
+  drill?: DrillRecord;
 }
-
-export type HostComponent = ComponentType<HostProps>;
-
-export type BoardComponent<S, A extends Action> = ComponentType<BoardProps<S, A>>;
-export type ResultComponent<S> = ComponentType<ResultProps<S>>;
-export type RunDetailComponent = ComponentType<RunDetailProps>;
 
 /**
  * The export names a game folder publishes, so the registry and the host can find them:

@@ -1,57 +1,99 @@
-import { SCOPE_PLACE, type QuizTopic } from '@/content/quiz-topics';
+import { ALL_QUIZ_TOPICS, isQuizPublished, quizWords, type QuizKind, type QuizScope } from '@/content/quiz-topics';
+import { REGION_WORDS } from '@/content/quiz-regions';
+import { localePath, type Locale, type Localized } from '@/i18n/locale';
+import { getTodayDateKey } from '@/lib/daily-seed';
 import { scopeCountries } from '@/lib/data/quiz';
 import { dateModifiedFor } from '@/lib/seo/last-modified';
 import { Flag } from '@/ui/flag';
-import { GameRow } from '@/ui/game-row';
-import { GlobeIcon } from '@/ui/icons/globe';
-import { PinIcon } from '@/ui/icons/pin';
+import { Link } from '@/ui/link';
 import { PageTitle } from '@/ui/page-title';
+import { PageMain } from '@/ui/page-main';
 import { SiteFoot } from '@/ui/site-foot';
 import { breadcrumbList, graph, jsonLdProps, webPage } from './breadcrumbs';
+import { QuizTile } from './quiz-topic';
 import './quiz.css';
 
-/** The continent lists, each of which opens with a type-them-all map quiz. */
-const CONTINENT_LISTS = [
-  { slug: 'countries-in-europe', scope: 'europe' },
-  { slug: 'countries-in-africa', scope: 'africa' },
-  { slug: 'countries-in-asia', scope: 'asia' },
-  { slug: 'countries-in-americas', scope: 'americas' },
-] as const;
+/** The sets in the order of the page: the world first, then the continents by how many states they hold. */
+const SCOPES: readonly QuizScope[] = ['world', 'europe', 'africa', 'asia', 'americas', 'oceania'];
+const KINDS: readonly QuizKind[] = ['flags', 'capitals', 'map'];
 
-/** Flags of Europe and the World Map Quiz, listed here but living at their own URLs. */
-const EXTRA_QUIZZES = 2 + CONTINENT_LISTS.length;
+/** Flags a visitor knows at a glance, to give each set a face. */
+const FACES: Readonly<Record<QuizScope, readonly string[]>> = {
+  world: ['br', 'jp', 'za', 'ca', 'in', 'fr'],
+  europe: ['fr', 'de', 'it', 'se', 'pl', 'gr'],
+  africa: ['za', 'ng', 'ke', 'eg', 'gh', 'ma'],
+  asia: ['jp', 'in', 'kr', 'th', 'cn', 'sa'],
+  americas: ['br', 'ca', 'mx', 'ar', 'us', 'jm'],
+  oceania: ['au', 'nz', 'fj', 'pg', 'ws', 'to'],
+};
 
-/** A row's meta: how many countries the set holds, from the same data the page prints. */
-function rowMeta(topic: QuizTopic): string {
-  const n = scopeCountries(topic.scope).length;
-  return topic.kind === 'flags' ? `${n} flags · ${topic.region ? 'Ten a round' : 'Twenty-second sprint'}` : `${n} countries · Ten a round`;
+interface Words {
+  title: string;
+  home: string;
+  meta: (count: number) => string;
+  lead: string;
+  countries: (n: number) => string;
+  kind: Readonly<Record<QuizKind, string>>;
+  line: Readonly<Record<QuizKind, (world: boolean) => string>>;
+  dailies: string;
+  dailiesLine: string;
+  dailiesLink: string;
 }
 
+const TEXT: Localized<Words> = {
+  en: {
+    title: 'Geography quizzes', home: 'Home', meta: count => `${count} quizzes · Free · No account`,
+    lead: 'Pick a part of the world and a way to be asked about it. Every quiz opens ready to play, gives you unlimited rounds and lists every answer below the board.',
+    countries: n => `${n} countries in the quiz`,
+    kind: { flags: 'Flags', capitals: 'Capitals', map: 'Map' },
+    line: { flags: world => (world ? 'Twenty seconds, four names each' : 'Ten flags, four names each'), capitals: () => 'Ten countries, four cities each', map: () => 'Tap ten countries on the map' },
+    dailies: 'Nine games a day', dailiesLine: 'The same nine boards for everyone, new every midnight in Berlin.', dailiesLink: 'Play today’s games',
+  },
+  de: {
+    title: 'Geografie-Quiz', home: 'Start', meta: count => `${count} Quiz · Kostenlos · Ohne Konto`,
+    lead: 'Wähl einen Teil der Welt und die Art, wie du gefragt wirst. Jedes Quiz ist sofort spielbar, hat beliebig viele Runden und zeigt unter dem Spiel alle Antworten als Liste.',
+    countries: n => `${n} Länder im Quiz`,
+    kind: { flags: 'Flaggen', capitals: 'Hauptstädte', map: 'Karte' },
+    line: { flags: world => (world ? 'Zwanzig Sekunden, je vier Namen' : 'Zehn Flaggen, je vier Namen'), capitals: () => 'Zehn Länder, je vier Städte', map: () => 'Finde zehn Länder auf der Karte' },
+    dailies: 'Neun Spiele am Tag', dailiesLine: 'Dieselben neun Spiele für alle, jeden Tag um Mitternacht neu.', dailiesLink: 'Zu den Spielen von heute',
+  },
+};
+
 /**
- * /quiz: every published topic quiz, flags first, then capitals. Each row opens a page
- * with the playable board, the rules and the full answer key.
+ * /quiz: the quizzes by part of the world. Each set is one card with its flags, and in it the ways to be
+ * asked: flags, capitals, map, each in the colour of the game it is played in.
  */
-export function QuizHub({ topics }: { topics: readonly QuizTopic[] }) {
-  const flags = topics.filter(topic => topic.kind === 'flags');
-  const capitals = topics.filter(topic => topic.kind === 'capitals');
-  return <>
-    <script {...jsonLdProps(graph([breadcrumbList([{ name: 'Home', path: '' }, { name: 'Quizzes', path: '/quiz' }]), webPage({ path: '/quiz', name: 'Geography quizzes', dateModified: dateModifiedFor('quiz:hub') })]))} />
-    <PageTitle title="Geography quizzes" meta={`${topics.length + EXTRA_QUIZZES} quizzes · Free · No account`} />
-    <p className="t-body quiz-hub-lead">Pick a set of countries and play it straight away. Every quiz runs on a Countrivo practice game, gives you unlimited rounds and ends with the full answer key, so you can learn what you missed.</p>
-    <section className="hub-section ls" aria-labelledby="quiz-hub-flags">
-      <h2 id="quiz-hub-flags" className="t-h2">Flag quizzes</h2>
-      {flags.map(topic => <GameRow key={topic.slug} href={`/quiz/${topic.slug}`} title={topic.name} meta={rowMeta(topic)} lead={topic.scope === 'world' ? <GlobeIcon size={24} /> : <Flag iso2={scopeCountries(topic.scope)[0]?.iso2 ?? null} size="xs" alt="" />} />)}
-      <GameRow href="/practice/europe-flags" title="Flags of Europe Quiz" meta={`${scopeCountries('europe').length} flags · Ten a round`} lead={<Flag iso2="fr" size="xs" alt="" />} />
+export function QuizHub({ locale }: { locale: Locale }) {
+  const t = TEXT[locale];
+  const today = getTodayDateKey();
+  const live = ALL_QUIZ_TOPICS.filter(topic => isQuizPublished(topic, today));
+  const path = localePath(locale, '/quiz');
+  const home = localePath(locale, '/');
+  return <><PageMain>
+    <script {...jsonLdProps(graph([breadcrumbList([{ name: t.home, path: home === '/' ? '' : home }, { name: t.title, path }]), { ...webPage({ path, name: t.title, dateModified: dateModifiedFor('quiz:hub') }), inLanguage: locale }]))} />
+    <PageTitle title={t.title} meta={t.meta(live.length)} />
+    <p className="t-body quiz-hub-lead">{t.lead}</p>
+    <div className="quiz-sets">
+      {SCOPES.map(scope => {
+        const topics = KINDS.flatMap(kind => live.find(topic => topic.kind === kind && topic.scope === scope) ?? []);
+        if (!topics.length) return null;
+        return <section key={scope} className="quiz-set" aria-labelledby={`quiz-set-${scope}`}>
+          <header>
+            <h2 id={`quiz-set-${scope}`} className="t-h2">{REGION_WORDS[locale][scope].name}</h2>
+            <p className="t-meta text-mute">{t.countries(scopeCountries(scope).length)}</p>
+            <p className="quiz-set-flags" aria-hidden="true">{FACES[scope].map(iso2 => <Flag key={iso2} iso2={iso2} size="s" alt="" />)}</p>
+          </header>
+          <div className="quiz-tiles">
+            {topics.map(topic => <QuizTile key={topic.slug} topic={topic} locale={locale} title={t.kind[topic.kind]} line={t.line[topic.kind](scope === 'world')} name={quizWords(topic, locale).name} />)}
+          </div>
+        </section>;
+      })}
+    </div>
+    <section className="quiz-dailies" aria-labelledby="quiz-dailies">
+      <h2 id="quiz-dailies" className="t-h3">{t.dailies}</h2>
+      <p className="t-body">{t.dailiesLine}</p>
+      <Link href="/" className="btn btn-secondary t-cta">{t.dailiesLink}</Link>
     </section>
-    <section className="hub-section ls" aria-labelledby="quiz-hub-capitals">
-      <h2 id="quiz-hub-capitals" className="t-h2">Capital quizzes</h2>
-      {capitals.map(topic => <GameRow key={topic.slug} href={`/quiz/${topic.slug}`} title={topic.name} meta={rowMeta(topic)} lead={<GlobeIcon size={24} />} />)}
-    </section>
-    <section className="hub-section ls" aria-labelledby="quiz-hub-maps">
-      <h2 id="quiz-hub-maps" className="t-h2">Map quizzes</h2>
-      <GameRow href="/world-map-quiz" title="World Map Quiz" meta="Five countries a round · Blank world map" lead={<PinIcon size={24} />} />
-      {CONTINENT_LISTS.map(list => <GameRow key={list.slug} href={`/lists/${list.slug}`} title={`Name every country in ${SCOPE_PLACE[list.scope]}`} meta={`${scopeCountries(list.scope).length} countries · Type them onto the map`} lead={<GlobeIcon size={24} />} />)}
-    </section>
-    <SiteFoot />
+    </PageMain><SiteFoot />
   </>;
 }

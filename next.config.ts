@@ -67,6 +67,53 @@ const worldDraftRedirects = [
   { source: "/games/world-draft/:path*", destination: "/games/country-draft", statusCode: 301 as const },
 ];
 
+// Share pictures under their old addresses (24 December 2026). Next names the picture of a route inside a
+// route group `opengraph-image-<suffix>`, and the suffix is a hash of the folder the route file lies in.
+// The rebuild moved every such file under `(en)`, so every address that chats, directories and search
+// engines had stored answered 404. Each old address answers with one permanent redirect to the picture
+// the same page has now. `old` is the suffix the build before the rebuild handed out, `now` the one of
+// the file named beside it; scripts/check-share-image-redirects.mjs computes both from the folders and
+// fails when a route file moves again without its line here.
+const MOVED_SHARE_IMAGES: readonly { at: string; old: string; now: string }[] = [
+  { at: "/games/:slug", old: "12p48d", now: "454gy4" }, // (en)/(play)/games/[slug]
+  { at: "/games/:slug/run/:runId", old: "zxndht", now: "av5rc4" }, // (en)/(app)/games/[slug]/run/[runId]
+  { at: "/challenge/:token", old: "10qpog", now: "w6k0vn" }, // (en)/(app)/challenge/[token]
+  { at: "/quiz/:slug", old: "s3z4ue", now: "7ovuqw" }, // (en)/(play)/quiz/[slug]
+  { at: "/countries/:slug", old: "174w5s", now: "15xedp" }, // (en)/(seo)/countries/[slug]
+  { at: "/lists/:slug", old: "15svwo", now: "1jc5bn" }, // (en)/(seo)/lists/[slug]
+  { at: "/categories/:slug", old: "1gdvz4", now: "cil8d2" }, // (en)/(seo)/categories/[slug]
+  { at: "/practice/europe-flags", old: "grkjcv", now: "12jgko" }, // (en)/(play)/practice/europe-flags
+  { at: "/practice/urban-geography", old: "1kqou1", now: "vo77w3" }, // (en)/(seo)/practice/urban-geography
+  { at: "/world-map-quiz", old: "a4u1w", now: "fv153a" }, // (en)/(play)/world-map-quiz
+  { at: "/games-like-worldle", old: "aytvkw", now: "18v4di" }, // (en)/(seo)/games-like-worldle
+];
+
+const shareImageRedirects = MOVED_SHARE_IMAGES.map(({ at, old, now }) => ({
+  source: `${at}/opengraph-image-${old}`,
+  destination: `${at}/opengraph-image-${now}`,
+  permanent: true,
+}));
+
+/** The suffix of the picture of a game's page today: (en)/(play)/games/[slug]. */
+const GAME_IMAGE = MOVED_SHARE_IMAGES[0].now;
+
+// The picture of a retired game is the picture of the game its address leads to; one that leads to the
+// list of games shows the site's. Without this rule the address fell to the rule below and answered
+// with a page where a picture was asked for.
+const retiredImageRedirects = Object.entries(RETIRED_GAMES).map(([slug, destination]) => ({
+  source: `/games/${slug}/:image(opengraph-image.*)`,
+  destination: destination === "/games" ? "/opengraph-image" : `${destination}/opengraph-image-${GAME_IMAGE}`,
+  permanent: true,
+}));
+
+// The account areas went with the accounts (October 2026). They answer permanently with the home of
+// their language, so an old link counts for the home and is not kept as an address of its own.
+const accountRedirects = ["", "/de"].flatMap((prefix) => ["/friends", "/friends/:path*", "/profile", "/profile/:path*", "/auth/:path*"].map((source) => ({
+  source: `${prefix}${source}`,
+  destination: prefix || "/",
+  permanent: true,
+})));
+
 const nextConfig: NextConfig = {
   compress: true,
   poweredByHeader: false,
@@ -88,6 +135,11 @@ const nextConfig: NextConfig = {
       {
         source: '/clay/:path*',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
+      },
+      {
+        // The base map of the map games (scripts/build-map-files.mjs): named by content, so it never changes under a name.
+        source: '/maps/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
       },
       {
         source: '/design/:path*',
@@ -116,6 +168,13 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       { source: "/vs/:code", destination: "/games", permanent: true },
+      // Europe's flags have stood under /practice since before there were quiz pages, and keep that address.
+      { source: "/quiz/flags-of-europe", destination: "/practice/europe-flags", permanent: true },
+      { source: "/de/quiz/flags-of-europe", destination: "/de/practice/europe-flags", permanent: true },
+      // Before the rule of the retired games, which sends every other child of a retired game to its landing.
+      ...retiredImageRedirects,
+      ...shareImageRedirects,
+      ...accountRedirects,
       ...worldDraftRedirects,
       ...retiredGameRedirects,
     ];

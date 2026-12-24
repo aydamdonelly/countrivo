@@ -9,9 +9,18 @@
  * country code that addresses the real flag picture arrives with the lock. No iso3, no tier,
  * no seed and no later round are ever in it. scripts/check-estimate-sessions.ts holds every
  * field to this list.
+ *
+ * A view is made for one reader: the name of the flag's country, the words that lead to it in a
+ * sentence (`owner`), the verdict and the sentence on the difference are in that reader's language
+ * (words.ts). The state it is made from keeps the English name it was dealt with.
  */
+import type { Locale } from "@/i18n/locale";
 import { hslToRgb, packRgb, type Hsl, type MixFamily } from "./colour";
-import { ROUND_WEIGHTS, differenceOf, targetOf, totalOf, type FlagMixerState, type MixerPhase } from "./rules";
+import { ROUND_WEIGHTS, differenceParts, targetOf, totalOf, type FlagMixerState, type MixerPhase, type MixerRound } from "./rules";
+import { differenceText, flagOwner, verdictText, type FlagOwner } from "./words";
+
+/** The name of a country in the reader's language: `(iso3, the name the board was dealt with) => name`. */
+export type NameOf = (iso3: string, dealt: string) => string;
 
 /** The round on the table, as a renderer may know it. */
 export interface MixerRoundView {
@@ -20,6 +29,8 @@ export interface MixerRoundView {
   total: number;
   doubled: boolean;
   name: string;
+  /** The country after "the flag": `of France`, `der Schweiz`. */
+  owner: FlagOwner;
   family: MixFamily;
   /** The flag template; see src/lib/game-logic/flag-mixer/art.ts. */
   art: string;
@@ -35,6 +46,8 @@ export interface MixerRoundView {
   target: number | null;
   /** Points before doubling; null until the mix is locked. */
   points: number | null;
+  /** The largest difference in colour words, `A touch too orange`; null until the mix is locked. */
+  verdict: string | null;
   difference: string | null;
 }
 
@@ -42,6 +55,7 @@ export interface MixerRoundView {
 export interface MixerHistoryRow {
   iso2: string;
   name: string;
+  owner: FlagOwner;
   family: MixFamily;
   /** The locked mix as the sliders held it. */
   guess: Hsl;
@@ -50,6 +64,7 @@ export interface MixerHistoryRow {
   /** Points before doubling, and the round's weight. */
   points: number;
   weight: number;
+  verdict: string;
   difference: string;
 }
 
@@ -64,22 +79,25 @@ export interface MixerView {
   nextView?: MixerView;
 }
 
-export function mixerView(state: FlagMixerState): MixerView {
+export function mixerView(state: FlagMixerState, locale: Locale = "en", nameOf: NameOf = (_iso3, dealt) => dealt): MixerView {
+  const named = (round: MixerRound) => { const name = nameOf(round.iso3, round.name); return { name, owner: flagOwner(locale, round.iso3, name) }; };
   const history: MixerHistoryRow[] = [];
   state.rounds.forEach((round, i) => {
     const guess = state.guesses[i];
     const points = state.points[i];
     if (!guess || points === null || points === undefined) return;
     const target = targetOf(round);
+    const difference = differenceParts(hslToRgb(guess), target, round.family, points);
     history.push({
       iso2: round.iso2,
-      name: round.name,
+      ...named(round),
       family: round.family,
       guess: { h: guess.h, s: guess.s, l: guess.l },
       target: packRgb(target),
       points,
       weight: ROUND_WEIGHTS[i] ?? 1,
-      difference: differenceOf(hslToRgb(guess), target, round.family, points),
+      verdict: verdictText(difference, locale),
+      difference: differenceText(difference, locale),
     });
   });
   const total = totalOf(state.points);
@@ -89,6 +107,7 @@ export function mixerView(state: FlagMixerState): MixerView {
   const points = state.points[state.current] ?? null;
   const locked = guess !== null && points !== null;
   const target = locked ? targetOf(live) : null;
+  const difference = locked && target ? differenceParts(hslToRgb(guess), target, live.family, points) : null;
   return {
     phase: state.phase,
     total,
@@ -96,7 +115,7 @@ export function mixerView(state: FlagMixerState): MixerView {
       index: state.current,
       total: state.rounds.length,
       doubled: (ROUND_WEIGHTS[state.current] ?? 1) > 1,
-      name: live.name,
+      ...named(live),
       family: live.family,
       art: live.art,
       palette: live.palette.map((colour, i) => (i === live.slot ? -1 : colour)),
@@ -106,7 +125,8 @@ export function mixerView(state: FlagMixerState): MixerView {
       guess: locked ? { h: guess.h, s: guess.s, l: guess.l } : null,
       target: target ? packRgb(target) : null,
       points: locked ? points : null,
-      difference: locked && target ? differenceOf(hslToRgb(guess), target, live.family, points) : null,
+      verdict: difference ? verdictText(difference, locale) : null,
+      difference: difference ? differenceText(difference, locale) : null,
     },
     history,
   };

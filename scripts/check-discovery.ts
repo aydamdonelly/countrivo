@@ -8,6 +8,8 @@ import {isSovereign,worldStandings} from '../src/lib/data/world';
 import {countryDescription,countryTitle,titleText} from '../src/lib/seo/country-metadata';
 import {buildCapsules} from '../src/features/seo/capsules';
 import {ordinal} from '../src/lib/utils';
+import {englishCountry} from '../src/i18n/english';
+import {sentenceStart} from '../src/i18n/german';
 assert.deepEqual([...countryBorders.LIE].sort(),['AUT','CHE'],'Liechtenstein’s source-backed two neighbours');
 assert.deepEqual([...countryBorders.UZB].sort(),['AFG','KAZ','KGZ','TJK','TKM'],'Uzbekistan’s source-backed five neighbours');
 const chains=longestBorderChains();assert.equal(chains.length,10);
@@ -35,7 +37,7 @@ for(const country of getAllCountries()){
     if(area&&size){assert(description.includes(`${ordinal(area.rank)} by area`),`${country.slug}: description area rank`);assert(size.answer.includes(area.rank===1?'the largest country':`the ${ordinal(area.rank)} largest country`),`${country.slug}: capsule area rank matches the description`);}
   }else{
     assert(!/of \d+ countries(?! and territories)|largest country|largest population|highest of any country/.test(description+capsules.map(c=>c.answer).join(' ')),`${country.slug}: a territory is never ranked as a country`);
-    if(area){assert(description.startsWith(`${country.displayName} covers `),`${country.slug}: territory description opens with its area`);assert(size?.answer.includes(`would place ${ordinal(area.rank)}`),`${country.slug}: capsule names where it would place`);}
+    if(area){assert(description.startsWith(`${sentenceStart(englishCountry(country.iso3,country.displayName))} covers `),`${country.slug}: territory description opens with its area`);assert(size?.answer.includes(`would place ${ordinal(area.rank)}`),`${country.slug}: capsule names where it would place`);}
   }
   countryPages++;
 }

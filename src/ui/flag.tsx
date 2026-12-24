@@ -39,7 +39,7 @@ export function Flag({ iso2, size = "xs", alt, className, eager }: FlagProps) {
   return (
     <span className={className ? `flag ${className}` : "flag"} data-compact={w <= 32 || undefined} style={{ width: w, height: h }}>
       {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized local material renders */}
-      <img src={`/clay-flags/${code}.webp`} srcSet={`/clay-flags/${code}.96.webp 96w, /clay-flags/${code}.240.webp 240w, /clay-flags/${code}.webp 640w`} sizes={`${w}px`} width={w} height={h} alt={alt} loading={eager ? "eager" : "lazy"} decoding="async" />
+      <img src={`/clay-flags/${code}.webp`} srcSet={`/clay-flags/${code}.96.webp 96w, /clay-flags/${code}.240.webp 240w, /clay-flags/${code}.384.webp 384w, /clay-flags/${code}.webp 640w`} sizes={`${w}px`} width={w} height={h} alt={alt} loading={eager ? "eager" : "lazy"} decoding="async" />
     </span>
   );
 }

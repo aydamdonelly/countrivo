@@ -7,7 +7,6 @@
  */
 import { mulberry32 } from "@/lib/seeded-random";
 import {
-  ROUNDS,
   REGION_LABELS,
   canChooseRegion,
   createCapitalQuiz,
@@ -31,14 +30,12 @@ export interface CapitalState {
 
 export type CapitalAction = { t: "region"; r: CapitalRegion } | { t: "pick"; i: number } | { t: "next" };
 
-export const CAPITAL_ROUNDS = ROUNDS;
-
 function deal(seed: number, region: CapitalRegion): CapitalState {
   return { seed, g: createCapitalQuiz(mulberry32(regionSeed(seed, region)), region) };
 }
 
 /** `Europe` for a continent board, null for the whole world. */
-export function scopeName(region: CapitalRegion): string | null {
+function scopeName(region: CapitalRegion): string | null {
   return region === "world" ? null : REGION_LABELS[region];
 }
 
@@ -134,7 +131,5 @@ export const gameModule: GameModule<CapitalState, CapitalAction> = {
     return Object.fromEntries(s.g.questions[s.g.current].options.map((_, i) => [String(i + 1), () => dispatch({ t: "pick", i })]));
   },
 
-  keyHint: "1 to 4 pick · Enter next",
-  keepBoardOnResult: false,
   submits: true,
 };

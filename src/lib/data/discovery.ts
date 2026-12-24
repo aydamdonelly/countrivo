@@ -1,5 +1,5 @@
 import {countryBorders,sovereignIso3} from './loader';
-export interface BorderChain {from:string;to:string;route:string[];borders:number}
+interface BorderChain {from:string;to:string;route:string[];borders:number}
 const OVERSEAS_SHORTCUTS=new Set(['ESP|MAR','LTU|RUS','POL|RUS','AZE|TUR']);
 function pair(a:string,b:string):string{return [a,b].sort().join('|');}
 /** Country-border graph, with named overseas and exclave shortcuts removed. */

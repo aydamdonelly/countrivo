@@ -26,7 +26,7 @@ export async function publishRememberedName(row: AnonymousRunRow): Promise<Anony
       .order("published_at", { ascending: false }).limit(1).abortSignal(AbortSignal.timeout(2500)).maybeSingle<PublishedRow>();
     if (!last || last.moderation_hidden || isGuestName(last.display_name) || !last.display_name) return row;
     const { data, error } = await db.rpc("countrivo_publish_name", { p_run_id: row.id, p_device: row.device_id, p_ip: await dailyNetworkHash(),
-      p_day: row.date_key, p_edition: row.edition, p_name: last.display_name, p_place: last.place_country_code }).returns<AnonymousRunRow[]>();
+      p_day: row.date_key, p_edition: row.edition, p_name: last.display_name, p_place: last.place_country_code }).abortSignal(AbortSignal.timeout(4000)).returns<AnonymousRunRow[]>();
     const published = Array.isArray(data) ? data[0] : undefined;
     return error || !published ? row : published;
   } catch {

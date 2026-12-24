@@ -7,8 +7,8 @@
   .lb-report-form :is(label,select,.lb-report-name,.lb-report-message,.lb-report-primary) { grid-column:1/-1; width:100%; }
   .lb-report-form label { font-weight:600; }
   .lb-report-name { overflow-wrap:anywhere; line-height:1.5; }
-  .lb-report-form select { min-height:48px; min-width:0; padding:10px 12px; border:0; box-shadow:inset 0 0 0 1px var(--color-wait); border-radius:var(--radius-btn); background:var(--color-surface); color:var(--color-ink); font-size:16px; }
-  .lb-report-form button { display:inline-flex; align-items:center; justify-content:center; min-height:48px; min-width:48px; padding:10px 14px; border:0; box-shadow:inset 0 0 0 1px var(--color-wait); border-radius:var(--radius-btn); background:var(--color-surface); color:var(--color-ink); font-size:15px; font-weight:600; line-height:1.3; text-align:center; }
+  .lb-report-form select { min-height:48px; min-width:0; padding:10px 12px; border:0; box-shadow:inset 0 0 0 1px var(--color-ctl-line); border-radius:var(--radius-btn); background:var(--color-surface); color:var(--color-ink); font-size:16px; }
+  .lb-report-form button { display:inline-flex; align-items:center; justify-content:center; min-height:48px; min-width:48px; padding:10px 14px; border:0; box-shadow:inset 0 0 0 1px var(--color-ctl-line); border-radius:var(--radius-btn); background:var(--color-surface); color:var(--color-ink); font-size:15px; font-weight:600; line-height:1.3; text-align:center; }
   .lb-report-form .lb-report-primary { background:var(--color-action); color:var(--color-on-action); box-shadow:none; }
   .lb-report-form[data-confirm] .lb-report-cancel { grid-column:1/-1; }
   .lb-report:disabled, .lb-report-form button:disabled { cursor:default; color:var(--color-down); }
@@ -17,4 +17,7 @@
   .lb-report:focus-visible { color:var(--color-ink); outline:2px solid var(--color-focus); outline-offset:-2px; }
   .lb-report-form :is(button,select):focus-visible { outline:2px solid var(--color-focus); outline-offset:2px; }
   @media(hover:hover) { .lb-report:enabled:hover { color:var(--color-ink); background:var(--color-surface-sunk); } }
+  /* The way back for names this device hid. */
+  .lb-block-settings { display: flex; flex-direction: column; align-items: flex-start; margin-top: 16px; }
+  .lb-block-settings .lb-unblock { margin-top: 8px; }
 }

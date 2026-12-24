@@ -17,7 +17,7 @@ import { SPRINT_LENGTH, SPRINT_RESULT_VERSION, correctCount, createSprint, reduc
  * through the sprint reducer on the board of that seed. Every pick must be accepted in
  * order, and the replayed count must match the score.
  */
-export function validateFlagSprintResult(seed: number, scoreRaw: number, resultJson: Record<string, unknown>): { valid: boolean; reason?: string } {
+function validateFlagSprintResult(seed: number, scoreRaw: number, resultJson: Record<string, unknown>): { valid: boolean; reason?: string } {
   const { answers, ms, hits } = resultJson;
   if (!Array.isArray(answers) || !Array.isArray(ms) || answers.length !== ms.length || answers.length > SPRINT_LENGTH) return { valid: false, reason: "answers and times must pair up" };
   if (!answers.every((a) => Number.isInteger(a) && a >= 0 && a < OPTION_COUNT)) return { valid: false, reason: "every pick is an option index 0 to 3" };

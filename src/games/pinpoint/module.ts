@@ -11,6 +11,6 @@ export const gameModule:GameModule<PinpointState,PinpointAction> = {
  progress(state){return {done:state.results.length,total:PINPOINT_ROUNDS,label:'score',value:String(state.score),extra:'of 1,200',current:state.phase==='placing'?state.round:null};},
  verdict(prev,next,action){if(prev===next||action.t!=='drop')return null;const r=next.results.at(-1);return r?{tone:r.basePoints>=120?'good':'neutral',text:r.inside?'Inside the country.':`${r.distanceKm} km away.`,delta:`+${r.points}`} : null;},
  payload(state,ctx){return {gameSlug:'pinpoint',mode:ctx.mode,dateKey:ctx.dateKey,scoreRaw:state.score,scoreMax:PINPOINT_MAX,scoreSortValue:state.score,scoreDisplay:`${state.score} of 1,200`,resultJson:{score:state.score,rounds:state.results.map(r=>({iso3:r.iso3,lat:r.lat,lng:r.lng,distanceKm:r.distanceKm,away:r.away,basePoints:r.basePoints,points:r.points,inside:r.inside}))},startedAt:ctx.startedAt};},
- scoreLabel:state=>`${state.score} of 1,200`,share:(state,ctx)=>buildPinpointShareText(state.results,ctx.dateKey),
- keyHint:'Focus map · arrows move · Enter place · Enter drop',keepBoardOnResult:false,submits:true,
+ scoreLabel:state=>`${state.score} of 1,200`,share:(state,ctx)=>buildPinpointShareText(state.results,ctx.dateKey,'en',ctx.mode==='practice'),
+ submits:true,
 };

@@ -214,6 +214,8 @@ const mixerBoard: typeof import("../src/games/flag-mixer/board") = load("../src/
 const mixerNoScript: typeof import("../src/games/flag-mixer/no-script") = load("../src/games/flag-mixer/no-script.tsx");
 const sizeModule: typeof import("../src/games/size-up/module") = load("../src/games/size-up/module.ts");
 const sizeRules: typeof import("../src/lib/game-logic/size-up/rules") = load("../src/lib/game-logic/size-up/rules.ts");
+const sizeWords: typeof import("../src/lib/game-logic/size-up/words") = load("../src/lib/game-logic/size-up/words.ts");
+const i18nCountries: typeof import("../src/i18n/countries") = load("../src/i18n/countries.ts");
 const sizeEngine: typeof import("../src/lib/game-logic/size-up/engine") = load("../src/lib/game-logic/size-up/engine.ts");
 const sizeData: typeof import("../src/lib/data/size-up") = load("../src/lib/data/size-up.ts");
 const sizeBoard: typeof import("../src/games/size-up/board") = load("../src/games/size-up/board.tsx");
@@ -285,6 +287,11 @@ interface GameCase<S, A extends Action, V extends EstimateViewBase> {
   serverOnly: boolean;
   /** The projector of the session layer: the only shape that leaves the server. */
   project(state: S): V;
+  /** The same for a reader of one language, and the allow-list of that language. */
+  projectIn(state: S, locale: "en" | "de"): V;
+  assertViewIn(view: V, phase: Phase, what: string, locale: "en" | "de"): void;
+  /** The names of a round's countries as a German reader sees them. */
+  germanNames(state: S, round: number): string[];
   commit(input: { sessionToken: string; revision: number; action: A }): Promise<EstimateResponse<V>>;
   startPractice(): Promise<EstimateResponse<V>>;
   next: A;
@@ -689,7 +696,7 @@ async function protocol<S, A extends Action, V extends EstimateViewBase & { next
     const owner = new Map(jar);
     newDevice();
     const foreign = await c.commit({ sessionToken: a.sessionToken, revision: 1, action: c.next });
-    check(!foreign.success && foreign.revision === 0 && foreign.error === "Couldn't save this move. Try again." && !("closed" in foreign), `${what}: a ticket on another device is not a session`);
+    check(!foreign.success && foreign.revision === 0 && foreign.lost === true && /cookie/.test(foreign.error ?? "") && !("closed" in foreign), `${what}: a ticket on another device is not a session`);
     c.assertView(foreign.view, "open", `${what}, the reply to another device`);
     same(foreign.view, c.project(fresh), `${what}: that reply carries the first open view, not the committed board`);
     assertNoTruth(c, foreign, fresh, seedOf(opened.sessionToken), all, all.slice(1), `${what}, the reply to another device`);
@@ -1088,6 +1095,9 @@ const mixer: GameCase<FlagMixerState, MixerAction, MixerView> = {
   base: mixerModule.gameModule,
   sessionModule: estimate.flagMixerSessionModule,
   project: estimate.flagMixerSessionView,
+  projectIn: (state, locale) => estimate.flagMixerSessionView(state, locale),
+  assertViewIn: (view, phase, what, locale) => assertMixerView(view, phase, what, false, locale),
+  germanNames: (state, round) => [i18nCountries.countryName("de", state.rounds[round].iso3, state.rounds[round].name)],
   commit: actions.commitFlagMixerSession,
   startPractice: actions.startFlagMixerPractice,
   next: { t: "next" },
@@ -1156,7 +1166,7 @@ const mixer: GameCase<FlagMixerState, MixerAction, MixerView> = {
   ],
   render: (view) => [
     { what: "the board", html: renderToStaticMarkup(createElement(mixerBoard.Board, { view, busy: false, commitBusy: false, act: () => undefined })) },
-    { what: "the form without JavaScript", html: renderToStaticMarkup(createElement(mixerNoScript.MixerNoScript, { view })) },
+    { what: "the form without JavaScript", html: renderToStaticMarkup(createElement(mixerNoScript.MixerNoScript, { view, locale: "en" })) },
   ],
   formLock(state, variant) {
     const round = state.rounds[state.current];
@@ -1277,6 +1287,9 @@ const sizeUp: GameCase<SizeUpState, SizeUpAction, SizeUpView> = {
   base: sizeModule.gameModule,
   sessionModule: estimate.sizeUpSessionModule,
   project: estimate.sizeUpSessionView,
+  projectIn: (state, locale) => estimate.sizeUpSessionView(state, locale),
+  assertViewIn: (view, phase, what, locale) => assertSizeUpView(view, phase, what, false, locale),
+  germanNames: (state, round) => [state.rounds[round].reference, state.rounds[round].target].map((country) => i18nCountries.countryName("de", country.iso3, country.name)),
   commit: actions.commitSizeUpSession,
   startPractice: actions.startSizeUpPractice,
   next: { t: "next" },
@@ -1358,7 +1371,7 @@ const sizeUp: GameCase<SizeUpState, SizeUpAction, SizeUpView> = {
   ],
   render: (view) => [
     { what: "the board", html: renderToStaticMarkup(createElement(sizeBoard.Board, { view, busy: false, commitBusy: false, act: () => undefined })) },
-    { what: "the form without JavaScript", html: renderToStaticMarkup(createElement(sizeNoScript.SizeNoScript, { view })) },
+    { what: "the form without JavaScript", html: renderToStaticMarkup(createElement(sizeNoScript.SizeNoScript, { view, locale: "en" })) },
   ],
   formLock(state, variant) {
     // The select offers every tenth step: the one nearest to the truth, the opening, or any other.
@@ -1391,27 +1404,33 @@ const sizeUp: GameCase<SizeUpState, SizeUpAction, SizeUpView> = {
     const [board, form] = pieces.map((piece) => unescapeHtml(piece.html));
     const slider = /<input\b[^>]*\btype="range"[^>]*>/.exec(board)?.[0] ?? "";
     check(new RegExp(`\\svalue="${sizeRules.START_STEP}"`).test(slider) && /\smin="-200"/.test(slider) && /\smax="200"/.test(slider) && sizeRules.SLIDER_STEPS === 200, `${what}: the slider runs from -200 to 200 and stands at the opening every round has`);
-    // The stated size is two blocks, the relation and the country; its text is the line the rules print for the opening.
+    // The live line answers the question above it and names no country: the opening every round has reads "about the same size".
+    // While the slider moves no area of the guess is printed anywhere (23 December 2026): the shapes are the answer, and
+    // a figure in km² turned the eye's game into arithmetic. Under the names stand the two roles, not two sizes.
     const live = (/<p class="su-live"[^>]*>(.*?)<\/p>/.exec(board)?.[1] ?? "").replace(/<[^>]+>/g, "");
-    check(board.includes(`>about ${sizeRules.formatGuess(round.reference.area)}<`) && live === `about the size of ${round.reference.called}` && live === sizeRules.guessLine(round.reference.called, sizeRules.START_STEP) && board.includes(`<span>${round.reference.called}</span>`),
-      `${what}: the size the board states for the second country is the first country's ("${live}")`);
+    check(live === "about the same size" && live === sizeWords.sizeAnswer(sizeRules.START_STEP, "en") && !board.replace(/<svg[\s\S]*?<\/svg>/g, "").includes("km²"),
+      `${what}: the size the board states for the second country is the first country's, in words and without an area ("${live}")`);
+    const tags = [...board.matchAll(/<span class="su-tag[^"]*">(.*?)<\/span>/g)].map((match) => match[1]);
+    same(tags, ["true size", "yours"], `${what}: under the two names stand their roles`);
+    check(new RegExp(`aria-valuetext="${sizeWords.sizeLine(round.reference, sizeRules.START_STEP, "en").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`).test(slider), `${what}: a screen reader hears the size with its country`);
     // The question names both countries, "next to" and each article with the word after it held together: no line of it ends with "next" or "the".
     // A name of one word with a hyphen in it ("Guinea-Bissau") carries the class that keeps it on one line, and no other name does.
-    const asked = (called: string) => `<b${called.includes("-") && !/\s/.test(called) ? ' class="su-whole"' : ""}>${sizeRules.heldName(called)}</b>`;
-    check(board.replace(/<!-- -->/g, "").includes(`How big is ${asked(round.target.called)} next\u00a0to ${asked(round.reference.called)}?`), `${what}: the board asks about this pair, "next to" and the articles held together, a hyphenated name of one word marked whole`);
+    const asked = (called: string) => `<b${called.includes("-") && !/\s/.test(called) ? ' class="su-whole"' : ""}>${sizeWords.held(called)}</b>`;
+    check(board.replace(/<!-- -->/g, "").includes(`How big is ${asked(round.target.called)} next\u00a0to ${asked(round.reference.beside)}?`), `${what}: the board asks about this pair, "next to" and the articles held together, a hyphenated name of one word marked whole`);
     const options = [...form.matchAll(/<option\b[^>]*>/g)].map((match) => match[0]);
     const chosen = options.filter((option) => /\sselected(=""|[\s>])/.test(option));
     // The board waits for a size to be set; so does the form. It opens on none, and the browser sends it with one only.
     check(options.length === 42 && chosen.length === 1 && chosen[0] === options[0] && /\svalue=""/.test(options[0]) && /<select\b[^>]*\bname="step"[^>]*\srequired(=""|[\s>])/.test(form) && form.includes(">Choose a size</option>"), `${what}: the form offers 41 sizes, stands on none of them and asks for one`);
     // Every tenth step from one end of the slider to the other, each in the words the board uses for that step.
     const offered = [...form.matchAll(/<option\b[^>]*\svalue="(-?\d+)"[^>]*>([^<]*)<\/option>/g)].map((match) => `${match[1]}: ${match[2]}`);
-    same(offered, range(0, 41).map((i) => `${(i - 20) * 10}: ${sizeRules.guessLine(round.reference.called, (i - 20) * 10)}`), `${what}: the sizes are every tenth step, in the board's words`);
+    same(offered, range(0, 41).map((i) => `${(i - 20) * 10}: ${sizeWords.sizeLine(round.reference, (i - 20) * 10, "en")}`), `${what}: the sizes are every tenth step, in the words a screen reader hears on the board`);
     check(new Set(offered.map((line) => line.replace(/^-?\d+: /, ""))).size === 41, `${what}: no two sizes of the form read the same`);
   },
   finishedLine(state, round) {
     const { reference, target, points } = state.rounds[round];
     const weight = sizeRules.ROUND_WEIGHTS[round] ?? 1;
-    return `${target.name} next to ${reference.called}: ${(points ?? 0) * weight} of ${100 * weight}. ${sizeRules.factLine(reference, target)}`;
+    const words = (country: typeof reference) => ({ ...sizeWords.placeWords("en", country.iso3, country.name), area: country.area });
+    return `${target.name} next to ${reference.called}: ${(points ?? 0) * weight} of ${100 * weight}. ${sizeWords.factText(words(reference), words(target), "en")}`;
   },
 };
 
@@ -1429,7 +1448,7 @@ const sizeUp: GameCase<SizeUpState, SizeUpAction, SizeUpView> = {
     check(sizePool.every((other) => !country.name.includes(other.iso3) && !country.called.includes(other.iso3) && !country.slug.includes(other.iso3)) && sizePool.filter((other) => other.name === country.name).length === 1,
       `${country.iso3}: no name holds a country code, and names are unique`);
     // The board prints a sentence with every article held to its noun by a no-break space; the search for names has to find a country in it all the same.
-    const sentence = `${sizeRules.sentenceStart(sizeRules.heldName(country.called))} is here.`;
+    const sentence = `${sizeWords.startOf(sizeWords.held(country.called))} is here.`;
     check(namedIn(sentence, country.name, false) && (sentence.includes(country.name) || /\u00a0/.test(sentence)), `${country.iso3}: the search for names finds it in a sentence that holds its article ("${sentence}")`);
     // The guarantee the view rests on, on the data itself: a path of the pool covers the same square units whatever the country.
     const units = outlineUnits(country.outline.d);
@@ -1492,7 +1511,7 @@ function sizeUpDrawing(boards: number): void {
         const keys = [...key.matchAll(/<i class="([^"]*)"/g)].map((match) => match[1]);
         assert.deepStrictEqual(keys, ["su-key-truth", look === "near" ? "su-key-ghost" : look === "under" ? "su-key-ghost su-key-pale" : "su-key-ghost su-key-pale su-key-over"], `${where}, ${piece.what}: the key marks the guess as the stage draws it`);
         // The place where the slider stated the size shows the true area now: the key keeps the guess.
-        assert.equal(key.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, ""), `true sizeyour guess, ${sizeRules.formatGuess(guessArea)}`, `${where}, ${piece.what}: and says how big it was`);
+        assert.equal(key.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, ""), `true sizeyour guess ${sizeWords.guessAreaText(guessArea, "en")}`, `${where}, ${piece.what}: and says how big it was`);
         looks[look] += 1;
       }
       // The reveal is laid out as the open stage would be with the slider at some step. Where that is the opening's or the truth's own layout, its true size has to be a spelling the search looks for.
@@ -1539,6 +1558,41 @@ function nonInterference<S, A extends Action, V extends EstimateViewBase & { nex
     }
     checks += c.rounds;
   }
+}
+
+// 8b. The same board for a German reader (23 December 2026). A view is written in the language of its reader: names, the
+// forms a sentence needs and the lines on a round. That changes words and nothing else: every number, drawing and colour
+// of the German view is the English one's, it passes the allow-list of its language, it does not move with the answer,
+// and it names no later round and no country code (`many`, whether a name is a plural, is a word form and may differ). A stored board is the same for both: the state is never rewritten.
+function germanReader<S, A extends Action, V extends EstimateViewBase & { nextView?: V }>(c: GameCase<S, A, V>, boards: number): void {
+  const notWords = (view: V) => leaves(view).filter((leaf) => (typeof leaf.value !== "string" || /\.(d|art)$/.test(leaf.path)) && !/\.many$/.test(leaf.path)).map((leaf) => `${leaf.path}=${String(leaf.value)}`);
+  let translated = 0;
+  for (let seed = 1; seed <= boards; seed += 1) {
+    let state = c.base.create(seed, "practice", "2026-12-21");
+    for (let round = 0; round < c.rounds; round += 1) {
+      const what = `${c.slug} seed ${seed} round ${round + 1}, German`;
+      const open = c.projectIn(state, "de");
+      c.assertViewIn(open, "open", what, "de");
+      assert.deepStrictEqual(c.projectIn(state, "en"), c.project(state), `${what}: the English view is the view without a language`);
+      assert.deepStrictEqual(notWords(open), notWords(c.project(state)), `${what}: the German view holds the numbers and drawings of the English one`);
+      assert.deepStrictEqual(c.projectIn(c.twin(state, round), "de"), open, `${what}: the open view moves with the answer`);
+      const sent = JSON.stringify(open);
+      if (sent !== JSON.stringify(c.project(state))) translated += 1;
+      const onScreen = range(0, round + 1).flatMap((shown) => c.germanNames(state, shown));
+      // A code of three letters is in no view. "USA" is the one German name that is spelled like its code: there the name is what is found.
+      for (const any of range(0, c.rounds)) for (const code of c.codes(state, any)) if (wholeWord(sent, code) && !onScreen.includes(code)) assert.fail(`${what}: the code ${code} of round ${any + 1} is in the view`);
+      for (const later of range(round + 1, c.rounds)) for (const name of c.germanNames(state, later)) {
+        if (!onScreen.some((shown) => shown.includes(name)) && sent.includes(JSON.stringify(name).slice(1, -1))) assert.fail(`${what}: round ${later + 1} is named in the view`);
+      }
+      const locked = c.base.reduce(state, c.lock(state, seed + round));
+      c.assertViewIn(c.projectIn(locked, "de"), "reveal", `${what}, reveal`, "de");
+      assert.deepStrictEqual(notWords(c.projectIn(locked, "de")), notWords(c.project(locked)), `${what}: the German reveal holds the numbers of the English one`);
+      state = c.base.reduce(locked, c.next);
+    }
+    c.assertViewIn(c.projectIn(state, "de"), "results", `${c.slug} seed ${seed}, German result`, "de");
+    checks += c.rounds * 3 + 1;
+  }
+  check(translated > boards * c.rounds * 0.5, `${c.slug}: more than half of the German open views read differently from the English ones (${translated} of ${boards * c.rounds})`);
 }
 
 // 9. rendered boards: the first HTML of a play page is this markup plus the view as serialised props.
@@ -1703,7 +1757,7 @@ async function post(token: string, revision: number, fields: Record<string, stri
   const form = new FormData();
   for (const [name, value] of Object.entries(fields)) form.set(name, value);
   try {
-    await noScript.noScriptMove(token, revision, form);
+    await noScript.noScriptMove(token, revision, "en", form);
   } catch (error) {
     if (error instanceof Redirected) return error.url;
     throw error;
@@ -1718,7 +1772,7 @@ async function postedForms<S, A extends Action, V extends EstimateViewBase & { n
   const dailySeed = identity.dailyBoardSeed(c.slug, today, EDITION);
   /** The <noscript> block of the play page for one reply of the session layer, without its style sheet. */
   const blockOf = (reply: Reply): string => renderToStaticMarkup(createElement(noScriptBlock.NoScriptGame,
-    { ...c.noScriptProps(reply.view), slug: c.slug, token: reply.sessionToken, revision: reply.revision, run: reply.run })).replace(/<style>[\s\S]*?<\/style>/, "");
+    { ...c.noScriptProps(reply.view), slug: c.slug, locale: "en", token: reply.sessionToken, revision: reply.revision, run: reply.run })).replace(/<style>[\s\S]*?<\/style>/, "");
   /** The one form of a board in play, and what it would post. */
   const formOf = (reply: Reply, what: string): Controls => {
     const html = blockOf(reply);
@@ -1726,8 +1780,12 @@ async function postedForms<S, A extends Action, V extends EstimateViewBase & { n
     const all = formControls(html);
     check(forms.length === 1 && Object.keys(all.inputs).length === Object.keys(forms[0].inputs).length && all.buttons.length === forms[0].buttons.length && !html.includes("needs JavaScript"),
       `${what}: the block is one form around every control, and it does not send the player to another game`);
-    // The play page has its first-level heading in the bar (the game's name): the form asks in one of the second level, open or revealed.
-    check(!/<h1\b/.test(html) && (html.match(/<h2\b/g) ?? []).length === 1, `${what}: the form has one heading, of the second level (${(html.match(/<h[1-6]\b/g) ?? []).join(" ")})`);
+    // With scripts off the bar and its heading are hidden: the block carries the game's name in the first level, and the form asks in one of the second, open or revealed.
+    check((html.match(/<h1\b/g) ?? []).length === 1 && !/<h1\b/.test(html.slice(html.indexOf("<form"))) && (html.match(/<h2\b/g) ?? []).length === 1, `${what}: the block names the game once and the form has one heading, of the second level (${(html.match(/<h[1-6]\b/g) ?? []).join(" ")})`);
+    // On the home and on a quiz page the page has its own headline: there the block names the game in the second level, so the raw HTML holds one first-level heading.
+    const embedded = renderToStaticMarkup(createElement(noScriptBlock.NoScriptGame,
+      { ...c.noScriptProps(reply.view), slug: c.slug, locale: "en", token: reply.sessionToken, revision: reply.revision, run: reply.run, embedded: true }));
+    check(!/<h1\b/.test(embedded) && embedded.replace(/<h2 class="t-h2">/, '<h1 class="t-h2">').replace(/<\/h2>/, "</h1>").replace(/<style>[\s\S]*?<\/style>/, "") === html, `${what}: embedded in a page with its own headline, the block differs only in the level of the game's name`);
     return forms[0];
   };
   /**
@@ -1751,7 +1809,7 @@ async function postedForms<S, A extends Action, V extends EstimateViewBase & { n
   // A whole board, practice and daily, played with the fields the block's own form holds.
   for (const mode of ["practice", "daily"] as const) {
     const label = `${c.slug} without JavaScript, ${mode}`;
-    const back = mode === "practice" ? `/games/${c.slug}/play?mode=practice&resume=1` : `/games/${c.slug}/play?mode=daily`;
+    const back = mode === "practice" ? `/games/${c.slug}/play?mode=practice&resume=1` : `/games/${c.slug}`;
     const page = (): Promise<Reply> => (mode === "practice" ? practicePage(true) : dailyPage());
     tables.countrivo_runs.length = 0;
     tables.countrivo_boards.length = 0;
@@ -1801,9 +1859,9 @@ async function postedForms<S, A extends Action, V extends EstimateViewBase & { n
     const text = unescapeHtml(done).replace(/<!-- -->/g, "");
     const left = formsOf(done);
     check(text.includes(`Your result: ${run.scoreDisplay}`) && !text.includes("needs JavaScript"), `${label}: the finished block says the result`);
-    check(!/<h1\b/.test(done) && /<h2\b[^>]*>Your result: /.test(done.replace(/<!-- -->/g, "")), `${label}: in a second-level heading, the page has its first-level one in the bar`);
+    check((done.match(/<h1\b/g) ?? []).length === 1 && /<h2\b[^>]*>Your result: /.test(done.replace(/<!-- -->/g, "")), `${label}: in a second-level heading, below the game's name`);
     if (mode === "practice") {
-      check(left.length === 0 && Object.keys(formControls(done).inputs).length === 0 && formControls(done).buttons.length === 0 && text.includes("Practice result. It never goes on the daily leaderboard."),
+      check(left.length === 0 && Object.keys(formControls(done).inputs).length === 0 && formControls(done).buttons.length === 0 && text.includes("A practice result. It does not count for today."),
         `${label}: a finished practice board has no form, and says that it is not ranked`);
     } else {
       check(left.length === 1 && Object.keys(left[0].inputs).join() === "name" && left[0].buttons.length === 0, `${label}: a finished daily board has one form, the one for a name, and no control of the board`);
@@ -1963,11 +2021,13 @@ async function main(): Promise<void> {
   await protocol(mixer);
   await runDetailGate(mixer);
   nonInterference(mixer, 2000);
+  germanReader(mixer, 400);
   renderedBoards(mixer, 300);
   await postedForms(mixer);
   await protocol(sizeUp);
   await runDetailGate(sizeUp);
   nonInterference(sizeUp, 2000);
+  germanReader(sizeUp, 400);
   sizeUpDrawing(2000);
   renderedBoards(sizeUp, 300);
   await postedForms(sizeUp);

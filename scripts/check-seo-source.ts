@@ -17,32 +17,36 @@ import countries from "../src/data/countries.json";
 import games from "../src/data/game-registry.json";
 import timestamps from "../src/data/data-timestamps.json";
 import { LIST_SLUGS, LISTS } from "../src/content/lists";
-import { QUIZ_TOPICS } from "../src/content/quiz-topics";
+import { ALL_QUIZ_TOPICS, QUIZ_TOPICS } from "../src/content/quiz-topics";
+import { COUNTRIES_HUB } from "../src/content/hubs";
 import { gamePresentation } from "../src/content/table";
 import { getAllCategories } from "../src/lib/data/categories";
 import { getAllCountries } from "../src/lib/data/countries";
+import { listedIso3 } from "../src/lib/data/loader";
+import { quizCount, quizSeoText } from "../src/lib/data/quiz";
 import { getDailyGames } from "../src/lib/data/registry";
 import { isSovereign, worldStandings } from "../src/lib/data/world";
-import { countryDescription } from "../src/lib/seo/country-metadata";
+import { countryDescription, DESCRIPTION_BUDGET } from "../src/lib/seo/country-metadata";
 import { buildIndexNowStamps } from "../src/lib/seo/indexnow";
 import { erodeFontData } from "../src/lib/seo/erode-font";
 import { FACT_CELL, FACT_CELL_WITH_UNIT, factValueSize, fitCard, FOOTER_WIDTH, LEAD_EM, LEAD_SIZE, LEAD_WIDTH, META_SIZE, TEXT_WIDTH, TITLE_LINE, TITLE_SIZES, wrappedLines, type FactOgProps } from "../src/lib/seo/og-fit";
 import { buildPageMetadata } from "../src/lib/seo/page-metadata";
 import { PRACTICE_PAGES } from "../src/lib/seo/practice-pages";
+import { SITE_PAGE_SLUGS } from "../src/lib/seo/site-pages";
 import { TOPIC_PAGES } from "../src/lib/seo/topic-pages";
 import { buildCapsules } from "../src/features/seo/capsules";
 import { categoryCard, europeFlagsCard, gamesLikeWorldleCard, listCard, quizCard, urbanGeographyCard, worldMapQuizCard } from "../src/features/seo/og-cards";
 import { countryCard } from "../src/features/seo/og-country-card";
 import { readFont } from "./check-seo-font";
 import rootSitemap, { BASE_URL } from "../src/app/sitemap";
-import gameSitemap from "../src/app/(seo)/games/sitemap";
-import countrySitemap from "../src/app/(seo)/countries/sitemap";
-import listSitemap from "../src/app/(seo)/lists/sitemap";
-import quizSitemap from "../src/app/(seo)/quiz/sitemap";
+import gameSitemap from "../src/app/(en)/(seo)/games/sitemap";
+import countrySitemap from "../src/app/(en)/(seo)/countries/sitemap";
+import listSitemap from "../src/app/(en)/(seo)/lists/sitemap";
+import quizSitemap from "../src/app/(en)/(seo)/quiz/sitemap";
 
 const ROOT = join(__dirname, "..");
 const APP = join(ROOT, "src", "app");
-const SEO = join(APP, "(seo)");
+const SEO = join(APP, "(en)", "(seo)");
 let checks = 0;
 const ok = (value: unknown, message: string) => { checks += 1; assert.ok(value, message); };
 
@@ -56,18 +60,31 @@ function walk(dir: string, name: string): string[] {
 const rel = (path: string) => relative(ROOT, path).split(sep).join("/");
 
 // 1 and 2. Every (seo) page goes through a builder, and says where its image comes from.
-const pages = walk(SEO, "page.tsx");
+// 24 December 2026: all games and the two archives know the device (its results, its streak in the header), so they
+// stand in the group whose frame is made per request. They are pages for a search result all the same, and are held here.
+const DEVICE_SEO = [["archive"], ["games"], ["games", "[slug]", "archive"]].map(parts => join(APP, "(en)", "(app)", ...parts, "page.tsx"));
+for (const page of DEVICE_SEO) ok(existsSync(page), `${rel(page)} exists`);
+const pages = [...walk(SEO, "page.tsx"), ...DEVICE_SEO];
 ok(pages.length >= 20, `found ${pages.length} (seo) pages`);
 for (const page of pages) {
-  const source = readFileSync(page, "utf8");
+  const own = readFileSync(page, "utf8");
   const name = rel(page);
+  // 23 December 2026: a page that exists in two languages is a thin file that passes its language on, and its
+  // metadata comes from a function of the feature file (`export const metadata = gamesHubMetadata("en")`).
+  // The rules then hold for the page and for that file together.
+  const maker = own.match(/export const metadata(?:\s*:\s*Metadata)?\s*=\s*(\w+Metadata)\(/)?.[1];
+  const direct = /buildPageMetadata\(|buildTopicMetadata\(|buildGameMetadata\(/.test(own);
+  const from = maker && !direct ? own.match(new RegExp(`import \\{[^}]*\\b${maker}\\b[^}]*\\} from "@/([^"]+)"`))?.[1] : undefined;
+  const feature = from ? [".tsx", ".ts"].map(ext => join(ROOT, "src", `${from}${ext}`)).find(file => existsSync(file)) : undefined;
+  if (maker && !direct) ok(feature, `${name}: ${maker} comes from a file under src that can be read`);
+  const source = feature ? `${own}\n${readFileSync(feature, "utf8")}` : own;
   ok(/buildPageMetadata\(|buildTopicMetadata\(|buildGameMetadata\(/.test(source), `${name}: metadata goes through a builder`);
   ok(!/\bopenGraph\s*:/.test(source), `${name}: no hand-written openGraph`);
   ok(!/\btwitter\s*:/.test(source), `${name}: no hand-written twitter`);
-  const own = existsSync(join(dirname(page), "opengraph-image.tsx"));
+  const ownImage = existsSync(join(dirname(page), "opengraph-image.tsx"));
   const saysOwn = /image:\s*['"]own['"]/.test(source);
-  if (saysOwn) ok(own, `${name}: says image 'own' but has no opengraph-image.tsx beside it`);
-  if (own && !source.includes("buildGameMetadata(")) ok(saysOwn, `${name}: has an opengraph-image.tsx but does not say image 'own'`);
+  if (saysOwn) ok(ownImage, `${name}: says image 'own' but has no opengraph-image.tsx beside it`);
+  if (ownImage && !source.includes("buildGameMetadata(")) ok(saysOwn, `${name}: has an opengraph-image.tsx but does not say image 'own'`);
   if (/\binherited\b/.test(source)) {
     let dir = dirname(dirname(page));
     let found = false;
@@ -81,12 +98,44 @@ const site = buildPageMetadata({ path: "/x", title: "T", description: "D", image
 const siteImages = site.openGraph?.images;
 const first = Array.isArray(siteImages) ? siteImages[0] : siteImages;
 ok(first && typeof first === "object" && "url" in first && first.url === "/opengraph-image" && first.width === 1200 && first.height === 630 && Boolean(first.alt), "site image names the root card at 1200x630 with alt");
+// A German page without a card of its own shares the German site card, which has a route file of its own.
+const germanSite = buildPageMetadata({ path: "/x", locale: "de", title: "T", description: "D", image: "site" }).openGraph?.images;
+const germanFirst = Array.isArray(germanSite) ? germanSite[0] : germanSite;
+ok(germanFirst && typeof germanFirst === "object" && "url" in germanFirst && germanFirst.url === "/de/opengraph-image" && germanFirst.width === 1200 && germanFirst.height === 630 && Boolean(germanFirst.alt) && germanFirst.alt !== (first && typeof first === "object" && "alt" in first ? first.alt : ""), "the German site image names the German card at 1200x630 with a German alt");
+ok(existsSync(join(APP, "de", "opengraph-image.tsx")) && /renderSiteOgImage\('de'\)/.test(readFileSync(join(APP, "de", "opengraph-image.tsx"), "utf8")), "src/app/de/opengraph-image.tsx draws the German site card");
 ok(site.alternates?.canonical === "/x", "canonical is the path");
 ok(site.twitter && "card" in site.twitter && site.twitter.card === "summary_large_image", "twitter card is summary_large_image");
 const own = buildPageMetadata({ path: "/x", title: "T", description: "D", image: "own" });
 ok(own.openGraph && !Object.hasOwn(own.openGraph, "images"), "image 'own' leaves no images key, so Next adds the sibling file");
 const hidden = buildPageMetadata({ path: "/x", title: "T", description: "D", image: "site", noindex: true });
 ok(hidden.robots && typeof hidden.robots === "object" && hidden.robots.index === false, "noindex sets robots.index false");
+
+// 3b. What a result shows, held without a build (24 December 2026): no description over 158 characters,
+// no title over 65. scripts/check-seo-metadata.ts holds the same for every page of a production build.
+ok(DESCRIPTION_BUDGET === 158, "a country description is fitted into 158 characters");
+for (const country of getAllCountries()) {
+  const text = countryDescription(country, worldStandings(country.iso3), isSovereign(country.iso3));
+  ok(text.length <= 158, `${country.slug}: description has ${text.length} characters, at most 158`);
+  ok(/[.]$/.test(text), `${country.slug}: description ends with a whole sentence`);
+}
+for (const topic of ALL_QUIZ_TOPICS) for (const locale of ["en", "de"] as const) {
+  const { title, description } = quizSeoText(topic, locale);
+  ok(title.length <= 65 && title.endsWith(" | Countrivo"), `${locale} ${topic.slug}: title has ${title.length} characters, at most 65 with the site's name`);
+  ok(description.length <= 158, `${locale} ${topic.slug}: description has ${description.length} characters, at most 158`);
+  ok(!/\{n\}/.test(`${title}${description}`), `${locale} ${topic.slug}: every count is filled in`);
+  // 3c. A quiz says how many it asks, never that these are all there are: the lists count one country more or fewer.
+  ok(!new RegExp(`\\b(?:all|every|alle[nr]?|sämtliche)\\b[^.]{0,24}\\b${quizCount(topic)}\\b`, "i").test(`${title}. ${description}`), `${locale} ${topic.slug}: "${title}" or its description calls its ${quizCount(topic)} all there are`);
+}
+
+// 3d. One total per thing: the country index is titled with the two counts its page prints, and llms.txt says the same.
+const listed = listedIso3.length, others = getAllCountries().length - listed;
+const hubTitle = COUNTRIES_HUB.title(listed, others);
+ok(hubTitle.startsWith(`${listed} Countries and ${others} Territories`) && `${hubTitle} | Countrivo`.length <= 65, `/countries is titled with ${listed} countries and ${others} territories inside 65 characters (${hubTitle})`);
+ok(COUNTRIES_HUB.description(listed, others).length <= 158, "/countries: description fits 158 characters");
+const llms = readFileSync(join(ROOT, "public", "llms.txt"), "utf8");
+ok(llms.includes(`each of ${listed} countries and ${others} territories`) && llms.includes(`among the ${listed} countries`), `llms.txt counts ${listed} countries and ${others} territories`);
+ok(!/\b(?:19[0-9]|2[0-4][0-9]) (?:sovereign states|countries and territories)\b/.test(llms), "llms.txt names no other total of countries");
+for (const address of ["https://countrivo.com/de)", "https://countrivo.com/quiz)", "https://countrivo.com/party)", "https://countrivo.com/weekly)"]) ok(llms.includes(address), `llms.txt names ${address.slice(0, -1)}`);
 
 // 4. Image files export alt, size and contentType, and every (seo) card says how it is
 // prerendered: a card under [param] lists its params, a card on a fixed path is force-static.
@@ -95,6 +144,14 @@ ok(hidden.robots && typeof hidden.robots === "object" && hidden.robots.index ===
 for (const file of walk(APP, "opengraph-image.tsx")) {
   const source = readFileSync(file, "utf8");
   const name = rel(file);
+  // A card shared by two pages is one file and a line that passes everything on: the file it names is read here too.
+  const shared = source.match(/^export \{([^}]*)\} from "@\/([^"]+)";$/m);
+  if (shared) {
+    const passed = shared[1].split(",").map(part => part.trim());
+    ok(existsSync(join(ROOT, "src", `${shared[2]}.tsx`)), `${name}: the card it shares exists`);
+    for (const wanted of ["default", "alt", "size", "contentType", ...(/\[[^\]]+\]/.test(relative(SEO, file)) ? ["generateStaticParams"] : ["dynamic"])]) ok(passed.includes(wanted), `${name}: passes ${wanted} on`);
+    continue;
+  }
   for (const name2 of ["alt", "size", "contentType"]) ok(new RegExp(`export const ${name2}\\b`).test(source), `${name}: exports ${name2}`);
   if (!file.startsWith(SEO)) continue;
   if (/\[[^\]]+\]/.test(relative(SEO, file))) ok(/export function generateStaticParams/.test(source), `${name}: prerenders with generateStaticParams`);
@@ -111,6 +168,9 @@ const cards: [string, FactOgProps][] = [
   ...getAllCategories().map((category): [string, FactOgProps] => [`category:${category.slug}`, categoryCard(category)]),
   ...LISTS.map((list): [string, FactOgProps] => [`list:${list.slug}`, listCard(list)]),
   ...QUIZ_TOPICS.map((topic): [string, FactOgProps] => [`quiz:${topic.slug}`, quizCard(topic)]),
+  // The German twins have cards of their own, with longer words: they are measured like the English ones.
+  ...QUIZ_TOPICS.map((topic): [string, FactOgProps] => [`quiz-de:${topic.slug}`, quizCard(topic, "de")]),
+  ["world-map-quiz-de", worldMapQuizCard("de")], ["europe-flags-de", europeFlagsCard("de")],
   ["world-map-quiz", worldMapQuizCard()], ["games-like-worldle", gamesLikeWorldleCard()], ["europe-flags", europeFlagsCard()], ["urban-geography", urbanGeographyCard()],
 ];
 ok(cards.length >= 290, `${cards.length} cards, at least 290`);
@@ -185,6 +245,7 @@ const keys = [
   "quiz:hub", ...QUIZ_TOPICS.map((topic) => `quiz:${topic.slug}`),
   "practice:hub", ...PRACTICE_PAGES.map((slug) => `practice:${slug}`),
   ...TOPIC_PAGES.map((slug) => `topic:${slug}`),
+  ...SITE_PAGE_SLUGS.map((slug) => `page:${slug}`),
 ];
 for (const key of keys) ok(entries[key], `${key} is in data-timestamps.json, so its URL never gets the fallback date`);
 const stamps = buildIndexNowStamps(timestamps, { countries, categories: getAllCategories(), games, listSlugs: LIST_SLUGS }, BASE_URL);

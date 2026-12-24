@@ -18,21 +18,12 @@ export type CountryDraftAction =
   | { t: "seen" };
 export type DraftCommitAction = Extract<CountryDraftAction, { t: "open" | "appoint" | "next" }>;
 export type { DraftState as CountryDraftState };
-export function runningScore(s: DraftState): number { return scoreState(s).score; }
 
 export function appointmentRows(s: DraftState) {
   return appointmentsOf(s).map((pick) => {
     const country = countryAt(s.board, pick);
     const figure = figureAt(s.board, pick);
     return { round: pick.round, countryIdx: pick.countryIdx, poolIdx: pick.poolIdx, seat: pick.seat, iso3: country.iso3, iso2: country.iso2, country: country.name, region: country.region, name: figure.name, slug: figure.slug, note: figure.note, era: figure.era, standing: figure.standing, fit: pick.fit, standingPoints: pick.standingPoints, points: pick.points, why: whyLine(figure, pick.seat, pick.fit), source: whySource(figure, pick.seat) };
-  });
-}
-
-export function bestRows(s: DraftState) {
-  return [...s.board.best].sort((a, b) => a.round - b.round).map((pick) => {
-    const country = countryAt(s.board, pick);
-    const figure = figureAt(s.board, pick);
-    return { round: pick.round, countryIdx: pick.countryIdx, poolIdx: pick.poolIdx, seat: pick.seat, iso3: country.iso3, iso2: country.iso2, country: country.name, name: figure.name, fit: pick.fit, standingPoints: pick.standingPoints, points: pick.points };
   });
 }
 
@@ -68,7 +59,5 @@ export const gameModule: GameModule<DraftState, CountryDraftAction> = {
   },
   scoreLabel: (s) => `${scoreState(s).score} of ${MAX_SCORE}`,
   share(s, ctx) { return buildCountryDraftShareText({ score: scoreState(s).score, band: bandOf(scoreState(s).score).word, fits: appointmentsOf(s).map((p) => p.fit), rank: ctx.rank, practice: ctx.mode === "practice" }, ctx.dateKey); },
-  keyHint: "1 to 3 choose · Enter confirm · Esc put back · N next country",
-  keepBoardOnResult: false,
   submits: true,
 };

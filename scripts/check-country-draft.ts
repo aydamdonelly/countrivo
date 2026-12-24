@@ -1,17 +1,19 @@
 import { dateSeed } from "../src/lib/daily-seed";
-import { createGame, appoint, openCountry, nextRound, scoreState, appointmentsOf, countryAt } from "../src/lib/game-logic/country-draft/engine";
+import { createGame, appoint, openCountry, nextRound, scoreState, appointmentsOf } from "../src/lib/game-logic/country-draft/engine";
 import { draftReviewView, draftView } from "../src/lib/game-logic/country-draft/public-view";
 import { whyLine, fameOf, figureFit } from "../src/lib/game-logic/country-draft/scoring";
 import { validateCountryDraftResult } from "../src/lib/game-logic/country-draft/server-validate";
 import { gameModule, type CountryDraftAction } from "../src/games/country-draft/module";
 import { codec } from "../src/games/country-draft/codec";
 import { poolIndex, seatIndex } from "../src/lib/game-logic/country-draft/types";
-import { SOVEREIGN, fillOrder, takenAt } from "../src/lib/game-logic/country-draft/fill-order";
 import { POOL, POOL_CUTOVER_DATE, POOL_5_CUTOVER_DATE, minimumCeilingFor, poolFor, poolVersionFor } from "../src/lib/game-logic/country-draft/roster";
 import { MAX_SCORE } from "../src/lib/game-logic/country-draft/tables";
 import { draftBiography, draftCareerRecord, draftPool, draftPoolV3, draftPoolV4, draftPortraitCredit } from "../src/lib/data/loader";
-import { careerRatings, safeCareerLine } from "../src/lib/game-logic/country-draft/career-ratings";
+import { careerRatings, safeCareerLine, spokenCareerLine } from "../src/lib/game-logic/country-draft/career-ratings";
+import { whyLineDe } from "../src/lib/game-logic/country-draft/german";
 import { applyCareerEvidence } from "../src/lib/game-logic/country-draft/career-evidence";
+import { draftGermanNote } from "../src/lib/data/draft-german";
+import { personNote } from "../src/lib/game-logic/country-draft/german";
 
 let checks = 0;
 let failures = 0;
@@ -48,7 +50,11 @@ for (let day = 0; day < 120; day += 1) {
     check(opened.nextView === undefined, `${dateKey} uncommitted people do not expose the next country selection`);
     check(openCountry(state, poolIndex((best.countryIdx + 1) % 3) ?? 0) === state, `${dateKey} country cannot change after opening`);
     check(opened.people.every((person) => !('fit' in person) && !('standing' in person) && !('archetype' in person) && !('note' in person)), `${dateKey} candidates have no score hints`);
-    check(opened.people.every((person) => person.identity === "Public figure" || person.identity === "Historical figure"), `${dateKey} person details cannot reveal a hidden career category`);
+    // The brief of the redesign shows what somebody was in one or two words. It is the role of the table (scripts/build-draft-german.mjs), never a fit, a rating or the note.
+    check(opened.people.every((person) => person.role === (draftGermanNote(person.slug)?.role ?? "") && person.role.length <= 24 && !/\d/.test(person.role)), `${dateKey} a candidate shows the role of the table and nothing that scores`);
+    const openedDe = draftView(state, false, true, "de");
+    check(openedDe.people.every((person, index) => person.slug === opened.people[index].slug && person.role === (draftGermanNote(person.slug)?.roleDe ?? "") && person.name === (draftGermanNote(person.slug)?.nameDe ?? opened.people[index].name)), `${dateKey} the German view names the same three people, in German`);
+    check(JSON.stringify(Object.keys(openedDe.people[0]).sort()) === JSON.stringify(Object.keys(opened.people[0]).sort()), `${dateKey} the German view carries the same fields as the English one`);
     state = appoint(state, best.poolIdx, best.seat); log.push({ t: "appoint", i: best.poolIdx, s: best.seat });
     check(state.phase === "seated", `${dateKey} reveal waits for explicit next`);
     check(appoint(state, best.poolIdx, best.seat) === state, `${dateKey} cannot change an appointment after reveal`);
@@ -80,9 +86,6 @@ for (let day = 0; day < 120; day += 1) {
   const payload = gameModule.payload(state, { mode: "daily", dateKey, startedAt: "2026-10-13T00:00:00.000Z" });
   check(validateCountryDraftResult(dateKey, payload.scoreRaw, payload.resultJson).valid, `${dateKey} real payload validates`);
   check(!validateCountryDraftResult(dateKey, payload.scoreRaw + 1, payload.resultJson).valid, `${dateKey} inflated score rejected`);
-  const homes = picks.map((pick) => countryAt(board, pick).iso3);
-  const order = fillOrder(homes);
-  check(order.length === SOVEREIGN.length && new Set(order).size === SOVEREIGN.length && takenAt(homes, 195).length === SOVEREIGN.length && takenAt(homes, 0).length === 0 && homes.every((home) => order.indexOf(home) < 5), `${dateKey} conquest starts at chosen homelands`);
   const encoded = codec.enc(log);
   check(encoded.length <= 32 && JSON.stringify(codec.dec(encoded)) === JSON.stringify(log), `${dateKey} complete log round-trips under cookie budget`);
   check(!('best' in payload.resultJson) && !('ceiling' in payload.resultJson) && !('poolNames' in payload.resultJson), `${dateKey} completed payload contains only chosen people`);
@@ -177,6 +180,33 @@ for (const [label, pool] of [["pool 4", POOL], ["pool 3", poolFor("2026-11-26")]
   }
 }
 check(reasonLines > 5000, `every person and job on both pools has a reason line (${reasonLines})`);
+// What a reader sees is the same line said by a person (24 December 2026): no word of the scoring model in it,
+// and still no more and no less than the fit supports. German makes its own sentence and melts its articles.
+const MODEL_WORDS = /source record|this game|editorial rating|supporting experience|secondary credit|public communication|recorded career|rates the|connects to|direct match/i;
+const SAYS_LITTLE = /does not fit|barely fits|barely counts|a long way from|Nothing on record|does not show|ceremonial role/;
+const SAYS_MUCH = /a lot to do with|exactly what this job asks for|main part of|still counts well/;
+let spokenLines = 0;
+for (const [label, pool] of [["pool 4", POOL], ["pool 3", poolFor("2026-11-26")]] as const) {
+  for (const person of pool.flatMap((country) => country.groups.flatMap((group) => group.people))) {
+    for (const seat of [0, 1, 2, 3, 4] as const) {
+      const fit = figureFit(person, seat);
+      const said = spokenCareerLine(safeCareerLine(whyLine(person, seat, fit), seat, fit), seat, fit);
+      const where = `${label} ${person.slug} seat ${seat} fit ${fit}: ${said}`;
+      spokenLines += 1;
+      check(!MODEL_WORDS.test(said), `${where} still speaks in the words of the scoring model`);
+      check(!SYSTEM_COPY.test(said) && /\.$/.test(said), `${where} is not a clean sentence`);
+      if (fit < 12) check(SAYS_LITTLE.test(said) && !SAYS_MUCH.test(said), `${where} a thin or absent fit is said to be more`);
+      else check(!/does not fit|barely fits|a long way from|Nothing on record/.test(said), `${where} a plausible or stronger fit is said to be far from the job`);
+      if (fit < 18) check(!/a lot to do with|exactly what this job/.test(said), `${where} only a strong fit has a lot to do with the job`);
+      check(fit === 0 ? !/barely/.test(said) : !/does not fit/.test(said), `${where} the stated fit matches the fit`);
+      const german = whyLineDe(person, seat, fit);
+      check(!/ (von|zu) dem /.test(german) && !SYSTEM_COPY.test(german), `${label} ${person.slug} seat ${seat}: ${german} has an unmelted article`);
+      check(fit === 0 ? /passt es hier nicht\.$/.test(german) : fit < 12 ? /passt es hier kaum\.$/.test(german) : !/passt es hier (nicht|kaum)/.test(german), `${label} ${person.slug} seat ${seat} fit ${fit}: ${german} does not follow the fit`);
+    }
+  }
+}
+check(spokenLines === reasonLines, `every reason line has its spoken form (${spokenLines})`);
+check(spokenCareerLine("The source record does not establish a career in leadership. This game rates the connection as thin.", 0, 6) === "Nothing on record points to leading a country, so it barely fits here.", "the default line of a record without a matching career is said plainly");
 // Lines already stored in a board snapshot or a saved result are reworded by their fit at render time.
 const storedKadare = "Served as Member of the Parliament of Albania. That experience connects to military command.";
 check(safeCareerLine(storedKadare, 1, 6) === "Served as Member of the Parliament of Albania. That record is far from military command, so this game rates the connection as thin.", "a stored parliament line no longer claims a link to military command at a thin fit");
@@ -232,5 +262,13 @@ check(current("kwame-nkrumah")?.fits?.join(",") === "25,18,12,25,12", "a recorde
 check(current("mary-read")?.born === null && retiredPeople.find((person) => person.slug === "mary-read")?.born === 2005, "Mary Read's impossible birth year is dropped from pool 4 only");
 check(current("margrethe-ii")?.fits?.[1] === 6 && current("dua-lipa")?.fits?.[4] === 12 && current("dua-lipa")?.fits?.[2] === 6, "ceremonial roles and side projects stay supporting experience");
 check(current("eddy-merckx")?.fits?.[3] === 12 && current("fridtjof-nansen")?.fits?.[4] === 25 && current("andreas-vesalius")?.fits?.[4] === 25, "careers the occupation rules do not name keep their documented fit");
+// A note of a frozen pool that states something wrong is told corrected, in both languages, and only for that very note.
+{
+  const ronaldo = { slug: "ronaldo", name: "Ronaldo", note: draftGermanNote("ronaldo")?.en ?? "" };
+  check(personNote(ronaldo, "en") === "Striker and three-time world player of the year" && personNote(ronaldo, "de") === "Stürmer und dreimal Weltfußballer des Jahres", "Ronaldo was world player of the year three times, in both languages");
+  check(personNote({ ...ronaldo, note: "striker of another pool" }, "en") === "Striker of another pool" && personNote({ ...ronaldo, note: "striker of another pool" }, "de") === "Striker of another pool", "a correction never replaces a note it was not written against");
+  check(!/Rekordtorschütze/.test(draftGermanNote("erling-haaland")?.de ?? "") && !/[Ee]rste/.test(draftGermanNote("francisco-de-paula-santander")?.de ?? "") && !/Erster/.test(draftGermanNote("georges-lemaitre")?.de ?? ""), "no German note claims a record or a first the person does not hold");
+  check(personNote({ slug: "otto-von-bismarck", name: "Otto von Bismarck", note: draftGermanNote("otto-von-bismarck")?.en ?? "" }, "en") === "Chancellor who unified Germany", "an English note without a correction is the note of the pool");
+}
 console.log(`Country Draft: ${checks} checks, ${failures} failures. Ceiling range ${Math.min(...ceilings)} to ${Math.max(...ceilings)} on pool 4, ${Math.min(...retiredCeilings)} to ${Math.max(...retiredCeilings)} on pool 3.`);
 process.exitCode = failures ? 1 : 0;

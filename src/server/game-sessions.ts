@@ -2,14 +2,15 @@ import "server-only";
 
 import { randomInt, randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
-import { revalidatePath } from "next/cache";
 import { getTodayDateKey } from "@/lib/daily-seed";
 import type { Action, GameModule } from "@/games/types";
 import type { Mode } from "@/ui/types";
+import { DEFAULT_LOCALE, isLocale, type Locale, type Localized } from "@/i18n/locale";
 import type { ServerGameRun } from "@/types/server";
 import { replay } from "@/features/play/replay";
 import { encodeRunTicket, ensureDeviceId, gameDatabase, readDeviceId, readRunTicket, type RunTicket } from "./anonymous-identity";
-import { invalidateAnonymousLeaderboards, mapAnonymousRun, type AnonymousRunRow } from "./anonymous-runs";
+import { mapAnonymousRun, type AnonymousRunRow } from "./anonymous-runs";
+import { invalidateAnonymousLeaderboards } from "./leaderboard-cache";
 import { getEdition } from "./edition";
 import { archivedState, frozenBoardSnapshot, frozenBoardState } from "./board-snapshots";
 import {resolveDailyBoard} from './daily-board-state';
@@ -29,11 +30,32 @@ export interface SessionSeed {
   practiceStat?: string;
   practiceRegion?: string;
   resumeToken?: string;
+  /** The language the player reads. The board, the seed and everything stored are the same in both. */
+  locale?: Locale;
 }
+
+/** What a player may see of a state, in their language. It is computed on every request and never read back. */
+export type SessionView<S, V> = (state: S, locale: Locale) => V;
+
+interface SessionWords { practiceUpdated: string; closed: string; unsaved: string; interrupted: string; invalid: string; lost: string }
+const WORDS: Localized<SessionWords> = {
+  en: { practiceUpdated: 'Practice roster updated. A fresh draft is ready.', closed: "This daily board has closed. Play today's board.", unsaved: "Couldn't save this move. Try again.",
+    interrupted: 'Connection interrupted. Try this move again.', invalid: 'Choose a valid move.', lost: "Your browser did not keep this site's cookie, so the move was not saved. Allow cookies, then try again." },
+  de: { practiceUpdated: 'Die Übung wurde erneuert. Hier ist ein frisches Spiel.', closed: 'Dieses Tagesspiel ist vorbei. Spiel das von heute.', unsaved: 'Der Zug wurde nicht gespeichert. Versuch es noch einmal.',
+    interrupted: 'Die Verbindung war kurz weg. Versuch den Zug noch einmal.', invalid: 'Dieser Zug geht nicht. Wähl einen anderen.',
+    lost: 'Dein Browser hat das Cookie dieser Seite nicht behalten, darum wurde der Zug nicht gespeichert. Erlaube Cookies und versuch es noch einmal.' },
+};
+/** How long a move waits for the database before it says that it was not saved. */
+const MOVE_BUDGET_MS = 8000;
+const readLocale = (value: unknown): Locale => isLocale(value) ? value : DEFAULT_LOCALE;
 
 export interface SessionResponse<V> {
   success: boolean;
   reset?: boolean;
+  /** The daily of this ticket is over: midnight in Berlin, or a new edition. The board then offers today's instead of a second try. */
+  closed?: true;
+  /** The browser that began this board is not the one that asks: its cookie was refused, cleared or replaced. Only a new page helps. */
+  lost?: true;
   view: V;
   sessionToken: string;
   revision: number;
@@ -48,20 +70,21 @@ function rowTicket(row: AnonymousRunRow): RunTicket {
     cursor: row.status === 'open' && row.action_log.length <= 512 ? {deviceId:row.device_id,revision:row.revision,actionLog:row.action_log} : undefined };
 }
 
-const PRACTICE_UPDATED = 'Practice roster updated. A fresh draft is ready.';
 function currentContent(version: number | undefined, ticket: Pick<RunTicket, 'mode' | 'archived' | 'contentVersion'>): boolean {
   return ticket.mode !== 'practice' || ticket.archived === true || version === undefined || ticket.contentVersion === version;
 }
-function freshPractice<S, A extends Action, V>(module: GameModule<S, A>, view: (state: S) => V, old: RunTicket): SessionResponse<V> {
+function freshPractice<S, A extends Action, V>(module: GameModule<S, A>, view: (state: S) => V, old: RunTicket, locale: Locale): SessionResponse<V> {
   const ticket: RunTicket = {...old,id:randomUUID(),seed:randomInt(0,2147483647),startedAt:new Date().toISOString(),contentVersion:module.contentVersion,cursor:undefined};
-  return {success:false,reset:true,error:PRACTICE_UPDATED,view:view(module.create(ticket.seed,ticket.mode,ticket.dateKey)),sessionToken:encodeRunTicket(ticket),revision:0};
+  return {success:false,reset:true,error:WORDS[locale].practiceUpdated,view:view(module.create(ticket.seed,ticket.mode,ticket.dateKey)),sessionToken:encodeRunTicket(ticket),revision:0};
 }
 function sessionMetadata(ticket: RunTicket): AnonymousRunRow['state_json'] {
   return ticket.contentVersion !== undefined || ticket.practiceCountry || ticket.practiceStat || ticket.practiceRegion
     ? {contentVersion:ticket.contentVersion,practiceCountry:ticket.practiceCountry,practiceStat:ticket.practiceStat,practiceRegion:ticket.practiceRegion} : null;
 }
 
-export async function prepareGameSession<S, A extends Action, V>(module: GameModule<S, A>, view: (state: S) => V, input: SessionSeed, knownRun?:AnonymousRunRow|null|Promise<AnonymousRunRow|null>): Promise<SessionResponse<V>> {
+export async function prepareGameSession<S, A extends Action, V>(module: GameModule<S, A>, project: SessionView<S, V>, input: SessionSeed, knownRun?:AnonymousRunRow|null|Promise<AnonymousRunRow|null>): Promise<SessionResponse<V>> {
+  const locale=readLocale(input.locale);
+  const view=(state:S)=>project(state,locale);
   if(input.archived&&input.dateKey>=getTodayDateKey())throw new Error('Archived board not found');
   // After this page is sent: refresh the game's crowd numbers, so the result that follows finds them fresh.
   if(input.mode==='daily')warmCrowdStanding(input.slug);
@@ -73,18 +96,18 @@ export async function prepareGameSession<S, A extends Action, V>(module: GameMod
     const device = await readDeviceId();
     if(!device)return null;
     if(input.mode==='practice'&&resumed?.slug===input.slug&&resumed.mode==='practice'&&!!resumed.archived===!!input.archived) {
-      const {data}=await gameDatabase().from('countrivo_runs').select('*').eq('device_id',device).eq('session_id',resumed.id).maybeSingle<AnonymousRunRow>();
+      const {data}=await gameDatabase().from('countrivo_runs').select('*').eq('device_id',device).eq('session_id',resumed.id).abortSignal(AbortSignal.timeout(6000)).maybeSingle<AnonymousRunRow>();
       return data;
     }
     if(input.mode==='daily') {
       const {data}=await gameDatabase().from('countrivo_runs').select('*').eq('device_id',device).eq('game_slug',input.slug)
-        .eq('date_key',input.dateKey).eq('edition',input.edition).eq('mode','daily').maybeSingle<AnonymousRunRow>();
+        .eq('date_key',input.dateKey).eq('edition',input.edition).eq('mode','daily').abortSignal(AbortSignal.timeout(6000)).maybeSingle<AnonymousRunRow>();
       return data;
     }
     return null;
   };
   const [daily,snapshot,saved]=await Promise.all([
-    input.mode==='daily'?resolveDailyBoard(module,view,input):null,
+    input.mode==='daily'?resolveDailyBoard(module,(state)=>project(state,DEFAULT_LOCALE),input):null,
     input.archived?frozenBoardSnapshot<S>(input.slug,input.dateKey,input.edition):null,
     prior(),
   ]);
@@ -103,7 +126,7 @@ export async function prepareGameSession<S, A extends Action, V>(module: GameMod
   const ticket: RunTicket = {id:randomUUID(),slug:input.slug,mode:input.mode,dateKey:input.dateKey,edition:input.edition,seed,
     startedAt:reset?new Date().toISOString():input.startedAt,archived:input.archived,practiceCountry:input.practiceCountry,
     practiceStat:input.practiceStat,practiceRegion:input.practiceRegion,contentVersion:module.contentVersion};
-  return { success: true, view: view(created), sessionToken: encodeRunTicket(ticket), revision: 0,...(reset?{reset:true,error:PRACTICE_UPDATED}:{}) };
+  return { success: true, view: view(created), sessionToken: encodeRunTicket(ticket), revision: 0,...(reset?{reset:true,error:WORDS[locale].practiceUpdated}:{}) };
 }
 
 export async function updateDeviceStreak(deviceId: string, dateKey: string): Promise<void> {
@@ -124,18 +147,24 @@ export async function updateDeviceStreak(deviceId: string, dateKey: string): Pro
 }
 
 /** Revision compare-and-swap makes every committed reveal irreversible, including concurrent tabs. */
-export async function commitGameSession<S, A extends Action, V>(module: GameModule<S, A>, view: (state: S) => V,
-  input: { sessionToken: string; revision: number; action: A }): Promise<SessionResponse<V>> {
+export async function commitGameSession<S, A extends Action, V>(module: GameModule<S, A>, project: SessionView<S, V>,
+  input: { sessionToken: string; revision: number; action: A; locale?: Locale }): Promise<SessionResponse<V>> {
+  const locale=readLocale(input.locale), words=WORDS[locale];
+  const view=(state:S)=>project(state,locale);
   const ticket = readRunTicket(input.sessionToken);
   if (!ticket || ticket.slug !== module.slug) throw new Error("invalid_session");
-  if(!currentContent(module.contentVersion,ticket))return freshPractice(module,view,ticket);
+  if(!currentContent(module.contentVersion,ticket))return freshPractice(module,view,ticket,locale);
   if (ticket.mode === "daily" && (ticket.dateKey !== getTodayDateKey() || ticket.edition !== await getEdition())) {
     const closed=await frozenBoardState<S>(ticket.slug,ticket.dateKey,ticket.edition);
-    return { success: false, view: view(closed??module.create(ticket.seed,ticket.mode,ticket.dateKey)), sessionToken: input.sessionToken, revision: 0, error: "This daily board has closed. Play today's board." };
+    return { success: false, closed: true, view: view(closed??module.create(ticket.seed,ticket.mode,ticket.dateKey)), sessionToken: input.sessionToken, revision: 0, error: words.closed };
   }
   const db = gameDatabase();
+  // One budget for everything this move waits for. A write that runs out of it may still have been stored: the next
+  // try finds the higher revision and gets the committed state.
+  const patience = AbortSignal.timeout(MOVE_BUDGET_MS);
+  const known=await readDeviceId();
   const [dailyInitial,deviceId]=await Promise.all([
-    ticket.mode==='daily'?resolveDailyBoard(module,view,{slug:ticket.slug,dateKey:ticket.dateKey,edition:ticket.edition,seed:ticket.seed}):null,
+    ticket.mode==='daily'?resolveDailyBoard(module,(state)=>project(state,DEFAULT_LOCALE),{slug:ticket.slug,dateKey:ticket.dateKey,edition:ticket.edition,seed:ticket.seed}):null,
     ensureDeviceId(),
   ]);
   const empty=()=>view(dailyInitial?.state??module.create(ticket.seed,ticket.mode,ticket.dateKey));
@@ -150,16 +179,15 @@ export async function commitGameSession<S, A extends Action, V>(module: GameModu
     // numbers is read again. The move that ends the game then meets an entry that was fresh one move ago, and
     // waits for a refresh only when the entry turns ten minutes old between those two moves.
     if(r.mode==='daily'&&r.status!=='complete')warmCrowdStanding(r.game_slug);
-    // Invalidate warmed navigation only when the home card changes, not on every move.
-    // A revalidation makes this response re-render the whole play page. The Flag Quiz sprint
-    // clock is already running at its start, so the first flag must not wait for that render;
-    // its home card changes when the twenty seconds are over.
-    if(r.mode==='daily'&&(r.status==='complete'||r.revision===1&&r.game_slug!=='flag-quiz'))revalidatePath('/');
+    // A move answers with the board and nothing else. Marking a path stale here would make this response
+    // render the whole page again (55 KB for a first move instead of 2), and it bought nothing on the server:
+    // every page that shows the day is rendered per request. A page the browser still remembers from before
+    // the move asks for itself again when it is shown (src/features/play/day-fresh.tsx).
     if(r.status!=='complete'||r.mode!=='daily')return response(r,state);
     r=await publishRememberedName(r);
-    revalidatePath('/games');
+    // The finished run belongs on the boards at once: this empties their cache on the server and, in the
+    // browser, everything the router remembers. The page comes back with this one response.
     invalidateAnonymousLeaderboards();
-    revalidatePath(`/games/${r.game_slug}/leaderboard`);
     const [result]=await Promise.all([response(r,state),updateDeviceStreak(deviceId,r.date_key)]);
     return result;
   };
@@ -177,7 +205,7 @@ export async function commitGameSession<S, A extends Action, V>(module: GameModu
   };
   const persist = async (currentTicket:RunTicket,revision:number,move:NonNullable<ReturnType<typeof plan>>) => {
     const {data}=await db.from('countrivo_runs').update(move.update).eq('session_id',currentTicket.id).eq('device_id',deviceId)
-      .eq('revision',revision).eq('status','open').select('*').maybeSingle<AnonymousRunRow>();
+      .eq('revision',revision).eq('status','open').select('*').abortSignal(patience).maybeSingle<AnonymousRunRow>();
     return data;
   };
   const cursor=ticket.cursor;
@@ -188,12 +216,15 @@ export async function commitGameSession<S, A extends Action, V>(module: GameModu
       const {data:inserted}=await db.from('countrivo_runs').insert({session_id:ticket.id,device_id:deviceId,game_slug:ticket.slug,mode:ticket.mode,
         date_key:ticket.dateKey,edition:ticket.edition,seed:ticket.seed,started_at:ticket.startedAt,archived:ticket.archived===true,
         state_json:sessionMetadata(ticket),
-        ...move.update}).select('*').maybeSingle<AnonymousRunRow>();
+        ...move.update}).select('*').abortSignal(patience).maybeSingle<AnonymousRunRow>();
       if(inserted) {
         return committedResponse(inserted,move.next);
       }
     }
   }
+  // The ticket names the browser of its first move. Any other gets the first open view and nothing of the board in play;
+  // without the word `lost` a player whose cookie went away would read "Try again" for ever.
+  if(cursor&&cursor.deviceId!==known)return {success:false,lost:true,view:empty(),sessionToken:input.sessionToken,revision:0,error:words.lost};
   let attempted=false;
   if(cursor?.deviceId===deviceId&&cursor.revision===input.revision) {
     const current=replay(activeModule,ticket.seed,ticket.mode,ticket.dateKey,cursor.actionLog);
@@ -205,31 +236,31 @@ export async function commitGameSession<S, A extends Action, V>(module: GameModu
       if(updated)return committedResponse(updated,move.next);
     }
   }
-  const {data:saved}=await db.from('countrivo_runs').select('*').eq('session_id',ticket.id).eq('device_id',deviceId).maybeSingle<AnonymousRunRow>();
+  const {data:saved}=await db.from('countrivo_runs').select('*').eq('session_id',ticket.id).eq('device_id',deviceId).abortSignal(patience).maybeSingle<AnonymousRunRow>();
   let row=saved;
   if (!row) {
     const inserted = await db.from("countrivo_runs").insert({ session_id: ticket.id, device_id: deviceId, game_slug: ticket.slug, mode: ticket.mode,
       date_key: ticket.dateKey, edition: ticket.edition, seed: ticket.seed, started_at: ticket.startedAt, archived: ticket.archived === true,
-      state_json: sessionMetadata(ticket) }).select("*").maybeSingle<AnonymousRunRow>();
+      state_json: sessionMetadata(ticket) }).select("*").abortSignal(patience).maybeSingle<AnonymousRunRow>();
     row = inserted.data;
     if (!row && ticket.mode === "daily") {
       const daily = await db.from("countrivo_runs").select("*").eq("device_id", deviceId).eq("game_slug", ticket.slug).eq("mode", "daily")
-        .eq("date_key", ticket.dateKey).eq("edition", ticket.edition).maybeSingle<AnonymousRunRow>();
+        .eq("date_key", ticket.dateKey).eq("edition", ticket.edition).abortSignal(patience).maybeSingle<AnonymousRunRow>();
       row = daily.data;
     }
   }
-  if (!row) return { success: false, view: empty(), sessionToken: input.sessionToken, revision: 0, error: "Couldn't save this move. Try again." };
+  if (!row) return { success: false, view: empty(), sessionToken: input.sessionToken, revision: 0, error: words.unsaved };
   const currentTicket = rowTicket(row);
-  if(!currentContent(module.contentVersion,currentTicket))return freshPractice(module,view,currentTicket);
+  if(!currentContent(module.contentVersion,currentTicket))return freshPractice(module,view,currentTicket,locale);
   const token = encodeRunTicket(currentTicket);
   const current = replay(activeModule, currentTicket.seed, currentTicket.mode, currentTicket.dateKey, row.action_log);
   if (row.revision !== input.revision || row.status === "complete") return response(row);
-  if(attempted)return {success:false,view:view(current.state),sessionToken:token,revision:row.revision,error:'Connection interrupted. Try this move again.'};
+  if(attempted)return {success:false,view:view(current.state),sessionToken:token,revision:row.revision,error:words.interrupted};
   const move=plan(current,currentTicket,row.revision);
-  if(!move)return {success:false,view:view(current.state),sessionToken:token,revision:row.revision,error:'Choose a valid move.'};
+  if(!move)return {success:false,view:view(current.state),sessionToken:token,revision:row.revision,error:words.invalid};
   const updated=await persist(currentTicket,row.revision,move);
   if(updated)return committedResponse(updated,move.next);
-  const { data: latest } = await db.from("countrivo_runs").select("*").eq("id", row.id).eq("device_id", deviceId).single<AnonymousRunRow>();
+  const { data: latest } = await db.from("countrivo_runs").select("*").eq("id", row.id).eq("device_id", deviceId).abortSignal(patience).single<AnonymousRunRow>();
   return latest && (latest.revision!==row.revision||latest.status==='complete') ? response(latest)
-    : { success: false, view: view(current.state), sessionToken: token, revision: row.revision, error: "Connection interrupted. Try this move again." };
+    : { success: false, view: view(current.state), sessionToken: token, revision: row.revision, error: words.interrupted };
 }

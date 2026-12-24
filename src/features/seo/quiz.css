@@ -1,5 +1,8 @@
+/* The quiz pages by region: the list under the board, the ways on, and the overview at /quiz. Tokens only. */
 @layer components {
-  .quiz-topic .landing-hero > .quiz-meta { max-width: none; margin-top: 8px; }
+  /* the board of a quiz page keeps the room of a game page */
+  .quiz-article { padding-top: 8px; }
+  .quiz-article > .landing-lead { max-width: 62ch; }
   .quiz-section { border-top: 1px solid var(--color-line); padding-top: 24px; margin-top: 24px; }
   .quiz-section > h2 { margin-bottom: 12px; }
   .quiz-note { max-width: 62ch; margin-bottom: 12px; line-height: 1.6; }
@@ -9,11 +12,55 @@
   .quiz-family-flags { display: flex; flex-wrap: wrap; gap: 8px; }
   .quiz-group { margin-top: 20px; }
   .quiz-group > h3 { margin-bottom: 8px; }
-  .quiz-flags { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; list-style: none; }
+  /* wide enough for a name beside its flag: `Madagascar` broke after `Madagas` in a 140 px tile */
+  .quiz-flags { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; list-style: none; }
   .quiz-flags > li { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px; background: var(--color-card); border-radius: var(--radius-ctl); }
-  .quiz-flags a, .quiz-country a { color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-wait); text-underline-offset: 3px; overflow-wrap: anywhere; }
-  .quiz-country { display: inline-flex; align-items: center; gap: 8px; }
-  .quiz-again { display: flex; width: fit-content; margin: 24px auto 0; }
+  @media (max-width: 479px) { .quiz-flags > li { gap: 8px; padding: 6px; font-size: 14px; line-height: 18px; } }
+  .quiz-flags a, .quiz-country a { color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-wait); text-underline-offset: 3px; overflow-wrap: anywhere; hyphens: auto; }
+  .quiz-country { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+  /* the name is the way to the country: its link fills the row, a finger hits it anywhere beside the flag */
+  .quiz-country a { display: flex; align-items: center; flex: 1 1 auto; min-width: 44px; min-height: 44px; }
+  .quiz-flags a { display: flex; align-items: center; flex: 1 1 auto; align-self: stretch; min-width: 44px; margin-block: -8px; padding-block: 8px; }
+
+  /* country and capital side by side; the note of a row stands under its capital */
+  .quiz-table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 20px; }
+  .quiz-table thead th { padding: 6px 0; text-align: left; font-size: 13px; font-weight: 500; color: var(--color-mute); }
+  .quiz-table th, .quiz-table td { width: 50%; vertical-align: middle; }
+  .quiz-table tbody th { padding: 2px 12px 2px 0; text-align: left; font-weight: 500; }
+  .quiz-table tbody td { padding: 6px 0; font-family: var(--font-display); font-size: 16px; }
+  .quiz-table tbody tr { border-top: 1px solid var(--color-line); }
+  .quiz-table td small { display: block; font-family: var(--font-sans); font-weight: 400; font-size: 13px; line-height: 18px; color: var(--color-mute); }
+
+  /* a way on, in the colour of the game it is played in */
+  .quiz-tiles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .quiz-tile { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 60px; padding: 8px 12px 8px 10px; border-radius: var(--radius-card); background: var(--game-field, var(--color-card)); color: var(--color-ink); }
+  .quiz-tile-clay { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: var(--game-accent, var(--color-line)); }
+  .quiz-tile-clay .clay-object { width: 34px; height: 34px; }
+  .quiz-tile-name { grid-column: -3 / -2; min-width: 0; font-size: 16px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; }
+  .quiz-tile-name small { display: block; font-size: 13px; line-height: 18px; font-weight: 400; color: var(--color-mute-field); }
+  @media (hover: hover) { .quiz-tile:hover .quiz-tile-name { text-decoration: underline; text-decoration-color: var(--color-wait); text-underline-offset: 3px; } }
+  @media (min-width: 720px) { .quiz-article .quiz-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  .quiz-links { display: flex; flex-wrap: wrap; gap: 0 20px; font-size: 15px; line-height: 20px; }
+  .quiz-links a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-decoration-color: var(--color-wait); text-underline-offset: 4px; }
+
+  /* the way to the nine daily games */
+  .quiz-dailies { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 32px; padding: 20px; border-radius: var(--radius-card); background: var(--color-card); }
+  .quiz-dailies .btn { margin-top: 8px; }
   .quiz-stamp { text-align: center; margin-top: 16px; }
-  .quiz-hub-lead { max-width: 62ch; margin-bottom: 16px; line-height: 1.6; }
+
+  /* /quiz: one card per part of the world */
+  .quiz-hub-lead { max-width: 62ch; margin-bottom: 20px; line-height: 1.6; }
+  .quiz-sets { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .quiz-set { display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: var(--radius-card); box-shadow: inset 0 0 0 1px var(--color-line); background: var(--color-paper); }
+  .quiz-set > header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; }
+  .quiz-set > header h2 { grid-column: 1; }
+  .quiz-set > header > .t-meta { grid-column: 1; }
+  .quiz-set-flags { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 4px; }
+  .quiz-set-flags > :nth-child(n + 5) { display: none; }
+  @media (min-width: 720px) {
+    .quiz-sets { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .quiz-set { padding: 20px; }
+    .quiz-set-flags > :nth-child(n + 5) { display: inline-flex; }
+  }
 }
